@@ -41,3 +41,7 @@ npm run lint && npx tsc --noEmit
 ```
 
 Note: reviews leave your server for classification (Jev is hosted in the US). Do not import data you are not allowed to share.
+
+## Moving to another server
+
+Export a bundle with `scripts/export.sh`, then run `scripts/bootstrap.sh` on the new machine. See [docs/MIGRATION.md](docs/MIGRATION.md).
