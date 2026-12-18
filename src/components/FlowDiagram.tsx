@@ -3,7 +3,7 @@ const I = (d: string) => (
 );
 
 const STEPS = [
-  { t: "Import", d: "CSV today. Google, webhooks and email are coming.", icon: I("M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2") },
+  { t: "Import", d: "CSV, Trustpilot and Play Store exports, and App Store pull. More connectors coming.", icon: I("M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2") },
   { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves.", icon: I("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4") },
   { t: "Classify", d: "Sentiment, topics, urgency, churn risk, needs a reply.", icon: I("M4 6h16M4 12h10M4 18h6") },
   { t: "Prioritize", d: "The queue is sorted: the most urgent comes first.", icon: I("M7 17V7m0 0l-3 3m3-3l3 3M17 7v10m0 0l3-3m-3 3l-3-3") },
