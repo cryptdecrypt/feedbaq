@@ -4,8 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone", // small Docker image for the VPS
   async headers() {
     const csp = [
-      "default-src 'self'", "img-src 'self' data:", "style-src 'self' 'unsafe-inline'",
-      "script-src 'self' 'unsafe-inline'", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'",
+      "default-src 'self'", "img-src 'self' data: https://*.paddle.com", "style-src 'self' 'unsafe-inline' https://cdn.paddle.com",
+      "script-src 'self' 'unsafe-inline' https://cdn.paddle.com", "connect-src 'self' https://*.paddle.com",
+      "frame-src https://*.paddle.com", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'",
     ].join("; ");
     return [{
       source: "/:path*",

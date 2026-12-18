@@ -55,6 +55,10 @@ export function ensureSchema() {
       CREATE TABLE IF NOT EXISTS workspace (
         id SERIAL PRIMARY KEY, name TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_sub_id TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_customer_id TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_status TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_updated_at TIMESTAMPTZ;
       ALTER TABLE app_user ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id);
       ALTER TABLE app_user ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true;
       ALTER TABLE feedback ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE;

@@ -28,6 +28,12 @@ services:
       APP_URL: ${APP_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      PADDLE_ENV: ${PADDLE_ENV:-sandbox}
+      PADDLE_CLIENT_TOKEN: ${PADDLE_CLIENT_TOKEN:-}
+      PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
+      PADDLE_PRICE_STARTER: ${PADDLE_PRICE_STARTER:-}
+      PADDLE_PRICE_PRO: ${PADDLE_PRICE_PRO:-}
+      PADDLE_PRICE_BUSINESS: ${PADDLE_PRICE_BUSINESS:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

@@ -14,7 +14,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
         <div className="mt-6 space-y-5 text-sm leading-relaxed text-muted [&_h2]:mb-1 [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">{children}</div>
         {contact && <p className="mt-8 text-sm text-muted">Questions: <a className="text-brand" href={`mailto:${contact}`}>{contact}</a></p>}
       </main>
-      <footer className="border-t border-line py-6 text-center text-xs text-muted"><Link href="/legal/privacy" className="hover:text-foreground">Privacy</Link> · <Link href="/legal/terms" className="hover:text-foreground">Terms</Link></footer>
+      <footer className="border-t border-line py-6 text-center text-xs text-muted"><Link href="/legal/privacy" className="hover:text-foreground">Privacy</Link> · <Link href="/legal/terms" className="hover:text-foreground">Terms</Link> · <Link href="/legal/refunds" className="hover:text-foreground">Refunds</Link></footer>
     </>
   );
 }

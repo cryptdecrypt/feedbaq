@@ -5,12 +5,14 @@ import { Logo } from "./Logo";
 import { ROLE_LABEL, api } from "@/lib/client";
 
 type Me = { name: string; role: string };
+type MeRes = { user: Me; hosted?: boolean };
 
-export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" }) {
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" }) {
   const [me, setMe] = useState<Me | null>(null);
+  const [hosted, setHosted] = useState(false);
   useEffect(() => {
     let live = true;
-    api<{ user: Me }>("/api/auth/me").then((r) => { if (live && r.ok) setMe(r.data.user); });
+    api<MeRes>("/api/auth/me").then((r) => { if (live && r.ok) { setMe(r.data.user); setHosted(!!r.data.hosted); } });
     return () => { live = false; };
   }, []);
   const tab = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-brand-soft font-medium text-brand" : "text-muted hover:text-foreground"}`;
@@ -26,6 +28,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
         <Link href="/topics" className={tab(active === "topics")}>Topics</Link>
         {me?.role === "admin" && <Link href="/rules" className={tab(active === "rules")}>Rules</Link>}
         <Link href="/team" className={tab(active === "team")}>Team</Link>
+        {me?.role === "admin" && hosted && <Link href="/billing" className={tab(active === "billing")}>Billing</Link>}
         {me && (
           <span className="ml-3 flex items-center gap-2 border-l border-line pl-3 text-sm text-muted">
             <span>{me.name} · {ROLE_LABEL[me.role] ?? me.role}</span>

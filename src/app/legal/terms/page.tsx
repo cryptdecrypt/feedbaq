@@ -20,7 +20,7 @@ export default function Terms() {
         <li>No reselling or sharing access outside your workspace.</li>
       </ul></div>
       <div><h2>Plans and limits</h2>
-        <p>Each plan includes a monthly number of classified reviews. When you reach the limit, classification pauses until the next month or until you upgrade. Prices and limits are shown on our pricing page and may change with notice. Fees, once paid plans open, are charged in advance and are non-refundable except where the law requires otherwise.</p></div>
+        <p>Each plan includes a monthly number of classified reviews. When you reach the limit, classification pauses until the next month or until you upgrade. Prices and limits are shown on our pricing page and may change with notice. Fees are charged in advance each month. Refunds are covered by our <a className="text-brand" href="/legal/refunds">Refund Policy</a>.</p></div>
       <div><h2>Availability and changes</h2>
         <p>We work to keep the service available but do not guarantee uninterrupted operation. We may update or discontinue features, and will give reasonable notice of changes that significantly affect you.</p></div>
       <div><h2>Liability</h2>
