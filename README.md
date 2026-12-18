@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ReviewPilot
 
-## Getting Started
+Classify customer reviews by sentiment, topic and urgency, then work them through a simple team workflow
+(new → in review → replied → resolved). Classification is done by [Jev (TypeSafe)](https://typesafe.ai).
 
-First, run the development server:
+Free to self-host. Licensed under AGPL-3.0.
+
+## Self-host
+
+Requirements: Docker with Compose, and a Jev API key.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env     # set POSTGRES_PASSWORD and JEV_API_KEY (optionally APP_PORT)
+docker compose up -d --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app listens on `127.0.0.1:${APP_PORT:-3000}`. Put a reverse proxy with HTTPS in front of it before exposing it,
+then open the site and create the first admin account (the setup page is only available until the first admin exists).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Import reviews from CSV (`review` column, optional `rating`). See `sample.csv`.
+- Each review is redacted (emails, URLs, phone numbers, card and token patterns) and truncated before it is sent to Jev.
+- Topics are configurable per workspace (presets for services, software and restaurants, or your own list).
+- Roles: admin, editor, viewer. Actions are recorded in an audit log.
 
-## Learn More
+## Development
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev      # needs DATABASE_URL and JEV_API_KEY, see .env.example
+npm run lint && npx tsc --noEmit
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Note: reviews leave your server for classification (Jev is hosted in the US). Do not import data you are not allowed to share.
