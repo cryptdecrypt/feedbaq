@@ -1,9 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db, ensureSchema } from "@/db";
+import { db, ensureSchema, getTopics } from "@/db";
 import { feedback } from "@/db/schema";
 import { getClassifier, JevError } from "@/lib/jev";
-import { primaryCategory } from "@/lib/rubric";
+import { buildQuestions, derive } from "@/lib/rubric";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -18,15 +18,18 @@ export async function POST() {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
 
+  const topics = await getTopics();
+  const questions = buildQuestions(topics);
   const pending = await db.select().from(feedback).where(eq(feedback.status, "pending")).limit(BATCH);
   let done = 0, failed = 0, stopped: string | null = null;
 
   for (const row of pending) {
     try {
-      const l = await clf.classify(row.text);
+      const l = await clf.classify(row.text, questions);
+      const d = derive(l, topics);
       await db.update(feedback).set({
-        status: "done", labels: l, category: primaryCategory(l), urgency: l.urgency, sentiment: l.sentiment,
-        churnRisk: l.churn_risk, needsHuman: (l.needs_human_reply ?? 0) >= 0.5, error: null,
+        status: "done", labels: l, category: d.category, topics: d.topics, urgency: l.urgency, sentiment: l.sentiment,
+        churnRisk: l.churn_risk, needsHuman: d.needsHuman, error: null,
       }).where(eq(feedback.id, row.id));
       done++;
     } catch (e) {

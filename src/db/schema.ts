@@ -14,5 +14,13 @@ export const feedback = pgTable("feedback", {
   sentiment: real("sentiment"),
   churnRisk: real("churn_risk"),
   needsHuman: boolean("needs_human"),
+  topics: jsonb("topics"),
   error: text("error"),
+});
+
+export const topic = pgTable("topic", {
+  key: text("key").primaryKey(),
+  label: text("label").notNull(),
+  description: text("description").notNull(),
+  position: integer("position").notNull().default(0),
 });

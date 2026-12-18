@@ -1,4 +1,4 @@
-import { QUESTIONS, QUESTION_NAMES, type Labels } from "./rubric";
+import type { Labels, Question } from "./rubric";
 import { redact } from "./redact";
 
 const URL = "https://api.typesafe.ai/v1/systemone";
@@ -7,7 +7,7 @@ const MIN_INTERVAL_MS = 500; // <= 2 req/s ke Jev
 
 // Antarmuka abstrak supaya penyedia bisa diganti tanpa mengubah aplikasi.
 export interface Classifier {
-  classify(text: string): Promise<Labels>;
+  classify(text: string, questions: Record<string, Question>): Promise<Labels>;
 }
 
 type Answer = { noul?: number; score?: number };
@@ -22,28 +22,28 @@ export class JevClassifier implements Classifier {
     this.last = Date.now();
   }
 
-  async classify(text: string): Promise<Labels> {
+  async classify(text: string, questions: Record<string, Question>): Promise<Labels> {
     await this.throttle();
     const res = await fetch(URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
-        "User-Agent": "reviewpilot/0.1",
+        "User-Agent": "reviewpilot/0.2",
       },
       // Redaksi dijalankan di sini, jadi tidak ada jalur kode yang melewatinya.
-      body: JSON.stringify({ model: MODEL, state: { text: redact(text) }, questions: QUESTIONS }),
+      body: JSON.stringify({ model: MODEL, state: { text: redact(text) }, questions }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) throw new JevError(res.status);
     const data = (await res.json()) as { answers?: Record<string, Answer> };
     const a = data.answers ?? {};
-    const out = {} as Record<string, number | null>;
-    for (const name of QUESTION_NAMES) {
+    const out: Labels = {};
+    for (const name of Object.keys(questions)) {
       const v = a[name];
       out[name] = typeof v?.noul === "number" ? v.noul : typeof v?.score === "number" ? v.score : null;
     }
-    return out as Labels;
+    return out;
   }
 }
 

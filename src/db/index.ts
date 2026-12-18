@@ -29,9 +29,37 @@ export function ensureSchema() {
         needs_human BOOLEAN,
         error TEXT
       );
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS topics JSONB;
+      CREATE TABLE IF NOT EXISTS topic (
+        key TEXT PRIMARY KEY, label TEXT NOT NULL, description TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0
+      );
       CREATE INDEX IF NOT EXISTS feedback_status_idx ON feedback(status);
       CREATE INDEX IF NOT EXISTS feedback_urgency_idx ON feedback(urgency DESC);`,
     )
     .then(() => undefined);
   return ready;
+}
+
+import { asc } from "drizzle-orm";
+import { topic } from "./schema";
+import { PRESETS, type Topic } from "@/lib/rubric";
+
+/** Daftar topik aktif. Jika kosong, diisi dari preset "service". */
+export async function getTopics(): Promise<Topic[]> {
+  await ensureSchema();
+  let rows = await db.select().from(topic).orderBy(asc(topic.position));
+  if (rows.length === 0) {
+    await replaceTopics(PRESETS.service.topics);
+    rows = await db.select().from(topic).orderBy(asc(topic.position));
+  }
+  return rows.map((r) => ({ key: r.key, label: r.label, description: r.description }));
+}
+
+export async function replaceTopics(list: Topic[]) {
+  await ensureSchema();
+  await db.transaction(async (tx) => {
+    await tx.delete(topic);
+    if (list.length)
+      await tx.insert(topic).values(list.map((t, i) => ({ key: t.key, label: t.label, description: t.description, position: i })));
+  });
 }

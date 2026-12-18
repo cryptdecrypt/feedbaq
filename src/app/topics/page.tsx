@@ -1,0 +1,66 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type T = { key: string; label: string; description: string };
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+
+export default function Topics() {
+  const [topics, setTopics] = useState<T[]>([]);
+  const [presets, setPresets] = useState<{ id: string; label: string }[]>([]);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/topics").then((r) => r.json()).then((j) => { if (live) { setTopics(j.topics); setPresets(j.presets); } });
+    return () => { live = false; };
+  }, []);
+
+  async function save(body: object) {
+    const r = await fetch("/api/topics", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return setMsg(j.error);
+    setTopics(j.topics);
+    setMsg("Tersimpan. Item lama baru memakai topik ini setelah 'Klasifikasi ulang semua' di Inbox.");
+  }
+
+  const set = (i: number, patch: Partial<T>) => setTopics(topics.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+
+  return (
+    <main className="mx-auto max-w-3xl p-6 space-y-5">
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Topik</h1>
+        <Link href="/" className="text-sm text-gray-500 hover:text-black">← Inbox</Link>
+      </header>
+      <p className="text-sm text-gray-600">
+        Topik menentukan aspek apa yang dideteksi pada tiap review. Deskripsi ditulis dalam bahasa Inggris singkat karena itulah yang dibaca model.
+      </p>
+
+      <section className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-gray-500">Mulai dari templat:</span>
+        {presets.map((p) => (
+          <button key={p.id} className="rounded border px-3 py-1 text-sm"
+            onClick={() => confirm(`Ganti semua topik dengan templat "${p.label}"?`) && save({ preset: p.id })}>{p.label}</button>
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        {topics.map((t, i) => (
+          <div key={i} className="grid grid-cols-[1fr_2fr_auto] gap-2 rounded border p-3">
+            <input className="rounded border px-2 py-1" value={t.label} placeholder="Nama topik"
+              onChange={(e) => set(i, { label: e.target.value, key: t.key && topics.findIndex((x) => x.key === t.key) !== i ? t.key : slug(e.target.value) || t.key })} />
+            <input className="rounded border px-2 py-1" value={t.description} placeholder="mis. waiting time, queues, booking" onChange={(e) => set(i, { description: e.target.value })} />
+            <button className="px-2 text-sm text-red-700" onClick={() => setTopics(topics.filter((_, j) => j !== i))}>Hapus</button>
+          </div>
+        ))}
+        <div className="flex gap-3">
+          <button className="rounded border px-3 py-1 text-sm" disabled={topics.length >= 15}
+            onClick={() => setTopics([...topics, { key: `topik_${topics.length + 1}`, label: "", description: "" }])}>+ Tambah topik</button>
+          <button className="rounded bg-black px-4 py-1 text-sm text-white" onClick={() => save({ topics })}>Simpan</button>
+        </div>
+      </section>
+      <p className="text-sm text-gray-600">{msg}</p>
+    </main>
+  );
+}
