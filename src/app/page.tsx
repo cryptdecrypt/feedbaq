@@ -9,7 +9,7 @@ const primary = `${btn} bg-brand text-white shadow-sm hover:bg-brand-dark`;
 const secondary = `${btn} border border-line bg-white hover:border-brand hover:text-brand`;
 
 const FAQ = [
-  ["How accurate is the classification?", "We tested on 45 real Indonesian-language reviews labeled by hand: sentiment separated complaints from praise correctly on every example. That is a small sample, so treat it as direction, not a guarantee. Check the per-topic results on your own data."],
+  ["How accurate is the classification?", "We tested 525 labeled reviews in 7 languages: the sentiment score ranks positive above negative 98% of the time (AUC 0.98), and only 9 of 350 clear positive or negative reviews were flipped. Neutral, 3-star reviews are the hard class. See the benchmark page for the full numbers and limits."],
   ["Where does my review data go?", "Review text is stripped of emails, URLs, phone numbers, card numbers and tokens, then sent to the classification provider (Jev, hosted in the United States). Redaction reduces personal data but does not guarantee perfect anonymization, and the provider's retention policy is not yet clear to us. Avoid sending reviews that contain sensitive data."],
   ["Do you hide negative reviews?", "No. ReviewPilot never decides where customers write reviews and never holds back low ratings from public platforms. Every review is analyzed as it is."],
   ["Can I self-host it?", "Yes. One Docker Compose file runs the app and its database. You bring your own classification API key, so there is no subscription from us."],
@@ -26,6 +26,7 @@ export default function Landing() {
             <a href="#how" className="hover:text-foreground">How it works</a>
             <a href="#topics" className="hover:text-foreground">Topics</a>
             <a href="#workflow" className="hover:text-foreground">Workflow</a>
+            <Link href="/benchmark" className="hover:text-foreground">Benchmark</Link>
             <a href="#pricing" className="hover:text-foreground">Pricing</a>
             <a href="#faq" className="hover:text-foreground">FAQ</a>
           </div>
