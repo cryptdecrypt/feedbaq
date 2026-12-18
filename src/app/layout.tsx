@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ReviewPilot — simple sentiment classification for customer reviews",
+  title: "Feedbaq — simple sentiment classification for customer reviews",
   description:
     "Sentiment, topic and urgency analysis for customer reviews. Every review is analyzed, none are hidden. Free to self-host.",
 };

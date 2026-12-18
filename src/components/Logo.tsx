@@ -12,7 +12,7 @@ export function Logo({ size = 28 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2 text-lg tracking-tight">
       <LogoMark size={size} />
-      <span><span className="font-semibold">Review</span><span className="font-semibold text-brand">Pilot</span></span>
+      <span><span className="font-semibold">Feed</span><span className="font-semibold text-brand">baq</span></span>
     </span>
   );
 }

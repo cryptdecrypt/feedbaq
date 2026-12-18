@@ -22,7 +22,7 @@ export function DashboardMockup() {
       <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
         <div className="flex items-center gap-1.5 border-b border-line bg-slate-50 px-4 py-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-red-300" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><span className="h-2.5 w-2.5 rounded-full bg-green-300" />
-          <span className="ml-3 text-xs text-muted">ReviewPilot · Inbox</span>
+          <span className="ml-3 text-xs text-muted">Feedbaq · Inbox</span>
         </div>
         <div className="grid grid-cols-2 gap-2 p-4 md:grid-cols-4">
           {TOPICS.map((x) => (

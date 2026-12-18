@@ -24,6 +24,6 @@ export async function GET() {
   }
   await audit(g.user.id, "items.exported", String(r.rows.length));
   return new Response("\uFEFF" + lines.join("\n"), {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="reviewpilot-export.csv"', "Cache-Control": "no-store" },
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="feedbaq-export.csv"', "Cache-Control": "no-store" },
   });
 }

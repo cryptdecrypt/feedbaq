@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "Benchmark · ReviewPilot",
+  title: "Benchmark · Feedbaq",
   description: "Multilingual sentiment benchmark: 525 labeled reviews in 7 languages, with methodology and limits.",
 };
 
@@ -47,7 +47,7 @@ export default function Benchmark() {
         <section className="mx-auto max-w-4xl px-6 pb-10 pt-16 text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Tested on 525 reviews in 7 languages</h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">
-            We measured how well ReviewPilot separates positive from negative feedback on public, labeled data we did not tune on. Here are the numbers, including where it is weak.
+            We measured how well Feedbaq separates positive from negative feedback on public, labeled data we did not tune on. Here are the numbers, including where it is weak.
           </p>
         </section>
 
@@ -82,7 +82,7 @@ export default function Benchmark() {
         <section className="mx-auto max-w-5xl px-6 pb-16">
           <h2 className="text-2xl font-bold">Where it gets confused</h2>
           <p className="mt-2 max-w-2xl text-muted">
-            Rows are the true label, columns are what ReviewPilot predicted. Most errors are 3-star reviews read as negative: in practice a 3-star review is usually a complaint with some praise, which is arguably the right call for a triage tool.
+            Rows are the true label, columns are what Feedbaq predicted. Most errors are 3-star reviews read as negative: in practice a 3-star review is usually a complaint with some praise, which is arguably the right call for a triage tool.
           </p>
           <div className="mt-6 inline-block overflow-hidden rounded-2xl border border-line bg-white">
             <table className="text-center text-sm">

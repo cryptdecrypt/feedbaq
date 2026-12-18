@@ -11,7 +11,7 @@ const secondary = `${btn} border border-line bg-white hover:border-brand hover:t
 const FAQ = [
   ["How accurate is the classification?", "We tested 525 labeled reviews in 7 languages: the sentiment score ranks positive above negative 98% of the time (AUC 0.98), and only 9 of 350 clear positive or negative reviews were flipped. Neutral, 3-star reviews are the hard class. See the benchmark page for the full numbers and limits."],
   ["Where does my review data go?", "Review text is stripped of emails, URLs, phone numbers, card numbers and tokens, then processed by a third-party AI classification service hosted in the United States. Redaction reduces personal data but cannot guarantee perfect anonymization, so avoid importing reviews that contain sensitive data."],
-  ["Do you hide negative reviews?", "No. ReviewPilot never decides where customers write reviews and never holds back low ratings from public platforms. Every review is analyzed as it is."],
+  ["Do you hide negative reviews?", "No. Feedbaq never decides where customers write reviews and never holds back low ratings from public platforms. Every review is analyzed as it is."],
   ["Can I self-host it?", "Yes. One Docker Compose file runs the app and its database. You bring your own classification API key, so there is no subscription from us."],
   ["Which languages work?", "We benchmarked English, German, Spanish, French, Japanese, Chinese and Indonesian. Other languages may work but are not yet measured. See the benchmark page for the numbers."],
 ];
@@ -42,7 +42,7 @@ export default function Landing() {
               Turn thousands of reviews into a clear to-do list.
             </h1>
             <p className="mt-5 max-w-lg text-lg text-muted">
-              ReviewPilot reads every review, scores sentiment and urgency per topic, and ranks what needs attention first.
+              Feedbaq reads every review, scores sentiment and urgency per topic, and ranks what needs attention first.
               Every review is analyzed, none are hidden.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -148,7 +148,7 @@ export default function Landing() {
             </div>
             <div className="mt-12">
               <h3 className="text-xl font-semibold">Why it costs less</h3>
-              <p className="mt-2 max-w-2xl text-sm text-muted">Most review platforms bill per location or per seat, so the price grows with your team. ReviewPilot bills per workspace and focuses on one job: deciding what needs attention first.</p>
+              <p className="mt-2 max-w-2xl text-sm text-muted">Most review platforms bill per location or per seat, so the price grows with your team. Feedbaq bills per workspace and focuses on one job: deciding what needs attention first.</p>
               <div className="mt-4 overflow-hidden rounded-2xl border border-line">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-brand-soft text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Platform</th><th className="px-4 py-3">How they charge</th><th className="px-4 py-3">Public list price</th></tr></thead>
@@ -160,16 +160,16 @@ export default function Landing() {
                       ["Reputation", "Per location", "From about $80/mo"],
                       ["ReviewTrackers", "Per location", "From about $49/mo"],
                       ["Grade.us", "Per seat", "From $25 to $110/seat"],
-                      ["ReviewPilot", "Per workspace, unlimited seats", "From $9/mo"],
+                      ["Feedbaq", "Per workspace, unlimited seats", "From $9/mo"],
                     ].map((r) => (
-                      <tr key={r[0]} className={`border-t border-line ${r[0] === "ReviewPilot" ? "bg-brand-soft/50 font-semibold" : ""}`}>
+                      <tr key={r[0]} className={`border-t border-line ${r[0] === "Feedbaq" ? "bg-brand-soft/50 font-semibold" : ""}`}>
                         <td className="px-4 py-3">{r[0]}</td><td className="px-4 py-3 text-muted">{r[1]}</td><td className="px-4 py-3">{r[2]}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-muted">Competitor figures are public list prices reported by third-party sources in 2026 and may have changed. Their products also include features ReviewPilot does not, such as review requests and listings management. Check each vendor for current terms.</p>
+              <p className="mt-2 text-xs text-muted">Competitor figures are public list prices reported by third-party sources in 2026 and may have changed. Their products also include features Feedbaq does not, such as review requests and listings management. Check each vendor for current terms.</p>
             </div>
           </div>
         </section>

@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   await audit(id, "signup.created", p.data.email);
   if (needVerify) {
     const t = await issueToken(id, "verify", 48);
-    await sendMail(p.data.email, "Confirm your email for ReviewPilot", `Welcome to ReviewPilot.\n\nConfirm your email to activate your account:\n${baseUrl(req)}/verify?token=${t}\n\nThe link is valid for 48 hours.`);
+    await sendMail(p.data.email, "Confirm your email for Feedbaq", `Welcome to Feedbaq.\n\nConfirm your email to activate your account:\n${baseUrl(req)}/verify?token=${t}\n\nThe link is valid for 48 hours.`);
     return NextResponse.json({ ok: true, verify: true });
   }
   await createSession(id, isHttps(req));

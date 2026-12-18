@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of Service · ReviewPilot" };
+export const metadata: Metadata = { title: "Terms of Service · Feedbaq" };
 
 export default function Terms() {
   return (
     <LegalPage title="Terms of Service">
-      <p>By creating an account or using the hosted ReviewPilot service you agree to these terms. The source code is separately available under the AGPL-3.0 licence; these terms cover the hosted service only.</p>
+      <p>By creating an account or using the hosted Feedbaq service you agree to these terms. The source code is separately available under the AGPL-3.0 licence; these terms cover the hosted service only.</p>
       <div><h2>The service</h2>
-        <p>ReviewPilot classifies customer reviews by sentiment, topic and urgency and helps your team work through them. Results are produced by AI and can be wrong. Treat them as decision support, and review AI-written reply drafts before you send them.</p></div>
+        <p>Feedbaq classifies customer reviews by sentiment, topic and urgency and helps your team work through them. Results are produced by AI and can be wrong. Treat them as decision support, and review AI-written reply drafts before you send them.</p></div>
       <div><h2>Your account and content</h2><ul>
         <li>You are responsible for your account, your team members and the content you import.</li>
         <li>You confirm you have the right to process the reviews you import, and that doing so is lawful where you operate.</li>

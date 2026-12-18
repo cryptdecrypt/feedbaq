@@ -29,7 +29,7 @@ export class JevClassifier implements Classifier {
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
-        "User-Agent": "reviewpilot/0.2",
+        "User-Agent": "feedbaq/0.2",
       },
       // Redaksi dijalankan di sini, jadi tidak ada jalur kode yang melewatinya.
       body: JSON.stringify({ model: MODEL, state: { text: redact(text) }, questions }),

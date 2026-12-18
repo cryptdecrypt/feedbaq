@@ -1,4 +1,4 @@
-# ReviewPilot
+# Feedbaq
 
 Classify customer reviews by sentiment, topic and urgency, then work them through a simple team workflow
 (new → in review → replied → resolved). Classification is done by [Jev (TypeSafe)](https://typesafe.ai).
