@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import Papa from "papaparse";
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/auth";
 import { db, ensureSchema } from "@/db";
 import { feedback } from "@/db/schema";
 
@@ -10,6 +11,8 @@ const TEXT_COLS = ["text", "review", "content", "body", "comment", "feedback", "
 const RATING_COLS = ["rating", "score", "stars", "star rating"];
 
 export async function POST(req: Request) {
+  const g = await guard("editor", req);
+  if ("res" in g) return g.res;
   await ensureSchema();
   const form = await req.formData();
   const file = form.get("file");

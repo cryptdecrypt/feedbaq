@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { sql } from "drizzle-orm";
+import { db, ensureSchema } from "@/db";
+import { audit, guard, hashPassword } from "@/lib/auth";
+
+export const runtime = "nodejs";
+
+export async function GET() {
+  const g = await guard("viewer");
+  if ("res" in g) return g.res;
+  await ensureSchema();
+  const r = await db.execute(sql`SELECT id, email, name, role, created_at FROM app_user ORDER BY id`);
+  return NextResponse.json({ users: r.rows, me: g.user });
+}
+
+const Body = z.object({
+  name: z.string().trim().min(1).max(60),
+  email: z.string().trim().toLowerCase().email().max(120),
+  password: z.string().min(10).max(200),
+  role: z.enum(["admin", "editor", "viewer"]),
+});
+
+export async function POST(req: Request) {
+  const g = await guard("admin", req);
+  if ("res" in g) return g.res;
+  const p = Body.safeParse(await req.json().catch(() => null));
+  if (!p.success) return NextResponse.json({ error: "isi nama, email valid, kata sandi minimal 10 karakter, dan peran" }, { status: 400 });
+  const hash = await hashPassword(p.data.password);
+  const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role) VALUES (${p.data.email}, ${p.data.name}, ${hash}, ${p.data.role})
+    ON CONFLICT (email) DO NOTHING RETURNING id`);
+  if (!r.rows[0]) return NextResponse.json({ error: "email sudah terdaftar" }, { status: 409 });
+  await audit(g.user.id, "user.created", p.data.email, { role: p.data.role });
+  return NextResponse.json({ ok: true });
+}
+
+const Patch = z.object({ id: z.number().int(), role: z.enum(["admin", "editor", "viewer"]) });
+
+export async function PATCH(req: Request) {
+  const g = await guard("admin", req);
+  if ("res" in g) return g.res;
+  const p = Patch.safeParse(await req.json().catch(() => null));
+  if (!p.success) return NextResponse.json({ error: "input tidak valid" }, { status: 400 });
+  if (p.data.id === g.user.id) return NextResponse.json({ error: "tidak bisa mengubah peran sendiri" }, { status: 400 });
+  await db.execute(sql`UPDATE app_user SET role = ${p.data.role} WHERE id = ${p.data.id}`);
+  await audit(g.user.id, "user.role_changed", String(p.data.id), { role: p.data.role });
+  return NextResponse.json({ ok: true });
+}

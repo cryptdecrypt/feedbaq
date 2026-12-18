@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/auth";
 import { z } from "zod";
 import { getTopics, replaceTopics } from "@/db";
 import { PRESETS } from "@/lib/rubric";
@@ -16,11 +17,15 @@ const Body = z.union([
 ]);
 
 export async function GET() {
+  const g = await guard("viewer");
+  if ("res" in g) return g.res;
   const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label }));
   return NextResponse.json({ topics: await getTopics(), presets });
 }
 
 export async function PUT(req: Request) {
+  const g = await guard("admin", req);
+  if ("res" in g) return g.res;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "input tidak valid" }, { status: 400 });
   const list = "preset" in parsed.data ? PRESETS[parsed.data.preset].topics : parsed.data.topics;

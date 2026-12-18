@@ -1,14 +1,36 @@
+"use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
+import { ROLE_LABEL, api } from "@/lib/client";
 
-export function AppHeader({ active }: { active: "inbox" | "topics" }) {
+type Me = { name: string; role: string };
+
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" }) {
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<{ user: Me }>("/api/auth/me").then((r) => { if (live && r.ok) setMe(r.data.user); });
+    return () => { live = false; };
+  }, []);
   const tab = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-brand-soft font-medium text-brand" : "text-muted hover:text-foreground"}`;
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  }
   return (
     <header className="flex items-center justify-between border-b border-line pb-4">
       <Link href="/"><Logo /></Link>
-      <nav className="flex gap-1">
+      <nav className="flex items-center gap-1">
         <Link href="/inbox" className={tab(active === "inbox")}>Inbox</Link>
         <Link href="/topics" className={tab(active === "topics")}>Topik</Link>
+        <Link href="/team" className={tab(active === "team")}>Tim</Link>
+        {me && (
+          <span className="ml-3 flex items-center gap-2 border-l border-line pl-3 text-sm text-muted">
+            <span>{me.name} · {ROLE_LABEL[me.role] ?? me.role}</span>
+            <button onClick={logout} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-brand hover:text-brand">Keluar</button>
+          </span>
+        )}
       </nav>
     </header>
   );

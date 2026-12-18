@@ -33,6 +33,23 @@ export function ensureSchema() {
       CREATE TABLE IF NOT EXISTS topic (
         key TEXT PRIMARY KEY, label TEXT NOT NULL, description TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS app_user (
+        id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'viewer', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS session (
+        token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL
+      );
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS workflow TEXT NOT NULL DEFAULT 'new';
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS assignee_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL;
+      CREATE TABLE IF NOT EXISTS note (
+        id SERIAL PRIMARY KEY, feedback_id INTEGER NOT NULL REFERENCES feedback(id) ON DELETE CASCADE,
+        user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL, body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS audit_log (
+        id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL, action TEXT NOT NULL,
+        target TEXT, detail JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
       CREATE INDEX IF NOT EXISTS feedback_status_idx ON feedback(status);
       CREATE INDEX IF NOT EXISTS feedback_urgency_idx ON feedback(urgency DESC);`,
     )

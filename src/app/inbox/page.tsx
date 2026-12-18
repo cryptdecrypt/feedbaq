@@ -1,81 +1,116 @@
 "use client";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { useCallback, useEffect, useState } from "react";
+import { WORKFLOW, api, jsonInit } from "@/lib/client";
 
 type Item = {
-  id: number; text: string; status: string; category: string | null; topics: string[] | null;
+  id: number; text: string; status: string; category: string | null; topics: string[] | null; workflow: string; assigneeId: number | null; notes: number;
   urgency: number | null; sentiment: number | null; churnRisk: number | null; needsHuman: boolean | null;
 };
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
-  topicStats: { key: string; n: number; sentiment: number }[]; topics: { key: string; label: string }[];
+  topicStats: { key: string; n: number; sentiment: number }[]; workflowStats: { workflow: string; n: number }[];
+  topics: { key: string; label: string }[]; me: { id: number; role: string };
 };
+type U = { id: number; name: string };
+type Note = { id: number; body: string; created_at: string; user_name: string | null };
+type Filter = { kind: "category" | "topic" | "workflow" | "mine"; v: string };
 
 const fmt = (v: number | null) => (v == null ? "-" : v.toFixed(1));
 const tone = (s: number | null) => (s == null ? "" : s < 1.5 ? "text-red-700" : s < 2.5 ? "text-amber-700" : "text-green-700");
+const WF_STYLE: Record<string, string> = { new: "bg-slate-100 text-slate-700", reviewed: "bg-brand-soft text-brand", replied: "bg-amber-100 text-amber-800", resolved: "bg-green-100 text-green-800" };
+const FIXED_LABEL: Record<string, string> = { praise: "Pujian", spam: "Spam", suggestion: "Saran", other: "Lainnya" };
 
-export default function Home() {
+export default function Inbox() {
   const [data, setData] = useState<Data | null>(null);
-  const [filter, setFilter] = useState<{ kind: "category" | "topic"; v: string } | null>(null);
+  const [users, setUsers] = useState<U[]>([]);
+  const [filter, setFilter] = useState<Filter | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-
   const [tick, setTick] = useState(0);
-  const load = useCallback(async () => { setTick((t) => t + 1); }, []);
+  const [open, setOpen] = useState<number | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [draft, setDraft] = useState("");
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+
   useEffect(() => {
     let live = true;
     const qs = filter ? `?${filter.kind}=${encodeURIComponent(filter.v)}` : "";
-    fetch("/api/items" + qs).then((r) => r.json()).then((d) => { if (live) setData(d); });
+    api<Data>("/api/items" + qs).then((r) => { if (live && r.ok) setData(r.data); });
     return () => { live = false; };
   }, [filter, tick]);
+  useEffect(() => {
+    let live = true;
+    api<{ users: U[] }>("/api/users").then((r) => { if (live && r.ok) setUsers(r.data.users); });
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (open == null) return;
+    let live = true;
+    api<{ notes: Note[] }>(`/api/items/${open}/notes`).then((r) => { if (live && r.ok) setNotes(r.data.notes); });
+    return () => { live = false; };
+  }, [open, tick]);
+
+  const role = data?.me.role ?? "viewer";
+  const canEdit = role === "editor" || role === "admin";
 
   async function upload(f: File) {
     setBusy(true); setMsg("Mengunggah...");
     const fd = new FormData(); fd.append("file", f);
-    const r = await fetch("/api/import", { method: "POST", body: fd });
-    const j = await r.json();
-    setMsg(r.ok ? `Diterima ${j.received}, baru ${j.inserted}, duplikat ${j.duplicates}` : j.error);
-    setBusy(false); load();
+    const r = await api<{ received: number; inserted: number; duplicates: number; error?: string }>("/api/import", { method: "POST", body: fd });
+    setMsg(r.ok ? `Diterima ${r.data.received}, baru ${r.data.inserted}, duplikat ${r.data.duplicates}` : r.data.error ?? "gagal");
+    setBusy(false); reload();
   }
-
   async function classifyAll() {
     setBusy(true);
     for (;;) {
       setMsg("Mengklasifikasi...");
-      const r = await fetch("/api/classify", { method: "POST" });
-      const j = await r.json();
-      if (!r.ok) { setMsg(j.error); break; }
-      await load();
-      if (j.stopped) { setMsg(`Dihentikan: ${j.stopped}`); break; }
-      if (j.remaining === 0 || (j.done === 0 && j.failed === 0)) { setMsg("Selesai"); break; }
-      setMsg(`Sisa ${j.remaining}...`);
+      const r = await api<{ done: number; failed: number; remaining: number; stopped: string | null; error?: string }>("/api/classify", { method: "POST" });
+      if (!r.ok) { setMsg(r.data.error ?? "gagal"); break; }
+      reload();
+      if (r.data.stopped) { setMsg(`Dihentikan: ${r.data.stopped}`); break; }
+      if (r.data.remaining === 0 || (r.data.done === 0 && r.data.failed === 0)) { setMsg("Selesai"); break; }
+      setMsg(`Sisa ${r.data.remaining}...`);
     }
     setBusy(false);
   }
-
   async function reclassify() {
     if (!confirm("Klasifikasi ulang SEMUA item dengan topik terbaru? Ini memakai kuota Jev sebanyak jumlah item.")) return;
-    const j = await (await fetch("/api/reclassify", { method: "POST" })).json();
-    setMsg(`${j.reset} item ditandai untuk diklasifikasi ulang`); load();
+    const r = await api<{ reset: number }>("/api/reclassify", { method: "POST" });
+    setMsg(r.ok ? `${r.data.reset} item ditandai untuk diklasifikasi ulang` : "gagal"); reload();
+  }
+  async function patch(id: number, body: object) {
+    const r = await api<{ error?: string }>(`/api/items/${id}`, jsonInit("PATCH", body));
+    if (!r.ok) setMsg(r.data.error ?? "gagal");
+    reload();
+  }
+  async function addNote(id: number) {
+    const r = await api<{ error?: string }>(`/api/items/${id}/notes`, jsonInit("POST", { body: draft }));
+    if (r.ok) setDraft(""); else setMsg(r.data.error ?? "gagal");
+    reload();
   }
 
   const n = (s: string) => data?.stats.find((x) => x.status === s)?.n ?? 0;
-  const FIXED_LABEL: Record<string, string> = { praise: "Pujian", spam: "Spam", suggestion: "Saran", other: "Lainnya" };
+  const wf = (k: string) => data?.workflowStats.find((x) => x.workflow === k)?.n ?? 0;
   const label = (k: string) => data?.topics.find((t) => t.key === k)?.label ?? k;
   const catLabel = (k: string | null, fallback: string) => (k ? FIXED_LABEL[k] ?? label(k) : fallback);
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`;
+  const sel = "rounded-lg border border-line bg-white px-1.5 py-1 text-xs disabled:opacity-60";
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 p-6">
       <AppHeader active="inbox" />
 
-      <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-        <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Klasifikasikan</button>
-        <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Klasifikasi ulang semua</button>
-        <span className="text-sm text-muted">{msg}</span>
-        <span className="ml-auto text-sm text-muted">pending {n("pending")} · selesai {n("done")} · error {n("error")}</span>
-      </section>
+      {canEdit && (
+        <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Klasifikasikan</button>
+          {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Klasifikasi ulang semua</button>}
+          <span className="text-sm text-muted">{msg}</span>
+          <span className="ml-auto text-sm text-muted">pending {n("pending")} · selesai {n("done")} · error {n("error")}</span>
+        </section>
+      )}
+      {!canEdit && <p className="text-sm text-muted">{msg} Anda masuk sebagai viewer: hanya bisa melihat.</p>}
 
       {data && data.topicStats.length > 0 && (
         <section>
@@ -93,32 +128,79 @@ export default function Home() {
         </section>
       )}
 
-      <section className="flex flex-wrap gap-2">
-        <button onClick={() => setFilter(null)} className={chip(!filter)}>Semua</button>
-        {data?.categories.map((c) => (
-          <button key={c.category} onClick={() => setFilter({ kind: "category", v: c.category })}
-            className={chip(filter?.kind === "category" && filter.v === c.category)}>{catLabel(c.category, "")} ({c.n})</button>
-        ))}
+      <section className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setFilter(null)} className={chip(!filter)}>Semua</button>
+          <button onClick={() => setFilter({ kind: "mine", v: "1" })} className={chip(filter?.kind === "mine")}>Tugas saya</button>
+          {Object.entries(WORKFLOW).map(([k, v]) => (
+            <button key={k} onClick={() => setFilter({ kind: "workflow", v: k })} className={chip(filter?.kind === "workflow" && filter.v === k)}>{v} ({wf(k)})</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {data?.categories.map((c) => (
+            <button key={c.category} onClick={() => setFilter({ kind: "category", v: c.category })}
+              className={chip(filter?.kind === "category" && filter.v === c.category)}>{catLabel(c.category, "")} ({c.n})</button>
+          ))}
+        </div>
       </section>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm"><table className="w-full text-sm">
-        <thead><tr className="border-b border-line text-left text-muted">
-          <th className="px-4 py-2">Urgensi</th><th className="px-2">Kategori</th><th className="px-2">Topik</th><th className="px-2">Sentimen</th><th className="px-2">Churn</th><th className="px-2">Balas?</th><th className="w-1/3">Teks</th>
-        </tr></thead>
-        <tbody>
-          {data?.items.map((i) => (
-            <tr key={i.id} className="border-b border-line align-top last:border-0">
-              <td className="px-4 py-2 font-medium">{fmt(i.urgency)}</td>
-              <td className="px-2">{catLabel(i.category, i.status)}</td>
-              <td className="px-2 text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
-              <td className={`px-2 ${tone(i.sentiment)}`}>{fmt(i.sentiment)}</td>
-              <td className="px-2">{fmt(i.churnRisk)}</td>
-              <td className="px-2">{i.needsHuman ? "ya" : ""}</td>
-              <td className="px-2 py-2">{i.text.slice(0, 220)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+      <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-line text-left text-muted">
+            <th className="px-4 py-2">Urgensi</th><th className="px-2">Kategori</th><th className="px-2">Topik</th><th className="px-2">Sentimen</th><th className="px-2">Churn</th><th className="px-2">Status</th><th className="px-2">PJ</th><th className="w-1/3 px-2">Teks</th>
+          </tr></thead>
+          <tbody>
+            {data?.items.map((i) => (
+              <Fragment key={i.id}>
+                <tr className="border-b border-line align-top last:border-0">
+                  <td className="px-4 py-2 font-medium">{fmt(i.urgency)}{i.needsHuman && <span title="Perlu dibalas" className="ml-1 text-brand">●</span>}</td>
+                  <td className="px-2 py-2">{catLabel(i.category, i.status)}</td>
+                  <td className="px-2 py-2 text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
+                  <td className={`px-2 py-2 ${tone(i.sentiment)}`}>{fmt(i.sentiment)}</td>
+                  <td className="px-2 py-2">{fmt(i.churnRisk)}</td>
+                  <td className="px-2 py-2">
+                    {canEdit
+                      ? <select className={`${sel} ${WF_STYLE[i.workflow]}`} value={i.workflow} onChange={(e) => patch(i.id, { workflow: e.target.value })}>
+                          {Object.entries(WORKFLOW).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                      : <span className={`rounded-full px-2 py-0.5 text-xs ${WF_STYLE[i.workflow]}`}>{WORKFLOW[i.workflow]}</span>}
+                  </td>
+                  <td className="px-2 py-2">
+                    <select className={sel} disabled={!canEdit} value={i.assigneeId ?? ""} onChange={(e) => patch(i.id, { assigneeId: e.target.value ? Number(e.target.value) : null })}>
+                      <option value="">-</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+                  </td>
+                  <td className="px-2 py-2">
+                    {i.text.slice(0, 220)}
+                    <button className="ml-2 text-xs text-brand" onClick={() => { setOpen(open === i.id ? null : i.id); setNotes([]); setDraft(""); }}>
+                      catatan{i.notes ? ` (${i.notes})` : ""}
+                    </button>
+                  </td>
+                </tr>
+                {open === i.id && (
+                  <tr className="border-b border-line bg-slate-50">
+                    <td colSpan={8} className="px-4 py-3">
+                      <ul className="mb-2 space-y-1 text-sm">
+                        {notes.length === 0 && <li className="text-muted">Belum ada catatan.</li>}
+                        {notes.map((x) => (
+                          <li key={x.id}><span className="font-medium">{x.user_name ?? "?"}</span>{" "}
+                            <span className="text-xs text-muted">{new Date(x.created_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</span>
+                            <div className="whitespace-pre-wrap">{x.body}</div></li>
+                        ))}
+                      </ul>
+                      {canEdit && (
+                        <div className="flex gap-2">
+                          <input className="flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none focus:border-brand" placeholder="Tulis catatan internal..." value={draft}
+                            onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && draft.trim() && addNote(i.id)} maxLength={2000} />
+                          <button disabled={!draft.trim()} onClick={() => addNote(i.id)} className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Kirim</button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }

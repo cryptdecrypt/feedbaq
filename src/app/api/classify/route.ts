@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/auth";
 import { db, ensureSchema, getTopics } from "@/db";
 import { feedback } from "@/db/schema";
 import { getClassifier, JevError } from "@/lib/jev";
@@ -9,7 +10,9 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 const BATCH = 25; // per panggilan, UI memanggil berulang
 
-export async function POST() {
+export async function POST(req: Request) {
+  const g = await guard("editor", req);
+  if ("res" in g) return g.res;
   await ensureSchema();
   let clf;
   try {

@@ -1,0 +1,47 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
+import { jsonInit } from "@/lib/client";
+
+export default function Login() {
+  const [mode, setMode] = useState<"loading" | "login" | "setup">("loading");
+  const [msg, setMsg] = useState("");
+  const [f, setF] = useState({ name: "", email: "", password: "" });
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/auth/me").then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
+      if (!live) return;
+      if (r.ok) window.location.href = "/inbox";
+      else setMode(d.needsSetup ? "setup" : "login");
+    });
+    return () => { live = false; };
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg("");
+    const r = await fetch(mode === "setup" ? "/api/auth/setup" : "/api/auth/login", jsonInit("POST", mode === "setup" ? f : { email: f.email, password: f.password }));
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) window.location.href = "/inbox";
+    else setMsg(d.error ?? "gagal");
+  }
+
+  const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+      <div className="flex justify-center"><Logo size={34} /></div>
+      {mode === "loading" ? <p className="text-center text-sm text-muted">Memuat...</p> : (
+        <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-semibold tracking-tight">{mode === "setup" ? "Buat akun admin pertama" : "Masuk"}</h1>
+          {mode === "setup" && <p className="text-sm text-muted">Belum ada pengguna. Akun ini akan menjadi admin. Gunakan kata sandi minimal 10 karakter.</p>}
+          {mode === "setup" && <input className={input} placeholder="Nama" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />}
+          <input className={input} type="email" placeholder="Email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+          <input className={input} type="password" placeholder="Kata sandi" autoComplete={mode === "setup" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
+          <button className="w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark">{mode === "setup" ? "Buat admin" : "Masuk"}</button>
+          {msg && <p className="text-sm text-red-700">{msg}</p>}
+        </form>
+      )}
+    </main>
+  );
+}

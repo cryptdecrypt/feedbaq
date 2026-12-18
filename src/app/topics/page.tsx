@@ -1,5 +1,6 @@
 "use client";
 import { AppHeader } from "@/components/AppHeader";
+import { api, jsonInit } from "@/lib/client";
 import { useEffect, useState } from "react";
 
 type T = { key: string; label: string; description: string };
@@ -13,15 +14,14 @@ export default function Topics() {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/topics").then((r) => r.json()).then((j) => { if (live) { setTopics(j.topics); setPresets(j.presets); } });
+    api<{ topics: T[]; presets: { id: string; label: string }[] }>("/api/topics").then((r) => { if (live && r.ok) { setTopics(r.data.topics); setPresets(r.data.presets); } });
     return () => { live = false; };
   }, []);
 
   async function save(body: object) {
-    const r = await fetch("/api/topics", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (!r.ok) return setMsg(j.error);
-    setTopics(j.topics);
+    const r = await api<{ topics: T[]; error?: string }>("/api/topics", jsonInit("PUT", body));
+    if (!r.ok) return setMsg(r.status === 403 ? "Hanya admin yang boleh mengubah topik." : r.data.error ?? "gagal");
+    setTopics(r.data.topics);
     setMsg("Tersimpan. Item lama baru memakai topik ini setelah 'Klasifikasi ulang semua' di Inbox.");
   }
 
