@@ -60,7 +60,9 @@ export default function Home() {
   }
 
   const n = (s: string) => data?.stats.find((x) => x.status === s)?.n ?? 0;
+  const FIXED_LABEL: Record<string, string> = { praise: "Pujian", spam: "Spam", suggestion: "Saran", other: "Lainnya" };
   const label = (k: string) => data?.topics.find((t) => t.key === k)?.label ?? k;
+  const catLabel = (k: string | null, fallback: string) => (k ? FIXED_LABEL[k] ?? label(k) : fallback);
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`;
 
   return (
@@ -95,24 +97,24 @@ export default function Home() {
         <button onClick={() => setFilter(null)} className={chip(!filter)}>Semua</button>
         {data?.categories.map((c) => (
           <button key={c.category} onClick={() => setFilter({ kind: "category", v: c.category })}
-            className={chip(filter?.kind === "category" && filter.v === c.category)}>{c.category} ({c.n})</button>
+            className={chip(filter?.kind === "category" && filter.v === c.category)}>{catLabel(c.category, "")} ({c.n})</button>
         ))}
       </section>
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm"><table className="w-full text-sm">
         <thead><tr className="border-b border-line text-left text-muted">
-          <th className="px-4 py-2">Urgensi</th><th>Kategori</th><th>Topik</th><th>Sentimen</th><th>Churn</th><th>Balas?</th><th className="w-1/3">Teks</th>
+          <th className="px-4 py-2">Urgensi</th><th className="px-2">Kategori</th><th className="px-2">Topik</th><th className="px-2">Sentimen</th><th className="px-2">Churn</th><th className="px-2">Balas?</th><th className="w-1/3">Teks</th>
         </tr></thead>
         <tbody>
           {data?.items.map((i) => (
             <tr key={i.id} className="border-b border-line align-top last:border-0">
               <td className="px-4 py-2 font-medium">{fmt(i.urgency)}</td>
-              <td>{i.category ?? i.status}</td>
-              <td className="text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
-              <td className={tone(i.sentiment)}>{fmt(i.sentiment)}</td>
-              <td>{fmt(i.churnRisk)}</td>
-              <td>{i.needsHuman ? "ya" : ""}</td>
-              <td className="py-2">{i.text.slice(0, 220)}</td>
+              <td className="px-2">{catLabel(i.category, i.status)}</td>
+              <td className="px-2 text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
+              <td className={`px-2 ${tone(i.sentiment)}`}>{fmt(i.sentiment)}</td>
+              <td className="px-2">{fmt(i.churnRisk)}</td>
+              <td className="px-2">{i.needsHuman ? "ya" : ""}</td>
+              <td className="px-2 py-2">{i.text.slice(0, 220)}</td>
             </tr>
           ))}
         </tbody>

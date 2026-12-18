@@ -37,15 +37,15 @@ export function DashboardMockup() {
           ))}
         </div>
         <table className="w-full text-left text-xs">
-          <thead><tr className="border-y border-line text-muted"><th className="px-4 py-2">Urgensi</th><th>Kategori</th><th>Sentimen</th><th>Balas?</th><th className="hidden sm:table-cell">Teks</th></tr></thead>
+          <thead><tr className="border-y border-line text-muted"><th className="px-4 py-2">Urgensi</th><th className="px-2">Kategori</th><th className="px-2">Sentimen</th><th className="px-2">Balas?</th><th className="hidden px-2 sm:table-cell">Teks</th></tr></thead>
           <tbody>
             {ROWS.map((r) => (
               <tr key={r.text} className="border-b border-line last:border-0">
                 <td className="px-4 py-2.5"><span className={`rounded-full px-2 py-0.5 font-semibold ${r.u >= 3 ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-600"}`}>{r.u.toFixed(1)}</span></td>
-                <td>{r.cat}</td>
-                <td className={tone(r.s)}>{r.s.toFixed(1)}</td>
-                <td>{r.r ? "ya" : ""}</td>
-                <td className="hidden max-w-[260px] truncate pr-4 text-muted sm:table-cell">{r.text}</td>
+                <td className="px-2">{r.cat === "praise" ? "Pujian" : r.cat}</td>
+                <td className={`px-2 ${tone(r.s)}`}>{r.s.toFixed(1)}</td>
+                <td className="px-2">{r.r ? "ya" : ""}</td>
+                <td className="hidden max-w-[240px] truncate px-2 pr-4 text-muted sm:table-cell">{r.text}</td>
               </tr>
             ))}
           </tbody>
