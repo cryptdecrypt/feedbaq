@@ -62,6 +62,15 @@ export default function Inbox() {
     setMsg(r.ok ? `Received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
     setBusy(false); reload();
   }
+  async function pullAppStore() {
+    const appId = window.prompt("App Store app ID (the number after 'id' in the app URL):");
+    if (!appId) return;
+    const country = window.prompt("Country code (us, id, gb ...):", "us") || "us";
+    setBusy(true); setMsg("Fetching App Store reviews...");
+    const r = await api<{ received: number; inserted: number; duplicates: number; error?: string }>("/api/import/appstore", jsonInit("POST", { appId, country }));
+    setMsg(r.ok ? `App Store: received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
+    setBusy(false); reload();
+  }
   async function classifyAll() {
     setBusy(true);
     for (;;) {
@@ -111,6 +120,7 @@ export default function Inbox() {
       {canEdit && (
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          <button disabled={busy} onClick={pullAppStore} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Pull App Store reviews</button>
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
           {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan} plan · {data.usage.used}/{data.usage.limit} this month</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
