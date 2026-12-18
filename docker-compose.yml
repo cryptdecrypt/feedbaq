@@ -20,6 +20,6 @@ services:
     environment:
       DATABASE_URL: postgres://reviewpilot:${POSTGRES_PASSWORD}@db:5432/reviewpilot
       JEV_API_KEY: ${JEV_API_KEY:?isi JEV_API_KEY di .env}
-    ports: ["127.0.0.1:3000:3000"] # hanya lokal; ekspos lewat reverse proxy + auth
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"] # hanya lokal; ekspos lewat reverse proxy + auth
 volumes:
   pgdata:
