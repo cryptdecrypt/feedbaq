@@ -23,6 +23,7 @@ services:
       JEV_API_KEY: ${JEV_API_KEY:?isi JEV_API_KEY di .env}
       OLLAMA_URL: http://ollama:11434
       HOSTED: ${HOSTED:-false}
+      TRIAL_LIMIT: ${TRIAL_LIMIT:-200}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       APP_URL: ${APP_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
