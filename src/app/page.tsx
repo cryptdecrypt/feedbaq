@@ -129,13 +129,13 @@ export default function Landing() {
         <section id="pricing" className="bg-white">
           <div className="mx-auto max-w-6xl px-6 py-20">
             <h2 className="text-3xl font-semibold tracking-tight">Pricing</h2>
-            <p className="mt-2 text-muted">Free to self-host. A hosted cloud version is in preparation; the prices below are indicative.</p>
+            <p className="mt-2 max-w-2xl text-muted">One flat price per workspace: unlimited team members and locations. Free to self-host. The hosted plans below are launch prices and open soon.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-4">
               {[
-                { n: "Self-host", p: "Free", d: ["Core features", "Your own API key", "Unlimited reviews"], cta: "Get started", href: "/inbox", on: true },
-                { n: "Starter", p: "~$15/mo", d: ["5,000 reviews/month", "2 team members", "Custom topics"], cta: "Coming soon" },
-                { n: "Pro", p: "~$49/mo", d: ["50,000 reviews/month", "Rules & integrations", "All connectors"], cta: "Coming soon" },
-                { n: "Enterprise", p: "Contract", d: ["SSO & audit export", "SLA", "White-label"], cta: "Coming soon" },
+                { n: "Self-host", p: "Free", d: ["All core features", "Your own API key", "Unlimited reviews"], cta: "Get started", href: "/inbox", on: true },
+                { n: "Starter", p: "$9/mo", d: ["1,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"], cta: "Coming soon" },
+                { n: "Pro", p: "$19/mo", d: ["10,000 reviews/month", "AI reply drafts, 7+ languages", "Audit log", "Everything in Starter"], cta: "Coming soon" },
+                { n: "Business", p: "$49/mo", d: ["50,000 reviews/month", "Priority support", "Guided onboarding", "Everything in Pro"], cta: "Coming soon" },
               ].map((x) => (
                 <div key={x.n} className={`rounded-2xl border p-6 ${x.on ? "border-brand bg-brand-soft/40 shadow-sm" : "border-line bg-background"}`}>
                   <div className="text-sm font-semibold text-muted">{x.n}</div>
@@ -145,6 +145,31 @@ export default function Landing() {
                         : <span className={`${btn} mt-6 w-full cursor-default border border-line text-muted`}>{x.cta}</span>}
                 </div>
               ))}
+            </div>
+            <div className="mt-12">
+              <h3 className="text-xl font-semibold">Why it costs less</h3>
+              <p className="mt-2 max-w-2xl text-sm text-muted">Most review platforms bill per location or per seat, so the price grows with your team. ReviewPilot bills per workspace and focuses on one job: deciding what needs attention first.</p>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-brand-soft text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Platform</th><th className="px-4 py-3">How they charge</th><th className="px-4 py-3">Public list price</th></tr></thead>
+                  <tbody>
+                    {[
+                      ["Birdeye", "Per location", "From about $299/mo"],
+                      ["Podium", "Per business, AI on higher tier", "From $399/mo"],
+                      ["Trustpilot", "Per domain, quote-based", "From about $259/mo"],
+                      ["Reputation", "Per location", "From about $80/mo"],
+                      ["ReviewTrackers", "Per location", "From about $49/mo"],
+                      ["Grade.us", "Per seat", "From $25 to $110/seat"],
+                      ["ReviewPilot", "Per workspace, unlimited seats", "From $9/mo"],
+                    ].map((r) => (
+                      <tr key={r[0]} className={`border-t border-line ${r[0] === "ReviewPilot" ? "bg-brand-soft/50 font-semibold" : ""}`}>
+                        <td className="px-4 py-3">{r[0]}</td><td className="px-4 py-3 text-muted">{r[1]}</td><td className="px-4 py-3">{r[2]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-xs text-muted">Competitor figures are public list prices reported by third-party sources in 2026 and may have changed. Their products also include features ReviewPilot does not, such as review requests and listings management. Check each vendor for current terms.</p>
             </div>
           </div>
         </section>

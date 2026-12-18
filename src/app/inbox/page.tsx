@@ -31,6 +31,7 @@ export default function Inbox() {
   const [open, setOpen] = useState<number | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<{ id: number; text: string; loading: boolean } | null>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
@@ -84,6 +85,12 @@ export default function Inbox() {
     if (!r.ok) setMsg(r.data.error ?? "Failed");
     reload();
   }
+  async function draftReply(id: number) {
+    setReply({ id, text: "", loading: true });
+    const r = await api<{ draft?: string; error?: string }>(`/api/items/${id}/draft`, jsonInit("POST", {}));
+    if (r.ok && r.data.draft) setReply({ id, text: r.data.draft, loading: false });
+    else { setReply(null); setMsg(r.data.error ?? "Could not write a draft"); }
+  }
   async function addNote(id: number) {
     const r = await api<{ error?: string }>(`/api/items/${id}/notes`, jsonInit("POST", { body: draft }));
     if (r.ok) setDraft(""); else setMsg(r.data.error ?? "Failed");
@@ -105,6 +112,7 @@ export default function Inbox() {
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
+          <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
           {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Reclassify all</button>}
           <span className="text-sm text-muted">{msg}</span>
           <span className="ml-auto text-sm text-muted">pending {n("pending")} · done {n("done")} · error {n("error")}</span>
@@ -170,7 +178,7 @@ export default function Inbox() {
                   </td>
                   <td className="px-2 py-2">
                     {i.text.slice(0, 220)}
-                    <button className="ml-2 text-xs text-brand" onClick={() => { setOpen(open === i.id ? null : i.id); setNotes([]); setDraft(""); }}>
+                    <button className="ml-2 text-xs text-brand" onClick={() => { setOpen(open === i.id ? null : i.id); setNotes([]); setDraft(""); setReply(null); }}>
                       notes{i.notes ? ` (${i.notes})` : ""}
                     </button>
                   </td>
@@ -186,6 +194,26 @@ export default function Inbox() {
                             <div className="whitespace-pre-wrap">{x.body}</div></li>
                         ))}
                       </ul>
+                      {canEdit && (
+                        <div className="mb-3">
+                          {reply?.id !== i.id && <button onClick={() => draftReply(i.id)} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm hover:border-brand">Draft a reply</button>}
+                          {reply?.id === i.id && (
+                            <div className="rounded-xl border border-line bg-white p-3">
+                              <div className="mb-1 text-xs text-muted">AI draft. Review and edit before you send it.</div>
+                              {reply.loading ? <div className="text-sm text-muted">Writing a draft…</div> : (
+                                <>
+                                  <textarea className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-brand" rows={4} value={reply.text}
+                                    onChange={(e) => setReply({ ...reply, text: e.target.value })} />
+                                  <div className="mt-2 flex gap-2">
+                                    <button onClick={() => navigator.clipboard.writeText(reply.text)} className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white">Copy</button>
+                                    <button onClick={() => draftReply(i.id)} className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand">Rewrite</button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {canEdit && (
                         <div className="flex gap-2">
                           <input className="flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none focus:border-brand" placeholder="Write an internal note..." value={draft}
