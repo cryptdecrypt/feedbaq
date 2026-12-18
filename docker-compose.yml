@@ -35,6 +35,15 @@ services:
       retries: 3
       start_period: 20s
     ports: ["127.0.0.1:${APP_PORT:-3000}:3000"] # hanya lokal; ekspos lewat reverse proxy + auth
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["web"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
   ollama:
     image: ollama/ollama:latest
     profiles: ["ai"]
@@ -44,5 +53,7 @@ services:
     ports: ["127.0.0.1:11434:11434"]
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
   ollama:
     name: rp_ollama

@@ -1,0 +1,6 @@
+# HTTPS reverse proxy. Enable with COMPOSE_PROFILES=ai,web and DOMAIN=your-domain in .env.
+# Certificates are issued and renewed automatically (Let's Encrypt).
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:3000
+}
