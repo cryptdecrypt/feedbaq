@@ -20,7 +20,7 @@ export async function GET() {
   const g = await guard("viewer");
   if ("res" in g) return g.res;
   const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label }));
-  return NextResponse.json({ topics: await getTopics(), presets });
+  return NextResponse.json({ topics: await getTopics(g.user.workspaceId), presets });
 }
 
 export async function PUT(req: Request) {
@@ -30,6 +30,6 @@ export async function PUT(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   const list = "preset" in parsed.data ? PRESETS[parsed.data.preset].topics : parsed.data.topics;
   if (new Set(list.map((t) => t.key)).size !== list.length) return NextResponse.json({ error: "Topic keys must be unique" }, { status: 400 });
-  await replaceTopics(list);
-  return NextResponse.json({ ok: true, topics: await getTopics() });
+  await replaceTopics(g.user.workspaceId, list);
+  return NextResponse.json({ ok: true, topics: await getTopics(g.user.workspaceId) });
 }

@@ -1,0 +1,27 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { jsonInit } from "@/lib/client";
+
+const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
+const btn = "w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark";
+
+export default function Forgot() {
+  const [email, setEmail] = useState(""); const [done, setDone] = useState(false);
+  async function submit(e: React.FormEvent) { e.preventDefault(); await fetch("/api/auth/forgot", jsonInit("POST", { email })); setDone(true); }
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+      <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
+      <div className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-semibold tracking-tight">Reset your password</h1>
+        {done ? <p className="text-sm text-muted">If that email is registered, a reset link is on its way. <Link className="text-brand" href="/login">Back to sign in</Link></p> : (
+          <form onSubmit={submit} className="space-y-3">
+            <input className={input} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <button className={btn}>Send reset link</button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

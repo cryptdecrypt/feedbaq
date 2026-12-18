@@ -15,7 +15,7 @@ export async function GET() {
   const g = await guard("viewer");
   if ("res" in g) return g.res;
   const r = await db.execute(sql`SELECT id, text, source, rating, category, urgency, sentiment, churn_risk, needs_human, topics, workflow, created_at
-    FROM feedback ORDER BY urgency DESC NULLS LAST, id DESC`);
+    FROM feedback WHERE workspace_id = ${g.user.workspaceId} ORDER BY urgency DESC NULLS LAST, id DESC`);
   const head = ["id", "text", "source", "rating", "category", "urgency", "sentiment", "churn_risk", "needs_human", "topics", "workflow", "created_at"];
   const lines = [head.join(",")];
   for (const x of r.rows as Record<string, unknown>[]) {

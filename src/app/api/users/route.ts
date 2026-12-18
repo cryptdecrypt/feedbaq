@@ -10,7 +10,7 @@ export async function GET() {
   const g = await guard("viewer");
   if ("res" in g) return g.res;
   await ensureSchema();
-  const r = await db.execute(sql`SELECT id, email, name, role, created_at FROM app_user ORDER BY id`);
+  const r = await db.execute(sql`SELECT id, email, name, role, created_at FROM app_user WHERE workspace_id = ${g.user.workspaceId} ORDER BY id`);
   return NextResponse.json({ users: r.rows, me: g.user });
 }
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Enter a name, a valid email, a password of at least 10 characters, and a role" }, { status: 400 });
   const hash = await hashPassword(p.data.password);
-  const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role) VALUES (${p.data.email}, ${p.data.name}, ${hash}, ${p.data.role})
+  const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role, workspace_id) VALUES (${p.data.email}, ${p.data.name}, ${hash}, ${p.data.role}, ${g.user.workspaceId})
     ON CONFLICT (email) DO NOTHING RETURNING id`);
   if (!r.rows[0]) return NextResponse.json({ error: "Email is already registered" }, { status: 409 });
   await audit(g.user.id, "user.created", p.data.email, { role: p.data.role });
@@ -42,7 +42,7 @@ export async function PATCH(req: Request) {
   const p = Patch.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   if (p.data.id === g.user.id) return NextResponse.json({ error: "You cannot change your own role" }, { status: 400 });
-  await db.execute(sql`UPDATE app_user SET role = ${p.data.role} WHERE id = ${p.data.id}`);
+  await db.execute(sql`UPDATE app_user SET role = ${p.data.role} WHERE id = ${p.data.id} AND workspace_id = ${g.user.workspaceId}`);
   await audit(g.user.id, "user.role_changed", String(p.data.id), { role: p.data.role });
   return NextResponse.json({ ok: true });
 }

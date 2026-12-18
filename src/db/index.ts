@@ -51,33 +51,68 @@ export function ensureSchema() {
         target TEXT, detail JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       CREATE INDEX IF NOT EXISTS feedback_status_idx ON feedback(status);
-      CREATE INDEX IF NOT EXISTS feedback_urgency_idx ON feedback(urgency DESC);`,
+      CREATE INDEX IF NOT EXISTS feedback_urgency_idx ON feedback(urgency DESC);
+      CREATE TABLE IF NOT EXISTS workspace (
+        id SERIAL PRIMARY KEY, name TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      ALTER TABLE app_user ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id);
+      ALTER TABLE app_user ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE;
+      ALTER TABLE topic ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE;
+      DO $$ BEGIN
+        IF EXISTS (SELECT 1 FROM app_user WHERE workspace_id IS NULL) OR EXISTS (SELECT 1 FROM feedback WHERE workspace_id IS NULL)
+           OR EXISTS (SELECT 1 FROM topic WHERE workspace_id IS NULL) THEN
+          IF NOT EXISTS (SELECT 1 FROM workspace) THEN INSERT INTO workspace (name, plan) VALUES ('My workspace', 'free'); END IF;
+          UPDATE app_user SET workspace_id = (SELECT min(id) FROM workspace) WHERE workspace_id IS NULL;
+          UPDATE feedback SET workspace_id = (SELECT min(id) FROM workspace) WHERE workspace_id IS NULL;
+          UPDATE topic SET workspace_id = (SELECT min(id) FROM workspace) WHERE workspace_id IS NULL;
+          UPDATE audit_log SET workspace_id = (SELECT min(id) FROM workspace) WHERE workspace_id IS NULL;
+        END IF;
+      END $$;
+      ALTER TABLE feedback DROP CONSTRAINT IF EXISTS feedback_text_hash_key;
+      CREATE UNIQUE INDEX IF NOT EXISTS feedback_ws_hash_idx ON feedback(workspace_id, text_hash);
+      ALTER TABLE topic DROP CONSTRAINT IF EXISTS topic_pkey;
+      CREATE UNIQUE INDEX IF NOT EXISTS topic_ws_key_idx ON topic(workspace_id, key);
+      CREATE INDEX IF NOT EXISTS feedback_ws_status_idx ON feedback(workspace_id, status);
+      CREATE TABLE IF NOT EXISTS usage (
+        workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, month TEXT NOT NULL,
+        classified INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (workspace_id, month)
+      );
+      CREATE TABLE IF NOT EXISTS auth_token (
+        token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS auto_rule (
+        id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, name TEXT NOT NULL,
+        enabled BOOLEAN NOT NULL DEFAULT true, cond JSONB NOT NULL, action JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );`,
     )
     .then(() => migrateIdKeys());
   return ready;
 }
 
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { topic } from "./schema";
 import { PRESETS, type Topic } from "@/lib/rubric";
 
-/** Daftar topik aktif. Jika kosong, diisi dari preset "service". */
-export async function getTopics(): Promise<Topic[]> {
+/** Active topics of a workspace. If empty, seeded from the "service" preset. */
+export async function getTopics(ws: number): Promise<Topic[]> {
   await ensureSchema();
-  let rows = await db.select().from(topic).orderBy(asc(topic.position));
+  let rows = await db.select().from(topic).where(eq(topic.workspaceId, ws)).orderBy(asc(topic.position));
   if (rows.length === 0) {
-    await replaceTopics(PRESETS.service.topics);
-    rows = await db.select().from(topic).orderBy(asc(topic.position));
+    await replaceTopics(ws, PRESETS.service.topics);
+    rows = await db.select().from(topic).where(eq(topic.workspaceId, ws)).orderBy(asc(topic.position));
   }
   return rows.map((r) => ({ key: r.key, label: r.label, description: r.description }));
 }
 
-export async function replaceTopics(list: Topic[]) {
+export async function replaceTopics(ws: number, list: Topic[]) {
   await ensureSchema();
   await db.transaction(async (tx) => {
-    await tx.delete(topic);
+    await tx.delete(topic).where(eq(topic.workspaceId, ws));
     if (list.length)
-      await tx.insert(topic).values(list.map((t, i) => ({ key: t.key, label: t.label, description: t.description, position: i })));
+      await tx.insert(topic).values(list.map((t, i) => ({ workspaceId: ws, key: t.key, label: t.label, description: t.description, position: i })));
   });
 }
 

@@ -1,0 +1,42 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { jsonInit } from "@/lib/client";
+
+const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
+const btn = "w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark";
+
+export default function Signup() {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [f, setF] = useState({ name: "", email: "", password: "", workspace: "" });
+  const [msg, setMsg] = useState(""); const [sent, setSent] = useState(false);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((d) => setOpen(Boolean(d.signupOpen))); }, []);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setMsg("");
+    const r = await fetch("/api/auth/signup", jsonInit("POST", { ...f, workspace: f.workspace || undefined }));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setMsg(d.error ?? "Failed");
+    if (d.verify) setSent(true); else window.location.href = "/inbox";
+  }
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+      <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
+      {open === null ? null : !open ? <p className="text-center text-sm text-muted">Sign-up is not open yet. <Link className="text-brand" href="/login">Sign in</Link></p>
+      : sent ? <div className="rounded-2xl border border-line bg-white p-6 text-sm shadow-sm">Check your inbox and click the link to confirm your email, then <Link className="text-brand" href="/login">sign in</Link>.</div>
+      : (
+        <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-semibold tracking-tight">Create your workspace</h1>
+          <input className={input} placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+          <input className={input} placeholder="Workspace name (optional)" value={f.workspace} onChange={(e) => setF({ ...f, workspace: e.target.value })} />
+          <input className={input} type="email" placeholder="Email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+          <input className={input} type="password" placeholder="Password (10+ characters)" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={10} />
+          <button className={btn}>Create workspace</button>
+          {msg && <p className="text-sm text-red-700">{msg}</p>}
+          <p className="text-xs text-muted">By signing up you agree to the <Link className="underline" href="/legal/terms">Terms</Link> and <Link className="underline" href="/legal/privacy">Privacy Policy</Link>.</p>
+          <p className="text-center text-sm text-muted">Already have an account? <Link className="text-brand" href="/login">Sign in</Link></p>
+        </form>
+      )}
+    </main>
+  );
+}

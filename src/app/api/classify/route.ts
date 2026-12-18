@@ -1,10 +1,12 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/auth";
 import { db, ensureSchema, getTopics } from "@/db";
 import { feedback } from "@/db/schema";
 import { getClassifier, JevError } from "@/lib/jev";
 import { buildQuestions, derive } from "@/lib/rubric";
+import { addUsage, monthlyLimit, usedThisMonth } from "@/lib/plans";
+import { applyRules } from "@/lib/rules";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -21,12 +23,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
 
-  const topics = await getTopics();
+  const ws = g.user.workspaceId;
+  const topics = await getTopics(ws);
+  const limit = monthlyLimit(g.user.plan);
+  let used = limit == null ? 0 : await usedThisMonth(ws);
   const questions = buildQuestions(topics);
-  const pending = await db.select().from(feedback).where(eq(feedback.status, "pending")).limit(BATCH);
+  const pending = await db.select().from(feedback).where(and(eq(feedback.workspaceId, ws), eq(feedback.status, "pending"))).limit(BATCH);
   let done = 0, failed = 0, stopped: string | null = null;
 
   for (const row of pending) {
+    if (limit != null && used >= limit) { stopped = `Monthly limit of ${limit} reviews reached for your plan. Upgrade to continue.`; break; }
     try {
       const l = await clf.classify(row.text, questions);
       const d = derive(l, topics);
@@ -34,13 +40,16 @@ export async function POST(req: Request) {
         status: "done", labels: l, category: d.category, topics: d.topics, urgency: l.urgency, sentiment: l.sentiment,
         churnRisk: l.churn_risk, needsHuman: d.needsHuman, error: null,
       }).where(eq(feedback.id, row.id));
-      done++;
+      done++; used++;
+      await addUsage(ws);
+      if (row.workflow === "new" && row.assigneeId == null)
+        await applyRules(ws, row.id, row.text, { urgency: l.urgency ?? 0, sentiment: l.sentiment ?? 2, category: d.category, needsHuman: d.needsHuman });
     } catch (e) {
       if (e instanceof JevError && e.fatal) { stopped = e.message; break; }
       await db.update(feedback).set({ status: "error", error: String((e as Error).message).slice(0, 120) }).where(eq(feedback.id, row.id));
       failed++;
     }
   }
-  const [{ remaining }] = await db.select({ remaining: sql<number>`count(*)::int` }).from(feedback).where(eq(feedback.status, "pending"));
+  const [{ remaining }] = await db.select({ remaining: sql<number>`count(*)::int` }).from(feedback).where(and(eq(feedback.workspaceId, ws), eq(feedback.status, "pending")));
   return NextResponse.json({ done, failed, remaining, stopped });
 }

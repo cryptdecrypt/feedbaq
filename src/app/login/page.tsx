@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
 
 export default function Login() {
   const [mode, setMode] = useState<"loading" | "login" | "setup">("loading");
   const [msg, setMsg] = useState("");
+  const [signup, setSignup] = useState(false);
   const [f, setF] = useState({ name: "", email: "", password: "" });
 
   useEffect(() => {
@@ -13,7 +15,7 @@ export default function Login() {
     fetch("/api/auth/me").then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
       if (!live) return;
       if (r.ok) window.location.href = "/inbox";
-      else setMode(d.needsSetup ? "setup" : "login");
+      else { setSignup(Boolean(d.signupOpen)); setMode(d.needsSetup ? "setup" : "login"); }
     });
     return () => { live = false; };
   }, []);
@@ -40,6 +42,7 @@ export default function Login() {
           <input className={input} type="password" placeholder="Password" autoComplete={mode === "setup" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
           <button className="w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark">{mode === "setup" ? "Create admin" : "Sign in"}</button>
           {msg && <p className="text-sm text-red-700">{msg}</p>}
+          {mode === "login" && <p className="flex justify-between text-sm text-muted"><Link className="hover:text-brand" href="/forgot">Forgot password?</Link>{signup && <Link className="text-brand" href="/signup">Create a workspace</Link>}</p>}
         </form>
       )}
     </main>

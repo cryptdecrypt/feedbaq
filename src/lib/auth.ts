@@ -8,7 +8,7 @@ import { db, ensureSchema } from "@/db";
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 export type Role = "admin" | "editor" | "viewer";
-export type User = { id: number; email: string; name: string; role: Role };
+export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plan: string };
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, admin: 3 };
 export const COOKIE = "rp_session";
 const SESSION_DAYS = 14;
@@ -46,8 +46,8 @@ export async function currentUser(): Promise<User | null> {
   await ensureSchema();
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role FROM session s JOIN app_user u ON u.id = s.user_id
-    WHERE s.token_hash = ${sha(t)} AND s.expires_at > now()`);
+  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", w.plan FROM session s JOIN app_user u ON u.id = s.user_id
+    JOIN workspace w ON w.id = u.workspace_id WHERE s.token_hash = ${sha(t)} AND s.expires_at > now()`);
   return (r.rows[0] as User | undefined) ?? null;
 }
 
@@ -67,7 +67,8 @@ export async function guard(min: Role, req?: Request): Promise<{ user: User } | 
 }
 
 export async function audit(userId: number | null, action: string, target?: string, detail?: object) {
-  await db.execute(sql`INSERT INTO audit_log (user_id, action, target, detail) VALUES (${userId}, ${action}, ${target ?? null}, ${detail ? JSON.stringify(detail) : null}::jsonb)`);
+  await db.execute(sql`INSERT INTO audit_log (user_id, workspace_id, action, target, detail)
+    VALUES (${userId}, (SELECT workspace_id FROM app_user WHERE id = ${userId}), ${action}, ${target ?? null}, ${detail ? JSON.stringify(detail) : null}::jsonb)`);
 }
 
 // Pembatas percobaan login sederhana (dalam memori, per proses): 8 percobaan / 10 menit per IP+email.

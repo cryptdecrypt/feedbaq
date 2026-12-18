@@ -200,6 +200,7 @@ export default function Landing() {
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
         <Logo size={22} />
         <p className="mt-2">Simple, transparent sentiment classification for customer reviews.</p>
+        <p className="mt-2"><Link href="/legal/privacy" className="hover:text-foreground">Privacy</Link> · <Link href="/legal/terms" className="hover:text-foreground">Terms</Link></p>
       </footer>
     </>
   );

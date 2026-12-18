@@ -3,7 +3,8 @@ import { pgTable, serial, text, integer, timestamp, jsonb, real, boolean } from 
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
   text: text("text").notNull(),
-  textHash: text("text_hash").notNull().unique(),
+  workspaceId: integer("workspace_id"),
+  textHash: text("text_hash").notNull(),
   source: text("source").notNull().default("csv"),
   rating: integer("rating"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -21,7 +22,8 @@ export const feedback = pgTable("feedback", {
 });
 
 export const topic = pgTable("topic", {
-  key: text("key").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  key: text("key").notNull(),
   label: text("label").notNull(),
   description: text("description").notNull(),
   position: integer("position").notNull().default(0),

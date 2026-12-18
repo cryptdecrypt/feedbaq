@@ -1,6 +1,6 @@
 import { redact } from "./redact";
 
-const URL_ = process.env.OLLAMA_URL ?? "http://rp-ollama:11434";
+const URL_ = process.env.OLLAMA_URL ?? "http://ollama:11434";
 const MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5:3b-instruct";
 
 const SYSTEM = [

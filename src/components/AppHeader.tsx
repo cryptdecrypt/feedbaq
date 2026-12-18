@@ -6,7 +6,7 @@ import { ROLE_LABEL, api } from "@/lib/client";
 
 type Me = { name: string; role: string };
 
-export function AppHeader({ active }: { active: "inbox" | "topics" | "team" }) {
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" }) {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     let live = true;
@@ -24,6 +24,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" }) {
       <nav className="flex items-center gap-1">
         <Link href="/inbox" className={tab(active === "inbox")}>Inbox</Link>
         <Link href="/topics" className={tab(active === "topics")}>Topics</Link>
+        {me?.role === "admin" && <Link href="/rules" className={tab(active === "rules")}>Rules</Link>}
         <Link href="/team" className={tab(active === "team")}>Team</Link>
         {me && (
           <span className="ml-3 flex items-center gap-2 border-l border-line pl-3 text-sm text-muted">

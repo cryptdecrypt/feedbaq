@@ -33,6 +33,7 @@ export async function POST(req: Request) {
       const text = (r[textCol] ?? "").trim();
       const rating = ratingCol ? parseInt(r[ratingCol], 10) : NaN;
       return {
+        workspaceId: g.user.workspaceId,
         text,
         textHash: createHash("sha256").update(text).digest("hex"),
         source: "csv",

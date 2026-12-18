@@ -14,10 +14,11 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ error: "Wrong email or password" }, { status: 400 });
   const key = `${req.headers.get("x-forwarded-for") ?? "local"}|${p.data.email}`;
   if (rateLimited(key)) return NextResponse.json({ error: "Too many attempts, try again later" }, { status: 429 });
-  const r = await db.execute(sql`SELECT id, password_hash FROM app_user WHERE email = ${p.data.email}`);
-  const u = r.rows[0] as { id: number; password_hash: string } | undefined;
+  const r = await db.execute(sql`SELECT id, password_hash, email_verified FROM app_user WHERE email = ${p.data.email}`);
+  const u = r.rows[0] as { id: number; password_hash: string; email_verified: boolean } | undefined;
   const ok = await verifyPassword(p.data.password, u?.password_hash ?? DUMMY); // waktu konstan terhadap email yang tidak ada
   if (!u || !ok) return NextResponse.json({ error: "Wrong email or password" }, { status: 401 });
+  if (!u.email_verified) return NextResponse.json({ error: "Confirm your email first. Check your inbox for the link." }, { status: 403 });
   clearTries(key);
   await createSession(u.id, isHttps(req));
   await audit(u.id, "auth.login");

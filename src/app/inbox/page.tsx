@@ -10,7 +10,7 @@ type Item = {
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
   topicStats: { key: string; n: number; sentiment: number }[]; workflowStats: { workflow: string; n: number }[];
-  topics: { key: string; label: string }[]; me: { id: number; role: string };
+  topics: { key: string; label: string }[]; me: { id: number; role: string }; usage?: { plan: string; used: number; limit: number | null };
 };
 type U = { id: number; name: string };
 type Note = { id: number; body: string; created_at: string; user_name: string | null };
@@ -112,6 +112,7 @@ export default function Inbox() {
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
+          {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan} plan · {data.usage.used}/{data.usage.limit} this month</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
           {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Reclassify all</button>}
           <span className="text-sm text-muted">{msg}</span>
