@@ -1,0 +1,40 @@
+import { eq, sql } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { db, ensureSchema } from "@/db";
+import { feedback } from "@/db/schema";
+import { getClassifier, JevError } from "@/lib/jev";
+import { primaryCategory } from "@/lib/rubric";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+const BATCH = 25; // per panggilan, UI memanggil berulang
+
+export async function POST() {
+  await ensureSchema();
+  let clf;
+  try {
+    clf = getClassifier();
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  }
+
+  const pending = await db.select().from(feedback).where(eq(feedback.status, "pending")).limit(BATCH);
+  let done = 0, failed = 0, stopped: string | null = null;
+
+  for (const row of pending) {
+    try {
+      const l = await clf.classify(row.text);
+      await db.update(feedback).set({
+        status: "done", labels: l, category: primaryCategory(l), urgency: l.urgency, sentiment: l.sentiment,
+        churnRisk: l.churn_risk, needsHuman: (l.needs_human_reply ?? 0) >= 0.5, error: null,
+      }).where(eq(feedback.id, row.id));
+      done++;
+    } catch (e) {
+      if (e instanceof JevError && e.fatal) { stopped = e.message; break; }
+      await db.update(feedback).set({ status: "error", error: String((e as Error).message).slice(0, 120) }).where(eq(feedback.id, row.id));
+      failed++;
+    }
+  }
+  const [{ remaining }] = await db.select({ remaining: sql<number>`count(*)::int` }).from(feedback).where(eq(feedback.status, "pending"));
+  return NextResponse.json({ done, failed, remaining, stopped });
+}
