@@ -53,11 +53,11 @@ export function ensureSchema() {
       CREATE INDEX IF NOT EXISTS feedback_status_idx ON feedback(status);
       CREATE INDEX IF NOT EXISTS feedback_urgency_idx ON feedback(urgency DESC);`,
     )
-    .then(() => undefined);
+    .then(() => migrateIdKeys());
   return ready;
 }
 
-import { asc } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { topic } from "./schema";
 import { PRESETS, type Topic } from "@/lib/rubric";
 
@@ -79,4 +79,23 @@ export async function replaceTopics(list: Topic[]) {
     if (list.length)
       await tx.insert(topic).values(list.map((t, i) => ({ key: t.key, label: t.label, description: t.description, position: i })));
   });
+}
+
+// Migrasi satu kali: kunci/label topik lama (Indonesia) -> Inggris. Idempotent.
+const OLD: Array<[string, string, string]> = [
+  ["kebersihan", "cleanliness", "Kebersihan"], ["antrean_jadwal", "wait_schedule", "Antrean & jadwal"], ["staf", "staff", "Staf & sikap"],
+  ["harga_promo", "price_promo", "Harga & promo"], ["hasil", "results", "Hasil & efek"], ["fasilitas", "facilities", "Fasilitas & suasana"],
+];
+async function migrateIdKeys() {
+  const preset = Object.fromEntries(PRESETS.service.topics.map((t) => [t.key, t]));
+  for (const [o, n, oldLabel] of OLD) {
+    const has = await db.execute(sql`SELECT 1 FROM topic WHERE key = ${o}`);
+    if (has.rows[0]) {
+      await db.execute(sql`UPDATE topic SET key = ${n} WHERE key = ${o} AND NOT EXISTS (SELECT 1 FROM topic WHERE key = ${n})`);
+      await db.execute(sql`UPDATE feedback SET topics = replace(topics::text, ${'"' + o + '"'}, ${'"' + n + '"'})::jsonb WHERE topics::text LIKE ${"%\"" + o + "\"%"}`);
+      await db.execute(sql`UPDATE feedback SET category = ${n} WHERE category = ${o}`);
+      await db.execute(sql`UPDATE feedback SET labels = replace(labels::text, ${'"t_' + o + '"'}, ${'"t_' + n + '"'})::jsonb WHERE labels::text LIKE ${"%\"t_" + o + "\"%"}`);
+    }
+    await db.execute(sql`UPDATE topic SET label = ${preset[n].label}, description = ${preset[n].description} WHERE key = ${n} AND label = ${oldLabel}`);
+  }
 }

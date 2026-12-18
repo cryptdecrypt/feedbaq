@@ -59,6 +59,6 @@ export class JevError extends Error {
 
 export function getClassifier(): Classifier {
   const key = process.env.JEV_API_KEY;
-  if (!key) throw new Error("JEV_API_KEY belum diisi di .env");
+  if (!key) throw new Error("JEV_API_KEY is not set in .env");
   return new JevClassifier(key);
 }

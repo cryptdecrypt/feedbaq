@@ -7,8 +7,8 @@ type U = { id: number; email: string; name: string; role: string };
 type A = { id: number; action: string; target: string | null; detail: Record<string, unknown> | null; created_at: string; user_name: string | null };
 
 const ACTION: Record<string, string> = {
-  "setup.admin_created": "Admin pertama dibuat", "auth.login": "Masuk", "user.created": "Pengguna dibuat", "user.role_changed": "Peran diubah",
-  "feedback.workflow": "Status review diubah", "feedback.assignee": "Penanggung jawab diubah", "note.added": "Catatan ditambahkan",
+  "setup.admin_created": "First admin created", "auth.login": "Signed in", "user.created": "User created", "user.role_changed": "Role changed",
+  "feedback.workflow": "Review status changed", "feedback.assignee": "Owner changed", "note.added": "Note added",
 };
 
 export default function Team() {
@@ -33,12 +33,12 @@ export default function Team() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     const r = await api<{ error?: string }>("/api/users", jsonInit("POST", f));
-    setMsg(r.ok ? "Pengguna dibuat." : r.data.error ?? "gagal");
+    setMsg(r.ok ? "User created." : r.data.error ?? "Failed");
     if (r.ok) { setF({ name: "", email: "", password: "", role: "editor" }); reload(); }
   }
   async function setRole(id: number, role: string) {
     const r = await api<{ error?: string }>("/api/users", jsonInit("PATCH", { id, role }));
-    if (!r.ok) setMsg(r.data.error ?? "gagal");
+    if (!r.ok) setMsg(r.data.error ?? "Failed");
     reload();
   }
 
@@ -47,11 +47,11 @@ export default function Team() {
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
       <AppHeader active="team" />
-      <h1 className="text-2xl font-semibold tracking-tight">Tim</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-line text-left text-muted"><th className="px-4 py-2">Nama</th><th className="px-2">Email</th><th className="px-2">Peran</th></tr></thead>
+          <thead><tr className="border-b border-line text-left text-muted"><th className="px-4 py-2">Name</th><th className="px-2">Email</th><th className="px-2">Role</th></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="border-b border-line last:border-0">
@@ -70,26 +70,26 @@ export default function Team() {
 
       {admin && (
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-          <h2 className="mb-3 font-semibold">Tambah anggota</h2>
+          <h2 className="mb-3 font-semibold">Add member</h2>
           <form onSubmit={create} className="grid gap-2 md:grid-cols-5">
-            <input className={input} placeholder="Nama" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+            <input className={input} placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
             <input className={input} type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
-            <input className={input} type="password" placeholder="Kata sandi (min. 10)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={10} />
+            <input className={input} type="password" placeholder="Password (min. 10)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={10} />
             <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            <button className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Tambah</button>
+            <button className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Add</button>
           </form>
-          <p className="mt-2 text-xs text-muted">Viewer hanya melihat. Editor mengimpor, mengklasifikasi, dan mengelola review. Admin juga mengatur topik dan pengguna. Sampaikan kata sandi lewat saluran aman.</p>
+          <p className="mt-2 text-xs text-muted">Viewers can only look. Editors import, classify and manage reviews. Admins also manage topics and users. Share passwords through a secure channel.</p>
           {msg && <p className="mt-2 text-sm text-muted">{msg}</p>}
         </section>
       )}
 
       {admin && (
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-          <h2 className="mb-3 font-semibold">Log audit (100 terakhir)</h2>
+          <h2 className="mb-3 font-semibold">Audit log (last 100)</h2>
           <ul className="max-h-80 space-y-1 overflow-y-auto text-sm">
             {log.map((a) => (
               <li key={a.id} className="flex gap-3 border-b border-line py-1 last:border-0">
-                <span className="w-36 shrink-0 text-muted">{new Date(a.created_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</span>
+                <span className="w-36 shrink-0 text-muted">{new Date(a.created_at).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" })}</span>
                 <span className="w-32 shrink-0 font-medium">{a.user_name ?? "-"}</span>
                 <span>{ACTION[a.action] ?? a.action}{a.target ? ` · ${a.target}` : ""}</span>
               </li>

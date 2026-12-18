@@ -58,11 +58,11 @@ export const isHttps = (req: Request) => (req.headers.get("x-forwarded-proto") ?
 export async function guard(min: Role, req?: Request): Promise<{ user: User } | { res: NextResponse }> {
   if (req && !["GET", "HEAD"].includes(req.method)) {
     const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) return { res: NextResponse.json({ error: "origin tidak valid" }, { status: 403 }) };
+    if (origin && new URL(origin).host !== req.headers.get("host")) return { res: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) };
   }
   const user = await currentUser();
-  if (!user) return { res: NextResponse.json({ error: "belum login" }, { status: 401 }) };
-  if (RANK[user.role] < RANK[min]) return { res: NextResponse.json({ error: "tidak punya izin" }, { status: 403 }) };
+  if (!user) return { res: NextResponse.json({ error: "Not signed in" }, { status: 401 }) };
+  if (RANK[user.role] < RANK[min]) return { res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { user };
 }
 

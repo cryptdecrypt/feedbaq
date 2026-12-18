@@ -53,36 +53,36 @@ export const FIXED: Record<string, Question> = {
 
 export const PRESETS: Record<string, { label: string; topics: Topic[] }> = {
   service: {
-    label: "Layanan / klinik / salon",
+    label: "Service business (clinic, salon, studio)",
     topics: [
-      { key: "kebersihan", label: "Kebersihan", description: "cleanliness, hygiene, smell, dirty or unsanitized tools and rooms" },
-      { key: "antrean_jadwal", label: "Antrean & jadwal", description: "waiting time, queues, booking, rescheduling, cancellations, punctuality" },
-      { key: "staf", label: "Staf & sikap", description: "attitude, friendliness, professionalism, skill and care of staff or therapists" },
-      { key: "harga_promo", label: "Harga & promo", description: "price, value for money, discounts, promos, vouchers, hidden charges" },
-      { key: "hasil", label: "Hasil & efek", description: "results of the treatment or service, effectiveness, side effects, pain" },
-      { key: "fasilitas", label: "Fasilitas & suasana", description: "room comfort, air conditioning, music, ambience, location, equipment" },
+      { key: "cleanliness", label: "Cleanliness", description: "cleanliness, hygiene, smell, dirty or unsanitized tools and rooms" },
+      { key: "wait_schedule", label: "Waiting & scheduling", description: "waiting time, queues, booking, rescheduling, cancellations, punctuality" },
+      { key: "staff", label: "Staff & attitude", description: "attitude, friendliness, professionalism, skill and care of staff or therapists" },
+      { key: "price_promo", label: "Price & promos", description: "price, value for money, discounts, promos, vouchers, hidden charges" },
+      { key: "results", label: "Results & effects", description: "results of the treatment or service, effectiveness, side effects, pain" },
+      { key: "facilities", label: "Facilities & ambience", description: "room comfort, air conditioning, music, ambience, location, equipment" },
     ],
   },
   software: {
-    label: "Software / aplikasi",
+    label: "Software / app",
     topics: [
-      { key: "bug", label: "Bug & error", description: "crashes, errors, something broken or not working as intended" },
-      { key: "performa", label: "Performa", description: "slow, laggy, loading problems, battery or resource use" },
-      { key: "ux", label: "Kemudahan pakai", description: "usability, confusing design, hard-to-find functionality" },
-      { key: "billing", label: "Tagihan", description: "payments, pricing, subscriptions, charges, refunds" },
-      { key: "dukungan", label: "Dukungan", description: "customer support quality, response time, helpfulness" },
-      { key: "fitur", label: "Fitur", description: "missing or requested features, integrations, limitations" },
+      { key: "bug", label: "Bugs & errors", description: "crashes, errors, something broken or not working as intended" },
+      { key: "performance", label: "Performance", description: "slow, laggy, loading problems, battery or resource use" },
+      { key: "ux", label: "Usability", description: "usability, confusing design, hard-to-find functionality" },
+      { key: "billing", label: "Billing", description: "payments, pricing, subscriptions, charges, refunds" },
+      { key: "support", label: "Support", description: "customer support quality, response time, helpfulness" },
+      { key: "features", label: "Features", description: "missing or requested features, integrations, limitations" },
     ],
   },
-  restoran: {
-    label: "Restoran / kafe",
+  restaurant: {
+    label: "Restaurant / café",
     topics: [
-      { key: "makanan", label: "Makanan & minuman", description: "taste, quality, freshness, portion, menu" },
-      { key: "layanan", label: "Layanan", description: "waiters, speed of service, friendliness, order mistakes" },
-      { key: "kebersihan", label: "Kebersihan", description: "cleanliness, hygiene, smell, dirty tables or toilets" },
-      { key: "harga", label: "Harga", description: "price, value for money, hidden charges" },
-      { key: "antrean", label: "Antrean & reservasi", description: "waiting time, queues, reservations, seating" },
-      { key: "suasana", label: "Suasana & fasilitas", description: "ambience, noise, comfort, parking, location" },
+      { key: "food", label: "Food & drinks", description: "taste, quality, freshness, portion, menu" },
+      { key: "service", label: "Service", description: "waiters, speed of service, friendliness, order mistakes" },
+      { key: "cleanliness", label: "Cleanliness", description: "cleanliness, hygiene, smell, dirty tables or toilets" },
+      { key: "price", label: "Price", description: "price, value for money, hidden charges" },
+      { key: "waiting", label: "Waiting & reservations", description: "waiting time, queues, reservations, seating" },
+      { key: "ambience", label: "Ambience & facilities", description: "ambience, noise, comfort, parking, location" },
     ],
   },
 };

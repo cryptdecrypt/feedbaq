@@ -23,12 +23,12 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" }) {
       <Link href="/"><Logo /></Link>
       <nav className="flex items-center gap-1">
         <Link href="/inbox" className={tab(active === "inbox")}>Inbox</Link>
-        <Link href="/topics" className={tab(active === "topics")}>Topik</Link>
-        <Link href="/team" className={tab(active === "team")}>Tim</Link>
+        <Link href="/topics" className={tab(active === "topics")}>Topics</Link>
+        <Link href="/team" className={tab(active === "team")}>Team</Link>
         {me && (
           <span className="ml-3 flex items-center gap-2 border-l border-line pl-3 text-sm text-muted">
             <span>{me.name} · {ROLE_LABEL[me.role] ?? me.role}</span>
-            <button onClick={logout} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-brand hover:text-brand">Keluar</button>
+            <button onClick={logout} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-brand hover:text-brand">Sign out</button>
           </span>
         )}
       </nav>

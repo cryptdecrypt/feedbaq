@@ -6,5 +6,5 @@ export async function api<T = unknown>(url: string, init?: RequestInit): Promise
   return { ok: r.ok, status: r.status, data };
 }
 export const jsonInit = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-export const WORKFLOW: Record<string, string> = { new: "Baru", reviewed: "Ditinjau", replied: "Dibalas", resolved: "Selesai" };
+export const WORKFLOW: Record<string, string> = { new: "New", reviewed: "In review", replied: "Replied", resolved: "Resolved" };
 export const ROLE_LABEL: Record<string, string> = { admin: "Admin", editor: "Editor", viewer: "Viewer" };

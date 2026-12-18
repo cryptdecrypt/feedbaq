@@ -11,12 +11,12 @@ const Body = z.object({ name: z.string().trim().min(1).max(60), email: z.string(
 export async function POST(req: Request) {
   await ensureSchema();
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ error: "isi nama, email valid, dan kata sandi minimal 10 karakter" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ error: "Enter a name, a valid email, and a password of at least 10 characters" }, { status: 400 });
   const hash = await hashPassword(p.data.password);
   const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role)
     SELECT ${p.data.email}, ${p.data.name}, ${hash}, 'admin' WHERE NOT EXISTS (SELECT 1 FROM app_user) RETURNING id`);
   const row = r.rows[0] as { id: number } | undefined;
-  if (!row) return NextResponse.json({ error: "setup sudah dilakukan" }, { status: 409 });
+  if (!row) return NextResponse.json({ error: "Setup is already done" }, { status: 409 });
   await createSession(row.id, isHttps(req));
   await audit(row.id, "setup.admin_created", p.data.email);
   return NextResponse.json({ ok: true });

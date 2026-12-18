@@ -1,8 +1,12 @@
 const S = [
-  { t: "Baru", c: "bg-slate-100 text-slate-700" },
-  { t: "Ditinjau", c: "bg-brand-soft text-brand" },
-  { t: "Dibalas", c: "bg-amber-100 text-amber-800" },
-  { t: "Selesai", c: "bg-green-100 text-green-800" },
+  { t: "New", c: "bg-slate-100 text-slate-700" },
+  { t: "In review", c: "bg-brand-soft text-brand" },
+  { t: "Replied", c: "bg-amber-100 text-amber-800" },
+  { t: "Resolved", c: "bg-green-100 text-green-800" },
+];
+const ITEMS: Array<[string, boolean]> = [
+  ["Assign reviews to teammates", false], ["Internal notes on every review", false], ["Roles: admin, editor, viewer", false],
+  ["Audit log of every change", false], ["Rules and Slack alerts", true], ["Data export", true],
 ];
 
 export function StatusDiagram() {
@@ -17,8 +21,11 @@ export function StatusDiagram() {
         ))}
       </div>
       <div className="mt-5 grid gap-2 text-sm text-muted sm:grid-cols-2">
-        {["Penugasan ke anggota tim", "Catatan internal dan tag", "Peran: admin, editor, viewer", "Log audit setiap perubahan", "Aturan otomatis, mis. notifikasi Slack", "Ekspor data kapan saja"].map((x) => (
-          <div key={x} className="flex items-center gap-2"><span className="text-brand">✓</span>{x}</div>
+        {ITEMS.map(([x, soon]) => (
+          <div key={x} className="flex items-center gap-2">
+            <span className="text-brand">{soon ? "○" : "✓"}</span>{x}
+            {soon && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">SOON</span>}
+          </div>
         ))}
       </div>
     </div>

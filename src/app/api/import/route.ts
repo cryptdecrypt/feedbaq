@@ -16,15 +16,15 @@ export async function POST(req: Request) {
   await ensureSchema();
   const form = await req.formData();
   const file = form.get("file");
-  if (!(file instanceof File)) return NextResponse.json({ error: "file CSV wajib" }, { status: 400 });
-  if (file.size > 5_000_000) return NextResponse.json({ error: "maks 5MB" }, { status: 413 });
+  if (!(file instanceof File)) return NextResponse.json({ error: "A CSV file is required" }, { status: 400 });
+  if (file.size > 5_000_000) return NextResponse.json({ error: "Max 5MB" }, { status: 413 });
 
   const parsed = Papa.parse<Record<string, string>>(await file.text(), { header: true, skipEmptyLines: true });
   const cols = parsed.meta.fields ?? [];
   const find = (cands: string[]) => cols.find((c) => cands.includes(c.trim().toLowerCase()));
   const textCol = find(TEXT_COLS);
   if (!textCol)
-    return NextResponse.json({ error: `kolom teks tidak ditemukan. Gunakan salah satu: ${TEXT_COLS.join(", ")}` }, { status: 400 });
+    return NextResponse.json({ error: `kolom teks Not found. Gunakan salah satu: ${TEXT_COLS.join(", ")}` }, { status: 400 });
   const ratingCol = find(RATING_COLS);
 
   const rows = parsed.data

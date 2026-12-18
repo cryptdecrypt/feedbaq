@@ -19,7 +19,7 @@ type Filter = { kind: "category" | "topic" | "workflow" | "mine"; v: string };
 const fmt = (v: number | null) => (v == null ? "-" : v.toFixed(1));
 const tone = (s: number | null) => (s == null ? "" : s < 1.5 ? "text-red-700" : s < 2.5 ? "text-amber-700" : "text-green-700");
 const WF_STYLE: Record<string, string> = { new: "bg-slate-100 text-slate-700", reviewed: "bg-brand-soft text-brand", replied: "bg-amber-100 text-amber-800", resolved: "bg-green-100 text-green-800" };
-const FIXED_LABEL: Record<string, string> = { praise: "Pujian", spam: "Spam", suggestion: "Saran", other: "Lainnya" };
+const FIXED_LABEL: Record<string, string> = { praise: "Praise", spam: "Spam", suggestion: "Suggestion", other: "Other" };
 
 export default function Inbox() {
   const [data, setData] = useState<Data | null>(null);
@@ -55,38 +55,38 @@ export default function Inbox() {
   const canEdit = role === "editor" || role === "admin";
 
   async function upload(f: File) {
-    setBusy(true); setMsg("Mengunggah...");
+    setBusy(true); setMsg("Uploading...");
     const fd = new FormData(); fd.append("file", f);
     const r = await api<{ received: number; inserted: number; duplicates: number; error?: string }>("/api/import", { method: "POST", body: fd });
-    setMsg(r.ok ? `Diterima ${r.data.received}, baru ${r.data.inserted}, duplikat ${r.data.duplicates}` : r.data.error ?? "gagal");
+    setMsg(r.ok ? `Received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
     setBusy(false); reload();
   }
   async function classifyAll() {
     setBusy(true);
     for (;;) {
-      setMsg("Mengklasifikasi...");
+      setMsg("Classifying...");
       const r = await api<{ done: number; failed: number; remaining: number; stopped: string | null; error?: string }>("/api/classify", { method: "POST" });
-      if (!r.ok) { setMsg(r.data.error ?? "gagal"); break; }
+      if (!r.ok) { setMsg(r.data.error ?? "Failed"); break; }
       reload();
-      if (r.data.stopped) { setMsg(`Dihentikan: ${r.data.stopped}`); break; }
-      if (r.data.remaining === 0 || (r.data.done === 0 && r.data.failed === 0)) { setMsg("Selesai"); break; }
-      setMsg(`Sisa ${r.data.remaining}...`);
+      if (r.data.stopped) { setMsg(`Stopped: ${r.data.stopped}`); break; }
+      if (r.data.remaining === 0 || (r.data.done === 0 && r.data.failed === 0)) { setMsg("Done"); break; }
+      setMsg(`${r.data.remaining} left...`);
     }
     setBusy(false);
   }
   async function reclassify() {
-    if (!confirm("Klasifikasi ulang SEMUA item dengan topik terbaru? Ini memakai kuota Jev sebanyak jumlah item.")) return;
+    if (!confirm("Reclassify ALL items with the latest topics? This uses one Jev request per item.")) return;
     const r = await api<{ reset: number }>("/api/reclassify", { method: "POST" });
-    setMsg(r.ok ? `${r.data.reset} item ditandai untuk diklasifikasi ulang` : "gagal"); reload();
+    setMsg(r.ok ? `${r.data.reset} items queued for reclassification` : "Failed"); reload();
   }
   async function patch(id: number, body: object) {
     const r = await api<{ error?: string }>(`/api/items/${id}`, jsonInit("PATCH", body));
-    if (!r.ok) setMsg(r.data.error ?? "gagal");
+    if (!r.ok) setMsg(r.data.error ?? "Failed");
     reload();
   }
   async function addNote(id: number) {
     const r = await api<{ error?: string }>(`/api/items/${id}/notes`, jsonInit("POST", { body: draft }));
-    if (r.ok) setDraft(""); else setMsg(r.data.error ?? "gagal");
+    if (r.ok) setDraft(""); else setMsg(r.data.error ?? "Failed");
     reload();
   }
 
@@ -104,24 +104,24 @@ export default function Inbox() {
       {canEdit && (
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-          <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Klasifikasikan</button>
-          {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Klasifikasi ulang semua</button>}
+          <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
+          {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Reclassify all</button>}
           <span className="text-sm text-muted">{msg}</span>
-          <span className="ml-auto text-sm text-muted">pending {n("pending")} · selesai {n("done")} · error {n("error")}</span>
+          <span className="ml-auto text-sm text-muted">pending {n("pending")} · done {n("done")} · error {n("error")}</span>
         </section>
       )}
-      {!canEdit && <p className="text-sm text-muted">{msg} Anda masuk sebagai viewer: hanya bisa melihat.</p>}
+      {!canEdit && <p className="text-sm text-muted">{msg} You are signed in as a viewer: read-only.</p>}
 
       {data && data.topicStats.length > 0 && (
         <section>
-          <h2 className="mb-2 text-sm font-medium text-muted">Topik yang dibicarakan (rata-rata sentimen 0–4)</h2>
+          <h2 className="mb-2 text-sm font-medium text-muted">Topics mentioned (average sentiment 0–4)</h2>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
             {data.topicStats.map((t) => (
               <button key={t.key} onClick={() => setFilter({ kind: "topic", v: t.key })}
                 className={`rounded-xl border border-line bg-white p-3 text-left shadow-sm hover:border-brand ${filter?.v === t.key ? "ring-2 ring-brand" : ""}`}>
                 <div className="text-sm">{label(t.key)}</div>
                 <div className="text-xl font-semibold">{t.n}</div>
-                <div className={`text-xs ${tone(t.sentiment)}`}>sentimen {t.sentiment}</div>
+                <div className={`text-xs ${tone(t.sentiment)}`}>sentiment {t.sentiment}</div>
               </button>
             ))}
           </div>
@@ -130,8 +130,8 @@ export default function Inbox() {
 
       <section className="space-y-2">
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setFilter(null)} className={chip(!filter)}>Semua</button>
-          <button onClick={() => setFilter({ kind: "mine", v: "1" })} className={chip(filter?.kind === "mine")}>Tugas saya</button>
+          <button onClick={() => setFilter(null)} className={chip(!filter)}>All</button>
+          <button onClick={() => setFilter({ kind: "mine", v: "1" })} className={chip(filter?.kind === "mine")}>My tasks</button>
           {Object.entries(WORKFLOW).map(([k, v]) => (
             <button key={k} onClick={() => setFilter({ kind: "workflow", v: k })} className={chip(filter?.kind === "workflow" && filter.v === k)}>{v} ({wf(k)})</button>
           ))}
@@ -147,13 +147,13 @@ export default function Inbox() {
       <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-line text-left text-muted">
-            <th className="px-4 py-2">Urgensi</th><th className="px-2">Kategori</th><th className="px-2">Topik</th><th className="px-2">Sentimen</th><th className="px-2">Churn</th><th className="px-2">Status</th><th className="px-2">PJ</th><th className="w-1/3 px-2">Teks</th>
+            <th className="px-4 py-2">Urgency</th><th className="px-2">Category</th><th className="px-2">Topics</th><th className="px-2">Sentiment</th><th className="px-2">Churn</th><th className="px-2">Status</th><th className="px-2">Owner</th><th className="w-1/3 px-2">Text</th>
           </tr></thead>
           <tbody>
             {data?.items.map((i) => (
               <Fragment key={i.id}>
                 <tr className="border-b border-line align-top last:border-0">
-                  <td className="px-4 py-2 font-medium">{fmt(i.urgency)}{i.needsHuman && <span title="Perlu dibalas" className="ml-1 text-brand">●</span>}</td>
+                  <td className="px-4 py-2 font-medium">{fmt(i.urgency)}{i.needsHuman && <span title="Needs a reply" className="ml-1 text-brand">●</span>}</td>
                   <td className="px-2 py-2">{catLabel(i.category, i.status)}</td>
                   <td className="px-2 py-2 text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
                   <td className={`px-2 py-2 ${tone(i.sentiment)}`}>{fmt(i.sentiment)}</td>
@@ -171,7 +171,7 @@ export default function Inbox() {
                   <td className="px-2 py-2">
                     {i.text.slice(0, 220)}
                     <button className="ml-2 text-xs text-brand" onClick={() => { setOpen(open === i.id ? null : i.id); setNotes([]); setDraft(""); }}>
-                      catatan{i.notes ? ` (${i.notes})` : ""}
+                      notes{i.notes ? ` (${i.notes})` : ""}
                     </button>
                   </td>
                 </tr>
@@ -179,18 +179,18 @@ export default function Inbox() {
                   <tr className="border-b border-line bg-slate-50">
                     <td colSpan={8} className="px-4 py-3">
                       <ul className="mb-2 space-y-1 text-sm">
-                        {notes.length === 0 && <li className="text-muted">Belum ada catatan.</li>}
+                        {notes.length === 0 && <li className="text-muted">No notes yet.</li>}
                         {notes.map((x) => (
                           <li key={x.id}><span className="font-medium">{x.user_name ?? "?"}</span>{" "}
-                            <span className="text-xs text-muted">{new Date(x.created_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</span>
+                            <span className="text-xs text-muted">{new Date(x.created_at).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" })}</span>
                             <div className="whitespace-pre-wrap">{x.body}</div></li>
                         ))}
                       </ul>
                       {canEdit && (
                         <div className="flex gap-2">
-                          <input className="flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none focus:border-brand" placeholder="Tulis catatan internal..." value={draft}
+                          <input className="flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none focus:border-brand" placeholder="Write an internal note..." value={draft}
                             onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && draft.trim() && addNote(i.id)} maxLength={2000} />
-                          <button disabled={!draft.trim()} onClick={() => addNote(i.id)} className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Kirim</button>
+                          <button disabled={!draft.trim()} onClick={() => addNote(i.id)} className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Send</button>
                         </div>
                       )}
                     </td>

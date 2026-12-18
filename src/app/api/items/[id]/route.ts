@@ -12,12 +12,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if ("res" in g) return g.res;
   const id = Number((await ctx.params).id);
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!Number.isInteger(id) || !p.success) return NextResponse.json({ error: "input tidak valid" }, { status: 400 });
+  if (!Number.isInteger(id) || !p.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const cur = (await db.execute(sql`SELECT workflow, assignee_id FROM feedback WHERE id = ${id}`)).rows[0] as { workflow: string; assignee_id: number | null } | undefined;
-  if (!cur) return NextResponse.json({ error: "tidak ditemukan" }, { status: 404 });
+  if (!cur) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (p.data.assigneeId != null) {
     const ok = await db.execute(sql`SELECT 1 FROM app_user WHERE id = ${p.data.assigneeId}`);
-    if (!ok.rows[0]) return NextResponse.json({ error: "penanggung jawab tidak ada" }, { status: 400 });
+    if (!ok.rows[0]) return NextResponse.json({ error: "Assignee does not exist" }, { status: 400 });
   }
   const wf = p.data.workflow ?? cur.workflow;
   const as = p.data.assigneeId === undefined ? cur.assignee_id : p.data.assigneeId;
