@@ -10,10 +10,10 @@ const secondary = `${btn} border border-line bg-white hover:border-brand hover:t
 
 const FAQ = [
   ["How accurate is the classification?", "We tested 525 labeled reviews in 7 languages: the sentiment score ranks positive above negative 98% of the time (AUC 0.98), and only 9 of 350 clear positive or negative reviews were flipped. Neutral, 3-star reviews are the hard class. See the benchmark page for the full numbers and limits."],
-  ["Where does my review data go?", "Review text is stripped of emails, URLs, phone numbers, card numbers and tokens, then sent to the classification provider (Jev, hosted in the United States). Redaction reduces personal data but does not guarantee perfect anonymization, and the provider's retention policy is not yet clear to us. Avoid sending reviews that contain sensitive data."],
+  ["Where does my review data go?", "Review text is stripped of emails, URLs, phone numbers, card numbers and tokens, then processed by a third-party AI classification service hosted in the United States. Redaction reduces personal data but cannot guarantee perfect anonymization, so avoid importing reviews that contain sensitive data."],
   ["Do you hide negative reviews?", "No. ReviewPilot never decides where customers write reviews and never holds back low ratings from public platforms. Every review is analyzed as it is."],
   ["Can I self-host it?", "Yes. One Docker Compose file runs the app and its database. You bring your own classification API key, so there is no subscription from us."],
-  ["Which languages work?", "We tested Indonesian (including slang and abbreviations) and a few English reviews. Other languages are untested, so try a sample first."],
+  ["Which languages work?", "We benchmarked English, German, Spanish, French, Japanese, Chinese and Indonesian. Other languages may work but are not yet measured. See the benchmark page for the numbers."],
 ];
 
 export default function Landing() {

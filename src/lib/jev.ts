@@ -49,7 +49,7 @@ export class JevClassifier implements Classifier {
 
 export class JevError extends Error {
   constructor(public status: number) {
-    super(`Jev HTTP ${status}`);
+    super(`Classification service error (HTTP ${status})`);
   }
   /** 401/403/429: hentikan batch, jangan terus menembak. */
   get fatal() {

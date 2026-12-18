@@ -75,7 +75,7 @@ export default function Inbox() {
     setBusy(false);
   }
   async function reclassify() {
-    if (!confirm("Reclassify ALL items with the latest topics? This uses one Jev request per item.")) return;
+    if (!confirm("Reclassify ALL items with the latest topics? This runs one classification per item.")) return;
     const r = await api<{ reset: number }>("/api/reclassify", { method: "POST" });
     setMsg(r.ok ? `${r.data.reset} items queued for reclassification` : "Failed"); reload();
   }
