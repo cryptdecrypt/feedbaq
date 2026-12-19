@@ -19,7 +19,7 @@ export default function Signup() {
     const q = new URLSearchParams(window.location.search);
     Promise.resolve().then(() => { setRef(q.get("ref") ?? ""); setSrc([q.get("utm_source"), q.get("utm_campaign")].filter(Boolean).join("/")); const pr = q.get("promo"); if (pr) setF((x) => ({ ...x, promo: pr })); });
   }, []);
-  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((d) => { setOpen(Boolean(d.signupOpen)); setGoogle(Boolean(d.google)); }); }, []);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => { if (r.ok) { window.location.replace("/inbox"); return; } setOpen(Boolean(d.signupOpen)); setGoogle(Boolean(d.google)); }); }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg("");
     const r = await fetch("/api/auth/signup", jsonInit("POST", { ...f, workspace: f.workspace || undefined, promo: f.promo || undefined, ref: ref || undefined, src: src || undefined }));
