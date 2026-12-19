@@ -3,7 +3,7 @@ import { db } from "@/db";
 
 /** HOSTED=true turns on plan limits. Self-hosted installs are unlimited. */
 export const HOSTED = process.env.HOSTED === "true";
-const LIMITS: Record<string, number> = { trial: Number(process.env.TRIAL_LIMIT) || 200, starter: 1000, pro: 10000, business: 50000 };
+const LIMITS: Record<string, number> = { trial: Number(process.env.TRIAL_LIMIT) || 200, starter: 2000, pro: 15000, business: 50000 };
 export const monthKey = () => new Date().toISOString().slice(0, 7);
 
 export function monthlyLimit(plan: string): number | null {

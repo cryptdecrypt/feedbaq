@@ -8,8 +8,8 @@ type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" |
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
-  { key: "starter", name: "Starter", price: "$7", feats: ["1,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"] },
-  { key: "pro", name: "Pro", price: "$17", feats: ["10,000 reviews/month", "AI reply drafts", "Audit log", "Everything in Starter"] },
+  { key: "starter", name: "Starter", price: "$7", feats: ["2,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"] },
+  { key: "pro", name: "Pro", price: "$17", feats: ["15,000 reviews/month", "AI reply drafts", "Audit log", "Everything in Starter"] },
   { key: "business", name: "Business", price: "$47", feats: ["50,000 reviews/month", "Priority support", "Guided onboarding", "Everything in Pro"] },
 ];
 

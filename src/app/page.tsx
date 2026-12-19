@@ -21,8 +21,8 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 
 const PLANS = [
   { n: "Free", p: "$0", vol: "200", per: "free", more: "No card. Resets every month." },
-  { n: "Starter", p: "$7/mo", vol: "1,000", per: "under 1¢", more: "Unlimited team members, custom topics, CSV export" },
-  { n: "Pro", p: "$17/mo", vol: "10,000", per: "about 0.2¢", more: "AI reply drafts in 7+ languages, audit log" },
+  { n: "Starter", p: "$7/mo", vol: "2,000", per: "about 0.35¢", more: "Unlimited team members, custom topics, CSV export" },
+  { n: "Pro", p: "$17/mo", vol: "15,000", per: "about 0.11¢", more: "AI reply drafts in 7+ languages, audit log" },
   { n: "Business", p: "$47/mo", vol: "50,000", per: "about 0.1¢", more: "Priority support, guided onboarding" },
   { n: "Self-host", p: "Free", vol: "Unlimited", per: "your own API cost", more: "Run it yourself with Docker. Open source." },
 ];
