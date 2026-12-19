@@ -211,7 +211,8 @@ export default function Landing() {
               </tbody>
             </table>
           </Reveal>
-          <div className="mt-8 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
+          <p className="mt-6 text-center text-sm text-muted">Pay yearly and save 20%: Starter $67, Pro $163, Business $451 per year.</p>
+          <div className="mt-4 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
 
           <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
             {[["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
