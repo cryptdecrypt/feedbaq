@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { FlowDiagram } from "@/components/FlowDiagram";
 import { Logo } from "@/components/Logo";
+import { InsightsPanel, ProductPreviews, ReviewFan } from "@/components/ProductPreviews";
+import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
+import { Sticker } from "@/components/Sticker";
 import { StatusDiagram } from "@/components/StatusDiagram";
 import { TriageBoard } from "@/components/TriageBoard";
 import { DECISION_META, type Decision } from "@/lib/decision";
 import FAQ from "@/lib/faq";
 
-const btn = "inline-flex items-center justify-center rounded-lg px-5 py-3 text-[15px] font-semibold transition";
-const primary = `${btn} bg-brand text-white hover:bg-brand-dark`;
+const btn = "inline-flex items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold transition";
+const primary = `${btn} bg-brand text-white shadow-lg shadow-indigo-600/25 hover:bg-brand-dark`;
+const ghost = `${btn} border border-foreground/20 bg-white text-foreground hover:border-foreground/50`;
+const eyebrow = "text-sm font-semibold text-brand";
+const h2 = "mt-2 text-4xl font-bold leading-[1.1] md:text-5xl";
 
 const KEY: { d: Decision; when: string; quote: string }[] = [
   { d: "escalate", when: "Serious, or about to leave. An owner acts today.", quote: "Allergic reaction after the treatment. I want a refund." },
@@ -37,186 +43,242 @@ const COMPARE = [
   ["Feedbaq", "Per workspace, unlimited seats", "From $7/mo, free tier included"],
 ];
 
-const link = "hover:text-foreground";
+
+const STATS = [
+  { n: "98%", l: "of the time positive feedback ranks above negative", g: "from-indigo-500 to-violet-600" },
+  { n: "7", l: "languages benchmarked, from English to Indonesian", g: "from-sky-500 to-indigo-600" },
+  { n: "200", l: "free decisions every month, with no card and no expiry", g: "from-emerald-500 to-teal-600" },
+];
+
+const FOOT = {
+  Product: [["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Benchmark", "/benchmark"], ["Try the demo", "/inbox"]],
+  Resources: [["FAQ", "/#faq"], ["Self-hosting on GitHub", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
+  Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
+};
 
 export default function Landing() {
   return (
     <>
-      <SiteHeader />
-
-      <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-14 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
-          <div>
-            <h1 className="text-[clamp(2.75rem,7vw,5.25rem)] font-bold leading-[0.95]">Every review, decided.</h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-              Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore.
-              Your team stops sorting and starts responding, at a fraction of the cost of enterprise review platforms.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/signup" className={primary}>Start free</Link>
-              <Link href="/inbox" className="link text-[15px] font-medium">Try the demo</Link>
+      <div className="mesh">
+        <SiteHeader />
+        <main>
+          <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-12 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
+            <div>
+              <Link href="/#pricing" className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 p-1 pr-4 text-sm shadow-sm">
+                <span className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand">Free to start</span>
+                <span className="text-muted">200 decisions every month →</span>
+              </Link>
+              <h1 className="mt-6 text-[clamp(2.9rem,7vw,5.4rem)] font-bold leading-[0.95]">Every review,<br />decided.</h1>
+              <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
+                Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore.
+                Your team stops sorting and starts responding, at a fraction of the cost of enterprise review platforms.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/signup" className={primary}>Start free</Link>
+                <Link href="/inbox" className={ghost}>Try the demo</Link>
+              </div>
+              <p className="mt-5 text-sm text-muted">Paid plans from $7. No contract. Self-host for free.</p>
             </div>
-            <p className="mt-5 text-sm text-muted">200 decisions free every month. Paid plans from $7. No contract.</p>
+            <div className="relative">
+              <Sticker className="-top-8 left-6 z-20" arrow="down-left">Sorted by priority</Sticker>
+              <div className="rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-white/40 to-sky-200/60 p-3 sm:p-5">
+                <TriageBoard />
+              </div>
+              <Sticker className="-bottom-5 right-6 z-20" arrow="none">Click a row to see why</Sticker>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <Reveal className="grid gap-4 md:grid-cols-[1fr_2.4fr] md:items-center md:gap-10">
+          <div>
+            <div className={eyebrow}>Proof in numbers</div>
+            <h2 className="mt-2 text-2xl font-bold leading-tight">Measured, not promised.</h2>
+            <p className="mt-2 text-muted">Results from our public benchmark of 525 labeled reviews. <Link href="/benchmark" className="link text-foreground">Read the method</Link>.</p>
           </div>
-          <TriageBoard />
-        </section>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {STATS.map((s) => (
+              <div key={s.n} className={`rounded-3xl bg-gradient-to-br ${s.g} p-6 text-white shadow-xl shadow-indigo-900/10`}>
+                <div className="font-display text-5xl font-bold">{s.n}</div>
+                <p className="mt-2 text-sm leading-snug text-white/85">{s.l}</p>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      </section>
 
-        <section className="border-y border-line">
-          <p className="mx-auto max-w-6xl px-6 py-6 text-[15px] text-muted">
-            Validated on 525 labeled reviews across 7 languages, ranking positive above negative feedback 98% of the time.
-            Every score behind a decision is visible and exportable. <Link href="/benchmark" className="link text-foreground">Read the benchmark</Link>.
-          </p>
-        </section>
+      <section id="how" className="mx-auto max-w-6xl px-6 py-12">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>How it works</div>
+          <h2 className={h2}>From raw reviews to a clear next step.</h2>
+          <p className="mt-3 text-muted">Import, decide, respond. No integration project, and your first results arrive in minutes.</p>
+        </Reveal>
+        <Reveal className="mt-14"><ProductPreviews /></Reveal>
+        <Reveal className="mt-16"><FlowDiagram /></Reveal>
+      </section>
 
-        <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="max-w-xl text-4xl font-bold leading-tight">One review. One decision. No triage.</h2>
-          <p className="mt-3 max-w-xl text-muted">Dashboards describe what happened. Feedbaq tells your team what to do next, so urgent customers are reached first and nothing slips through.</p>
-          <div className="mt-10 border-t border-line">
+      <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>Decisions, not dashboards</div>
+          <h2 className={h2}>One review. One decision. No triage.</h2>
+          <p className="mt-3 text-muted">Dashboards describe what happened. Feedbaq tells your team what to do next, so urgent customers are reached first and nothing slips through.</p>
+        </Reveal>
+        <Reveal className="mt-14"><ReviewFan /></Reveal>
+        <Reveal className="mt-20">
+          <div className="overflow-hidden rounded-3xl border border-line bg-white">
             {KEY.map((k) => (
-              <div key={k.d} className="grid items-center gap-x-8 gap-y-1 border-b border-line py-5 md:grid-cols-[170px_1fr_1fr]">
+              <div key={k.d} className="grid items-center gap-x-8 gap-y-1 border-b border-line px-6 py-5 last:border-0 md:grid-cols-[180px_1fr_1fr]">
                 <div className="flex items-center gap-3"><span className={`h-8 w-1.5 rounded-full ${DECISION_META[k.d].bar}`} /><span className="font-display text-lg font-semibold">{DECISION_META[k.d].label}</span></div>
                 <p className="text-[15px]">{k.when}</p>
                 <p className="text-[15px] italic text-muted">“{k.quote}”</p>
               </div>
             ))}
           </div>
-          <p className="mt-5 max-w-xl text-sm text-muted">Confident calls are automated. When a review sits close to a decision boundary, Feedbaq marks it with a “?” so a person can take a quick second look.</p>
-        </section>
+          <p className="mt-5 text-center text-sm text-muted">Confident calls are automated. When a review sits close to a decision boundary, Feedbaq marks it with a “?” so a person can take a quick second look.</p>
+        </Reveal>
+      </section>
 
-        <section className="border-y border-line bg-white">
-          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1fr_1.4fr]">
-            <h2 className="text-4xl font-bold leading-tight">Purpose-built for classification.</h2>
-            <div className="divide-y divide-line">
-              {[
-                ["Consistent.", "The same review always produces the same scores. Sentiment, urgency and churn risk are measured values, not free-form text that varies from run to run."],
-                ["Efficient at scale.", "Engineered for volume, so results stay fast as your review count grows. Pricing is flat per workspace, with no per-seat or per-location fees."],
-                ["Auditable.", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."],
-              ].map(([t, d]) => (
-                <p key={t} className="py-5 first:pt-0 last:pb-0 leading-relaxed"><b className="font-semibold">{t}</b> <span className="text-muted">{d}</span></p>
-              ))}
-            </div>
+      <section className="dark-glow text-white">
+        <div className="mx-auto max-w-6xl px-6 py-24">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <div className="text-sm font-semibold text-cyan-300">Purpose-built for classification</div>
+            <h2 className="mt-2 text-4xl font-bold leading-[1.1] md:text-5xl">Consistent, efficient and auditable.</h2>
+            <p className="mt-3 text-white/70">Every decision traces back to visible scores, so you can trust it, filter it and export it.</p>
+          </Reveal>
+          <Reveal className="mt-12"><InsightsPanel /></Reveal>
+          <Reveal className="mx-auto mt-14 grid max-w-5xl gap-8 md:grid-cols-3">
+            {[["Consistent", "The same review always produces the same scores. Sentiment, urgency and churn risk are measured values, not free-form text that varies from run to run."],
+              ["Efficient at scale", "Engineered for volume, so results stay fast as your review count grows. Pricing is flat per workspace, with no per-seat or per-location fees."],
+              ["Auditable", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."]].map(([t, d]) => (
+              <div key={t}><h3 className="text-xl font-semibold">{t}</h3><p className="mt-2 text-[15px] leading-relaxed text-white/70">{d}</p></div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="topics" className="mx-auto max-w-6xl px-6 py-24">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <Reveal>
+            <div className={eyebrow}>Your categories</div>
+            <h2 className={h2}>Your business. Your categories.</h2>
+            <p className="mt-4 max-w-md text-muted">Every business measures quality differently. Start from a template for services, software or restaurants, or define your own topics, then reclassify your entire history in one click.</p>
+          </Reveal>
+          <Reveal className="mesh-soft space-y-5 rounded-[2rem] p-6 md:p-8">
+            {[["Service business", ["Cleanliness", "Waiting & scheduling", "Staff & attitude", "Price & promos", "Results & effects", "Facilities"]],
+              ["Software or app", ["Bugs & errors", "Performance", "Usability", "Billing", "Support", "Features"]],
+              ["Restaurant or café", ["Food & drinks", "Service", "Cleanliness", "Price", "Waiting", "Ambience"]]].map(([name, chips]) => (
+              <div key={name as string} className="rounded-2xl bg-white p-4 shadow-md shadow-indigo-900/5">
+                <div className="mb-2 text-sm font-semibold">{name as string}</div>
+                <div className="flex flex-wrap gap-2">{(chips as string[]).map((c) => <span key={c} className="rounded-full bg-brand-soft px-3 py-1 text-sm text-brand">{c}</span>)}</div>
+              </div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="workflow" className="mx-auto max-w-6xl px-6 pb-24">
+        <Reveal className="grid items-center gap-10 rounded-[2rem] border border-line bg-white p-8 md:p-12 lg:grid-cols-2">
+          <div>
+            <div className={eyebrow}>Teamwork</div>
+            <h2 className={h2}>Accountability, built in.</h2>
+            <p className="mt-4 max-w-md text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail, so your team always knows what has been handled.</p>
           </div>
-        </section>
+          <StatusDiagram />
+        </Reveal>
+      </section>
 
-        <section id="how" className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="text-4xl font-bold leading-tight">From raw reviews to prioritized action.</h2>
-          <p className="mt-3 max-w-xl text-muted">Bring in reviews from a CSV, Trustpilot or Play Store export, or pull them directly from the App Store. Live in minutes, with no integration project.</p>
-          <div className="mt-8"><FlowDiagram /></div>
-        </section>
+      <section id="pricing" className="mesh-soft">
+        <div className="mx-auto max-w-6xl px-6 py-24">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <div className={eyebrow}>Pricing</div>
+            <h2 className={h2}>Enterprise-grade decisions. Startup-friendly pricing.</h2>
+            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
+          </Reveal>
+          <Reveal className="mt-12 overflow-x-auto rounded-3xl bg-white p-4 shadow-xl shadow-indigo-900/5 md:p-8">
+            <table className="w-full min-w-[640px] text-left">
+              <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
+              <tbody>
+                {PLANS.map((x) => (
+                  <tr key={x.n} className="border-b border-line align-baseline last:border-0">
+                    <td className="py-4 pr-4 font-display text-lg font-semibold">{x.n}</td>
+                    <td className="pr-4 text-lg font-semibold">{x.p}</td>
+                    <td className="pr-4 text-lg">{x.vol}</td>
+                    <td className="pr-4 text-[15px]">{x.best}</td>
+                    <td className="py-4 text-[15px] text-muted">{x.more}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Reveal>
+          <div className="mt-8 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
 
-        <section id="topics" className="border-y border-line bg-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 lg:grid-cols-2">
-            <div>
-              <h2 className="text-4xl font-bold leading-tight">Your business. Your categories.</h2>
-              <p className="mt-3 max-w-md text-muted">
-                Every business measures quality differently. Start from a template for services, software or restaurants, or define your own topics,
-                then reclassify your entire history in one click.
-              </p>
-            </div>
-            <div className="space-y-5">
-              {[
-                ["Service business", ["Cleanliness", "Waiting & scheduling", "Staff & attitude", "Price & promos", "Results & effects", "Facilities"]],
-                ["Software or app", ["Bugs & errors", "Performance", "Usability", "Billing", "Support", "Features"]],
-                ["Restaurant or café", ["Food & drinks", "Service", "Cleanliness", "Price", "Waiting", "Ambience"]],
-              ].map(([name, chips]) => (
-                <div key={name as string}>
-                  <div className="mb-2 text-sm font-medium">{name as string}</div>
-                  <div className="flex flex-wrap gap-2">{(chips as string[]).map((c) => <span key={c} className="rounded-md border border-line bg-background px-2.5 py-1 text-sm">{c}</span>)}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+          <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
+            {[["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
+              ["Launch offer: LAUNCH500", "500 bonus decisions for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
+              ["Refer and earn", "When a colleague classifies their first review, you both receive 200 bonus decisions, for up to 10 referrals."]].map(([t, d]) => (
+              <div key={t} className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5"><h3 className="text-lg font-semibold">{t}</h3><p className="mt-2 text-[15px] text-muted">{d}</p></div>
+            ))}
+          </Reveal>
 
-        <section id="workflow" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            <div>
-              <h2 className="text-4xl font-bold leading-tight">Accountability, built in.</h2>
-              <p className="mt-3 max-w-md text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail, so your team always knows what has been handled.</p>
-            </div>
-            <StatusDiagram />
-          </div>
-        </section>
-
-        <section id="pricing" className="border-y border-line bg-white">
-          <div className="mx-auto max-w-6xl px-6 py-20">
-            <h2 className="max-w-2xl text-4xl font-bold leading-tight">Enterprise-grade decisions. Startup-friendly pricing.</h2>
-            <p className="mt-3 max-w-xl text-muted">One flat monthly price per workspace, with unlimited team members. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
-            <div className="mt-10 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left">
-                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
+          <Reveal className="mt-20">
+            <h3 className="text-2xl font-bold">Why Feedbaq costs less</h3>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">Most review platforms bill per location or per seat, so costs rise as your team grows. Feedbaq focuses on one outcome, a clear decision for every review, and prices per workspace.</p>
+            <div className="mt-5 overflow-x-auto rounded-3xl bg-white p-4 md:p-6">
+              <table className="w-full min-w-[560px] text-left text-[15px]">
+                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Platform</th><th className="pr-4 font-medium">How they charge</th><th className="font-medium">Public list price</th></tr></thead>
                 <tbody>
-                  {PLANS.map((x) => (
-                    <tr key={x.n} className="border-b border-line align-baseline">
-                      <td className="py-4 pr-4 font-display text-lg font-semibold">{x.n}</td>
-                      <td className="pr-4 text-lg">{x.p}</td>
-                      <td className="pr-4 text-lg">{x.vol}</td>
-                      <td className="pr-4 text-[15px]">{x.best}</td>
-                      <td className="py-4 text-[15px] text-muted">{x.more}</td>
+                  {COMPARE.map((r) => (
+                    <tr key={r[0]} className={`border-b border-line last:border-0 ${r[0] === "Feedbaq" ? "font-semibold text-brand" : ""}`}>
+                      <td className="py-3 pr-4">{r[0]}</td><td className="pr-4 text-muted">{r[1]}</td><td>{r[2]}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="mt-8"><Link href="/signup" className={primary}>Start free</Link></div>
+            <p className="mt-3 max-w-2xl text-xs text-muted">Podium, Birdeye and ReviewTrackers are as shown on their own pricing pages in December 2026. The others are public list prices reported by third-party sources and may have changed. Their products also include features Feedbaq does not, such as review requests and listings management.</p>
+          </Reveal>
+        </div>
+      </section>
 
-            <div className="mt-16 grid gap-8 border-t border-line pt-10 md:grid-cols-3">
-              {[
-                ["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
-                ["Launch offer: LAUNCH500", "500 bonus decisions for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
-                ["Refer and earn", "When a colleague classifies their first review, you both receive 200 bonus decisions, for up to 10 referrals."],
-              ].map(([t, d]) => (
-                <div key={t}><h3 className="text-lg font-semibold">{t}</h3><p className="mt-1 text-[15px] text-muted">{d}</p></div>
+      <section id="faq" className="mx-auto max-w-6xl px-6 py-24">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>Support</div>
+          <h2 className={h2}>Frequently asked questions</h2>
+        </Reveal>
+        <Reveal className="mt-12 grid gap-x-12 md:grid-cols-2">
+          {[FAQ.filter((_, i) => i % 2 === 0), FAQ.filter((_, i) => i % 2 === 1)].map((col, ci) => (
+            <div key={ci} className="divide-y divide-line border-y border-line">
+              {col.map(([q, a]) => (
+                <details key={q} className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                    {q}<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-lg leading-none text-muted transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-3 text-[15px] leading-relaxed text-muted">{a}</p>
+                </details>
               ))}
             </div>
+          ))}
+        </Reveal>
+      </section>
 
-            <div className="mt-16">
-              <h3 className="text-2xl font-bold">Why Feedbaq costs less</h3>
-              <p className="mt-2 max-w-2xl text-[15px] text-muted">Most review platforms bill per location or per seat, so costs rise as your team grows. Feedbaq focuses on one outcome, a clear decision for every review, and prices per workspace.</p>
-              <div className="mt-5 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-[15px]">
-                  <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Platform</th><th className="pr-4 font-medium">How they charge</th><th className="font-medium">Public list price</th></tr></thead>
-                  <tbody>
-                    {COMPARE.map((r) => (
-                      <tr key={r[0]} className={`border-b border-line ${r[0] === "Feedbaq" ? "font-semibold" : ""}`}>
-                        <td className="py-3 pr-4">{r[0]}</td><td className="pr-4 text-muted">{r[1]}</td><td>{r[2]}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="mt-3 max-w-2xl text-xs text-muted">Podium, Birdeye and ReviewTrackers are as shown on their own pricing pages in December 2026. The others are public list prices reported by third-party sources and may have changed. Their products also include features Feedbaq does not, such as review requests and listings management.</p>
-            </div>
-          </div>
-        </section>
+      <section className="px-4 pb-16 sm:px-6">
+        <Reveal className="mesh mx-auto max-w-6xl rounded-[2rem] border border-white px-6 py-16 shadow-xl shadow-indigo-900/5 text-center md:py-20">
+          <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Turn your reviews into decisions today.</h2>
+          <p className="mx-auto mt-4 max-w-md text-muted">Start with 200 free decisions every month. No card, no contract.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/inbox" className={ghost}>Try the demo</Link></div>
+        </Reveal>
+      </section>
 
-        <section id="faq" className="mx-auto max-w-3xl px-6 py-20">
-          <h2 className="text-4xl font-bold leading-tight">Frequently asked questions</h2>
-          <div className="mt-8 divide-y divide-line border-y border-line">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-                  {q}<span className="text-xl leading-none text-muted transition group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="border-t border-line bg-brand text-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-16 md:flex-row md:items-center md:justify-between">
-            <h2 className="max-w-xl text-4xl font-bold leading-tight">Turn your reviews into decisions today.</h2>
-            <Link href="/signup" className={`${btn} bg-white text-brand hover:bg-slate-100`}>Start free</Link>
-          </div>
-        </section>
-      </main>
-
-      <footer className="py-10 text-sm text-muted">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 sm:flex-row sm:items-center sm:justify-between">
-          <div><Logo size={22} /><p className="mt-2">Every review, decided. Review intelligence for teams that act on feedback.</p></div>
-          <p><Link href="/legal/privacy" className={link}>Privacy</Link> · <Link href="/legal/terms" className={link}>Terms</Link> · <Link href="/legal/refunds" className={link}>Refunds</Link> · <a href="mailto:support@feedbaq.my.id" className={link}>support@feedbaq.my.id</a></p>
+      <footer className="bg-[var(--ink)] text-white/70">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div><span className="text-white"><Logo size={26} /></span><p className="mt-4 max-w-xs text-sm">Every review, decided. Review intelligence for teams that act on feedback.</p></div>
+          {Object.entries(FOOT).map(([h, items]) => (
+            <div key={h}><div className="text-sm font-semibold text-white">{h}</div>
+              <ul className="mt-3 space-y-2 text-sm">{items.map(([t, u]) => <li key={t}>{u.startsWith("http") || u.startsWith("mailto") ? <a href={u} className="hover:text-white">{t}</a> : <Link href={u} className="hover:text-white">{t}</Link>}</li>)}</ul></div>
+          ))}
         </div>
+        <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Feedbaq. Open source under AGPL-3.0.</div>
       </footer>
     </>
   );
