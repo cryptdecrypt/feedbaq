@@ -114,7 +114,7 @@ export default function Benchmark() {
             <div>
               <h2 className="text-2xl font-bold">Limits, stated plainly</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
-                <li>525 reviews is a small sample. Treat per-language numbers as indicative, not exact.</li>
+                <li>With 525 reviews the margin of error is about ±1.5 points on ranking quality (AUC 0.98, roughly 0.97 to 0.99) and about ±4 points on 3-class accuracy (73%, roughly 69% to 77%). Each language has 75 reviews, so its numbers carry about ±10 points: read them as a direction, not a precise score. We are growing the test set and will publish updates.</li>
                 <li>This measures sentiment only. Topic and urgency accuracy are not covered by these datasets.</li>
                 <li>Product reviews are not the same as your reviews. Run it on your own data before you rely on it.</li>
                 <li>French is the weakest language here, and we have not tuned for it yet.</li>
