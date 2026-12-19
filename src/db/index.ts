@@ -30,6 +30,8 @@ export function ensureSchema() {
         error TEXT
       );
       ALTER TABLE feedback ADD COLUMN IF NOT EXISTS topics JSONB;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS decision TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS decision_unsure BOOLEAN;
       CREATE TABLE IF NOT EXISTS topic (
         key TEXT PRIMARY KEY, label TEXT NOT NULL, description TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0
       );

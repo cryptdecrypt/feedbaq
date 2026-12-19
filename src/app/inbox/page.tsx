@@ -2,19 +2,21 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { WORKFLOW, api, jsonInit } from "@/lib/client";
+import { DECISIONS, DECISION_META, type Decision } from "@/lib/decision";
 
 type Item = {
   id: number; text: string; status: string; category: string | null; topics: string[] | null; workflow: string; assigneeId: number | null; notes: number;
   urgency: number | null; sentiment: number | null; churnRisk: number | null; needsHuman: boolean | null;
+  decision: Decision | null; decisionUnsure: boolean | null;
 };
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
-  topicStats: { key: string; n: number; sentiment: number }[]; workflowStats: { workflow: string; n: number }[];
+  topicStats: { key: string; n: number; sentiment: number }[]; decisionStats: { decision: Decision; n: number; unsure: number }[]; workflowStats: { workflow: string; n: number }[];
   topics: { key: string; label: string }[]; me: { id: number; role: string }; usage?: { plan: string; used: number; limit: number | null };
 };
 type U = { id: number; name: string };
 type Note = { id: number; body: string; created_at: string; user_name: string | null };
-type Filter = { kind: "category" | "topic" | "workflow" | "mine"; v: string };
+type Filter = { kind: "category" | "topic" | "workflow" | "mine" | "decision"; v: string };
 
 const fmt = (v: number | null) => (v == null ? "-" : v.toFixed(1));
 const tone = (s: number | null) => (s == null ? "" : s < 1.5 ? "text-red-700" : s < 2.5 ? "text-amber-700" : "text-green-700");
@@ -147,6 +149,21 @@ export default function Inbox() {
         </section>
       )}
 
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-6">
+        {DECISIONS.map((d) => {
+          const st = data?.decisionStats.find((x) => x.decision === d);
+          const on = filter?.kind === "decision" && filter.v === d;
+          return (
+            <button key={d} title={DECISION_META[d].hint} onClick={() => setFilter(on ? null : { kind: "decision", v: d })}
+              className={`rounded-xl border border-line bg-white p-3 text-left shadow-sm hover:border-brand ${on ? "ring-2 ring-brand" : ""}`}>
+              <div className="text-2xl font-semibold">{st?.n ?? 0}</div>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${DECISION_META[d].style}`}>{DECISION_META[d].label}</span>
+              {!!st?.unsure && <div className="mt-1 text-xs text-muted">{st.unsure} to double-check</div>}
+            </button>
+          );
+        })}
+      </section>
+
       <section className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setFilter(null)} className={chip(!filter)}>All</button>
@@ -166,13 +183,17 @@ export default function Inbox() {
       <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-line text-left text-muted">
-            <th className="px-4 py-2">Urgency</th><th className="px-2">Category</th><th className="px-2">Topics</th><th className="px-2">Sentiment</th><th className="px-2">Churn</th><th className="px-2">Status</th><th className="px-2">Owner</th><th className="w-1/3 px-2">Text</th>
+            <th className="px-4 py-2">Decision</th><th className="px-2">Urgency</th><th className="px-2">Category</th><th className="px-2">Topics</th><th className="px-2">Sentiment</th><th className="px-2">Churn</th><th className="px-2">Status</th><th className="px-2">Owner</th><th className="w-1/3 px-2">Text</th>
           </tr></thead>
           <tbody>
             {data?.items.map((i) => (
               <Fragment key={i.id}>
                 <tr className="border-b border-line align-top last:border-0">
-                  <td className="px-4 py-2 font-medium">{fmt(i.urgency)}{i.needsHuman && <span title="Needs a reply" className="ml-1 text-brand">●</span>}</td>
+                  <td className="px-4 py-2">
+                    {i.decision && <span title={DECISION_META[i.decision].hint} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${DECISION_META[i.decision].style}`}>{DECISION_META[i.decision].label}</span>}
+                    {i.decisionUnsure && <span title="The model was close to a boundary on this one: worth a quick human check" className="ml-1 text-xs text-amber-700">?</span>}
+                  </td>
+                  <td className="px-2 py-2 font-medium">{fmt(i.urgency)}{i.needsHuman && <span title="Needs a reply" className="ml-1 text-brand">●</span>}</td>
                   <td className="px-2 py-2">{catLabel(i.category, i.status)}</td>
                   <td className="px-2 py-2 text-muted">{(i.topics ?? []).map(label).join(", ")}</td>
                   <td className={`px-2 py-2 ${tone(i.sentiment)}`}>{fmt(i.sentiment)}</td>
@@ -196,7 +217,7 @@ export default function Inbox() {
                 </tr>
                 {open === i.id && (
                   <tr className="border-b border-line bg-slate-50">
-                    <td colSpan={8} className="px-4 py-3">
+                    <td colSpan={9} className="px-4 py-3">
                       <ul className="mb-2 space-y-1 text-sm">
                         {notes.length === 0 && <li className="text-muted">No notes yet.</li>}
                         {notes.map((x) => (

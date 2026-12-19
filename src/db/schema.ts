@@ -16,6 +16,8 @@ export const feedback = pgTable("feedback", {
   churnRisk: real("churn_risk"),
   needsHuman: boolean("needs_human"),
   topics: jsonb("topics"),
+  decision: text("decision"),
+  decisionUnsure: boolean("decision_unsure"),
   workflow: text("workflow").notNull().default("new"), // new | reviewed | replied | resolved
   assigneeId: integer("assignee_id"),
   error: text("error"),

@@ -6,9 +6,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Feedbaq — simple sentiment classification for customer reviews",
+  title: "Feedbaq — every review decided: escalate, reply, thank or ignore",
   description:
-    "Sentiment, topic and urgency analysis for customer reviews. Every review is analyzed, none are hidden. Free to self-host.",
+    "Feedbaq reads every customer review and decides what to do with it: escalate, reply, thank or ignore. A purpose-built classification model, from $9/month. Free to self-host.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

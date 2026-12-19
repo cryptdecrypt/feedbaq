@@ -5,6 +5,7 @@ import { db, ensureSchema, getTopics } from "@/db";
 import { feedback } from "@/db/schema";
 import { getClassifier, JevError } from "@/lib/jev";
 import { buildQuestions, derive } from "@/lib/rubric";
+import { decide } from "@/lib/decision";
 import { addUsage, monthlyLimit, usedThisMonth } from "@/lib/plans";
 import { applyRules } from "@/lib/rules";
 
@@ -36,9 +37,10 @@ export async function POST(req: Request) {
     try {
       const l = await clf.classify(row.text, questions);
       const d = derive(l, topics);
+      const dec = decide({ category: d.category, urgency: l.urgency ?? null, sentiment: l.sentiment ?? null, churnRisk: l.churn_risk ?? null, needsHuman: d.needsHuman, labels: l });
       await db.update(feedback).set({
         status: "done", labels: l, category: d.category, topics: d.topics, urgency: l.urgency, sentiment: l.sentiment,
-        churnRisk: l.churn_risk, needsHuman: d.needsHuman, error: null,
+        churnRisk: l.churn_risk, needsHuman: d.needsHuman, decision: dec.decision, decisionUnsure: dec.unsure, error: null,
       }).where(eq(feedback.id, row.id));
       done++; used++;
       await addUsage(ws);

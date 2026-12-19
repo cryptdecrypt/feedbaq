@@ -14,12 +14,12 @@ const cell = (v: unknown) => {
 export async function GET() {
   const g = await guard("viewer");
   if ("res" in g) return g.res;
-  const r = await db.execute(sql`SELECT id, text, source, rating, category, urgency, sentiment, churn_risk, needs_human, topics, workflow, created_at
+  const r = await db.execute(sql`SELECT id, text, source, rating, category, decision, decision_unsure, urgency, sentiment, churn_risk, needs_human, topics, workflow, created_at
     FROM feedback WHERE workspace_id = ${g.user.workspaceId} ORDER BY urgency DESC NULLS LAST, id DESC`);
-  const head = ["id", "text", "source", "rating", "category", "urgency", "sentiment", "churn_risk", "needs_human", "topics", "workflow", "created_at"];
+  const head = ["id", "text", "source", "rating", "category", "decision", "decision_unsure", "urgency", "sentiment", "churn_risk", "needs_human", "topics", "workflow", "created_at"];
   const lines = [head.join(",")];
   for (const x of r.rows as Record<string, unknown>[]) {
-    lines.push([x.id, x.text, x.source, x.rating, x.category, x.urgency, x.sentiment, x.churn_risk, x.needs_human,
+    lines.push([x.id, x.text, x.source, x.rating, x.category, x.decision, x.decision_unsure, x.urgency, x.sentiment, x.churn_risk, x.needs_human,
       Array.isArray(x.topics) ? x.topics.join(";") : "", x.workflow, x.created_at].map(cell).join(","));
   }
   await audit(g.user.id, "items.exported", String(r.rows.length));
