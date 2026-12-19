@@ -108,12 +108,21 @@ export default function Inbox() {
     reload();
   }
 
+  const [hideSetup, setHideSetup] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fq_hide_setup") === "1");
   const n = (s: string) => data?.stats.find((x) => x.status === s)?.n ?? 0;
   const wf = (k: string) => data?.workflowStats.find((x) => x.workflow === k)?.n ?? 0;
   const label = (k: string) => data?.topics.find((t) => t.key === k)?.label ?? k;
   const catLabel = (k: string | null, fallback: string) => (k ? FIXED_LABEL[k] ?? label(k) : fallback);
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`;
   const sel = "rounded-lg border border-line bg-white px-1.5 py-1 text-xs disabled:opacity-60";
+  const total = n("pending") + n("done") + n("error");
+  const steps = [
+    { t: "Import your reviews", d: "Upload a CSV or pull App Store reviews. Trustpilot and Google Play exports work too.", done: total > 0 },
+    { t: "Let Feedbaq decide", d: "Each review gets one action: escalate, reply, idea, thank, none or ignore.", done: n("done") > 0 },
+    { t: "Work your first review", d: "Draft a reply or change its status, so the team sees what is handled.", done: wf("reviewed") + wf("replied") + wf("resolved") > 0 },
+  ];
+  const doneCount = steps.filter((x) => x.done).length;
+  const showSetup = !!data && canEdit && doneCount < steps.length && !hideSetup;
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 p-6">
@@ -135,6 +144,47 @@ export default function Inbox() {
         </section>
       )}
       {!canEdit && <p className="text-sm text-muted">{msg} You are signed in as a viewer: read-only.</p>}
+
+      {showSetup && (
+        <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold">Get set up in three steps</h2>
+              <p className="text-sm text-muted">{doneCount} of {steps.length} done. It takes about two minutes.</p>
+            </div>
+            <button onClick={() => { window.localStorage.setItem("fq_hide_setup", "1"); setHideSetup(true); }} className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-brand hover:text-brand">Hide</button>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+          <ol className="mt-4 grid gap-3 md:grid-cols-3">
+            {steps.map((x, i) => (
+              <li key={x.t} className={`rounded-xl border p-3 ${x.done ? "border-green-200 bg-green-50" : "border-line bg-slate-50"}`}>
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${x.done ? "bg-green-600 text-white" : "bg-white text-muted ring-1 ring-line"}`}>{x.done ? "✓" : i + 1}</span>
+                  {x.t}
+                </div>
+                <p className="mt-1 text-xs text-muted">{x.d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {data && total === 0 && (
+        <section className="mesh-soft rounded-2xl border border-line p-8 text-center">
+          <h2 className="font-display text-2xl font-bold">Your decisions will appear here</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Import a file and every review lands in this inbox with one clear action next to it.</p>
+          <div className="mx-auto mt-5 grid max-w-xl gap-2 text-left">
+            {([["escalate", "Charged twice and nobody answers my emails."], ["reply", "Where is my order? It has been two weeks."], ["thank", "Great service, the team was lovely."]] as const).map(([d, t]) => (
+              <div key={d} className="relative overflow-hidden rounded-xl border border-line bg-white p-3 pl-4 shadow-sm">
+                <span className={`absolute inset-y-0 left-0 w-1.5 ${DECISION_META[d].bar}`} aria-hidden="true" />
+                <span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-medium ${DECISION_META[d].style}`}>{DECISION_META[d].label}</span>
+                <span className="text-sm text-muted">{t}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-muted">Sample preview only. Supported sources: CSV, Trustpilot export, App Store, Google Play export.</p>
+        </section>
+      )}
 
       {data && data.topicStats.length > 0 && (
         <section>
