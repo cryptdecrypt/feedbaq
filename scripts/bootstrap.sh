@@ -1,4 +1,5 @@
 #!/bin/bash
+# Part of Feedbaq (https://feedbaq.my.id).
 # Set up Feedbaq on a fresh Ubuntu/Debian server and optionally restore a migration bundle.
 # Usage (as a normal sudo user on the new server):
 #   curl -fsSL https://raw.githubusercontent.com/cryptdecrypt/feedbaq/main/scripts/bootstrap.sh -o bootstrap.sh

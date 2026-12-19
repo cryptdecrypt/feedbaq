@@ -29,3 +29,5 @@ bash bootstrap.sh feedbaq-migration-*.tar.gz
 
 ## Not in the bundle
 Let's Encrypt certificates (reissued automatically) and the Ollama model (re-pulled by `bootstrap.sh`).
+
+> Self-hosting question? Open an issue or write to support@feedbaq.my.id.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Part of Feedbaq (https://feedbaq.my.id).
 # Prints a one-time password reset link for a user, without needing email. Run on the server, from the project folder.
 # Usage: bash scripts/admin-reset-link.sh [user-email]   (default: the first admin)
 set -euo pipefail

@@ -1,4 +1,4 @@
-# Self-host: copy .env.example to .env, set JEV_API_KEY and POSTGRES_PASSWORD, then `docker compose up -d --build`.
+# Feedbaq self-host: copy .env.example to .env, set JEV_API_KEY and POSTGRES_PASSWORD, then `docker compose up -d --build`.
 # Optional local reply drafts: COMPOSE_PROFILES=ai in .env, then `docker compose exec ollama ollama pull qwen2.5:3b-instruct`.
 services:
   db:

@@ -1,3 +1,4 @@
+# Keep the Feedbaq build context small
 node_modules
 .next
 .env

@@ -1,5 +1,5 @@
-// Redaksi PII sebelum teks keluar ke penyedia klasifikasi (Jev berhosting di AS).
-// Tujuan: mengurangi data pribadi, bukan menjamin anonimisasi sempurna.
+// Redact personal data before review text leaves for the classification provider.
+// Goal: reduce exposure of personal data, not guarantee perfect anonymization.
 
 const PATTERNS: Array<[RegExp, string]> = [
   [/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]"],

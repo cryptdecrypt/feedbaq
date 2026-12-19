@@ -1,4 +1,5 @@
 #!/bin/bash
+# Part of Feedbaq (https://feedbaq.my.id).
 # Restore a database dump (.sql.gz) or a migration bundle (.tar.gz) into a stack, then start everything.
 # Usage: scripts/restore.sh <file> [project]     Run from the repo folder on the NEW server.
 # WARNING: replaces the current database contents of that project.

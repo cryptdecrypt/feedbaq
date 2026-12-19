@@ -1,4 +1,5 @@
 #!/bin/bash
+# Part of Feedbaq (https://feedbaq.my.id).
 # Create a migration bundle (database dump + .env) to move Feedbaq to another server.
 # Usage: scripts/export.sh [project] [out_dir]      The bundle contains secrets: keep it private.
 set -euo pipefail

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Part of Feedbaq (https://feedbaq.my.id).
 # Daily Postgres backup. Usage: scripts/backup.sh [project] [dir] [keep_days]
 # Cron example: 15 3 * * * /home/ubuntu/feedbaq/scripts/backup.sh feedbaq /home/ubuntu/backups 14
 set -euo pipefail
