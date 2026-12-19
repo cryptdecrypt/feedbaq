@@ -3,7 +3,7 @@
 # Usage: scripts/restore.sh <file> [project]     Run from the repo folder on the NEW server.
 # WARNING: replaces the current database contents of that project.
 set -euo pipefail
-F="${1:?usage: restore.sh <file.sql.gz|bundle.tar.gz> [project]}"; P="${2:-reviewpilot}"
+F="${1:?usage: restore.sh <file.sql.gz|bundle.tar.gz> [project]}"; P="${2:-feedbaq}"
 cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 case "$F" in
@@ -15,10 +15,11 @@ case "$F" in
 esac
 gzip -t "$SQL"
 docker compose -p "$P" up -d db
-echo -n "waiting for the database"; for i in $(seq 1 40); do docker exec "${P}-db-1" pg_isready -U reviewpilot -d reviewpilot >/dev/null 2>&1 && break; echo -n .; sleep 2; done; echo
+DBU="$(docker exec "${P}-db-1" printenv POSTGRES_USER)"; DBN="$(docker exec "${P}-db-1" printenv POSTGRES_DB)"
+echo -n "waiting for the database"; for i in $(seq 1 40); do docker exec "${P}-db-1" pg_isready -U "$DBU" -d "$DBN" >/dev/null 2>&1 && break; echo -n .; sleep 2; done; echo
 docker compose -p "$P" stop app >/dev/null 2>&1 || true
-docker exec -i "${P}-db-1" psql -U reviewpilot -d reviewpilot -v ON_ERROR_STOP=1 -q -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
-gunzip -c "$SQL" | docker exec -i "${P}-db-1" psql -U reviewpilot -d reviewpilot -v ON_ERROR_STOP=1 -q >/dev/null
-echo "restored: $(docker exec "${P}-db-1" psql -U reviewpilot -d reviewpilot -tAc 'select count(*) from feedback') feedback rows, $(docker exec "${P}-db-1" psql -U reviewpilot -d reviewpilot -tAc 'select count(*) from app_user') users"
+docker exec -i "${P}-db-1" psql -U "$DBU" -d "$DBN" -v ON_ERROR_STOP=1 -q -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
+gunzip -c "$SQL" | docker exec -i "${P}-db-1" psql -U "$DBU" -d "$DBN" -v ON_ERROR_STOP=1 -q >/dev/null
+echo "restored: $(docker exec "${P}-db-1" psql -U "$DBU" -d "$DBN" -tAc 'select count(*) from feedback') feedback rows, $(docker exec "${P}-db-1" psql -U "$DBU" -d "$DBN" -tAc 'select count(*) from app_user') users"
 docker compose -p "$P" up -d --build
 echo "started. Point your DNS A record to this server's IP, open ports 80/443, and check /api/health."
