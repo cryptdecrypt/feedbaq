@@ -60,10 +60,6 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
         <nav className="flex flex-col gap-0.5">
           {shown.map((x) => <Link key={x.key} href={x.href} className={link(cur === x.key)}><Icon d={x.icon} />{x.label}</Link>)}
         </nav>
-        <div className="mt-4 border-t border-line pt-4">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Learn</p>
-          <Link href="/benchmark" className={link(false)}><Icon d={I.bench} />Accuracy report</Link>
-        </div>
         <div className="mt-auto rounded-xl border border-line bg-slate-50 p-3 text-sm">
           {me ? (
             <>
