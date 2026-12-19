@@ -28,7 +28,7 @@ export default function ProOffer() {
             ))}
           </ul>
           <div className="mt-8"><ProCta className={primary}>Claim free Pro</ProCta></div>
-          <p className="mt-4 text-sm text-muted">Limited to the first 500 workspaces. <Link href="/" className="underline">See how it works</Link></p>
+          <p className="mt-4 text-sm text-muted">No card needed. After 30 days your workspace pauses until you choose a plan. Limited to the first 500 workspaces. <Link href="/" className="underline">See how it works</Link></p>
         </div>
         <div className="relative">
           <Sticker className="-top-8 left-6 z-20" arrow="down-left">Decided for you</Sticker>

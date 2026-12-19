@@ -22,3 +22,11 @@ export async function GET() {
     ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),
   });
 }
+
+/** A suspended workspace can explicitly continue on the Free plan (it is one of the plans on offer). */
+export async function POST(req: Request) {
+  const g = await guard("admin", req);
+  if ("res" in g) return g.res;
+  const r = await db.execute(sql`UPDATE workspace SET plan = 'trial' WHERE id = ${g.user.workspaceId} AND plan = 'suspended' AND paddle_sub_id IS NULL RETURNING id`);
+  return r.rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Nothing to change." }, { status: 400 });
+}

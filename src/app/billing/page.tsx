@@ -42,6 +42,10 @@ export default function Billing() {
   useEffect(() => {
     api<Cfg>("/api/billing").then((r) => { if (r.ok) setCfg(r.data); else setMsg("Only admins can manage billing."); });
   }, []);
+  async function continueFree() {
+    const r = await api<{ error?: string }>("/api/billing", jsonInit("POST", {}));
+    if (r.ok) window.location.assign("/inbox"); else setMsg(r.data.error ?? "Could not switch plan");
+  }
   async function choose(key: string) {
     if (!cfg?.clientToken || !cfg.prices) return;
     setMsg("");
@@ -65,16 +69,23 @@ export default function Billing() {
       <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
       {msg && <p className="rounded-xl border border-line bg-white p-3 text-sm text-muted">{msg}</p>}
       {paid && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm text-brand">Thanks! Your plan updates within a minute. Refresh this page to see it.</p>}
+      {cfg?.plan === "suspended" && (
+        <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+          <div className="font-display text-lg font-bold">Your free Pro period has ended</div>
+          <p className="mt-1">Your workspace is suspended. Your reviews and settings are safe, but sources, new decisions and AI drafts are paused. Choose a plan below to continue.</p>
+          <button onClick={continueFree} className="mt-3 rounded-full border border-amber-400 bg-white px-4 py-1.5 font-semibold hover:bg-amber-100">Continue on the Free plan</button>
+        </section>
+      )}
       {cfg && (
         <>
           <section className="rounded-2xl border border-line bg-white p-5 shadow-sm text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan}</span>
-                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>
+              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan === "suspended" ? "No active plan" : cfg.plan}</span>
+                {cfg.plan !== "suspended" && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>}
                 {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
               {!!cfg.bonus && <span className="text-xs text-muted">Bonus decisions: <b>{cfg.bonus.toLocaleString()}</b></span>}
             </div>
-            {cfg.limit != null && (
+            {cfg.limit != null && cfg.limit > 0 && (
               <div className="mt-3">
                 <div className="flex justify-between text-xs text-muted"><span>Reviews decided this month</span><span>{Math.min(cfg.used, cfg.limit).toLocaleString()} of {cfg.limit.toLocaleString()}</span></div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${cfg.used / cfg.limit > 0.9 ? "bg-red-500" : "bg-brand"}`} style={{ width: `${Math.min(100, (cfg.used / cfg.limit) * 100)}%` }} /></div>

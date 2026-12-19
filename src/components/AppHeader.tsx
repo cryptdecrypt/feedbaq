@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { ROLE_LABEL, api } from "@/lib/client";
 
-type Me = { name: string; role: string };
+type Me = { name: string; role: string; plan?: string };
 type MeRes = { user: Me; hosted?: boolean; workspace?: string };
 
 const I = {
@@ -37,6 +37,8 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
   }
+  const suspended = me?.plan === "suspended";
+  useEffect(() => { if (suspended && active !== "billing" && active !== "settings") window.location.assign("/billing"); }, [suspended, active]);
   const admin = me?.role === "admin";
   const items: { key: string; href: string; label: string; icon: string; show: boolean; tag?: string }[] = [
     { key: "inbox", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },

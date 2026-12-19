@@ -11,6 +11,7 @@ import { notifyEscalation } from "@/lib/notify";
 
 /** Classifies up to `batch` pending reviews of a workspace: decision, rules, escalation alert. Shared by the inbox button and the scheduler. */
 export async function classifyPending(ws: number, plan: string, batch = 25) {
+  if (plan === "suspended") return { done: 0, failed: 0, remaining: 0, stopped: "Your free Pro period has ended. Choose a plan on the Billing page to continue." };
   const clf = getClassifier();
   const topics = await getTopics(ws);
   const limit = monthlyLimit(plan);
