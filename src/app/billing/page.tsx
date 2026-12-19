@@ -4,8 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
 type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null;
-  workspaceId: number; email: string; clientToken?: string; prices?: Record<string, string>;
-  idr?: Record<string, number> | null; expiresAt?: string | null };
+  workspaceId: number; email: string; clientToken?: string; prices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
@@ -59,13 +58,6 @@ export default function Billing() {
       });
     } catch (e) { setMsg(e instanceof Error ? e.message : "Checkout failed"); }
   }
-  const [period, setPeriod] = useState<"month" | "year">("month");
-  async function payIdr(plan: string) {
-    setMsg("");
-    const r = await api<{ url?: string; error?: string }>("/api/midtrans/checkout", jsonInit("POST", { plan, period }));
-    if (r.ok && r.data.url) window.location.assign(r.data.url); else setMsg(r.data.error ?? "Could not start the payment");
-  }
-  const rp = (n: number) => "Rp" + n.toLocaleString("id-ID");
   const paid = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("paid");
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
@@ -76,7 +68,7 @@ export default function Billing() {
       {cfg && (
         <>
           <section className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
-            <div>Current plan: <b className="capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan}</b>{cfg.status && <span className="text-muted"> · {cfg.status}</span>}{cfg.expiresAt && cfg.plan !== "trial" && <span className="text-muted"> · active until {new Date(cfg.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>}</div>
+            <div>Current plan: <b className="capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan}</b>{cfg.status && <span className="text-muted"> · {cfg.status}</span>}</div>
             {cfg.limit != null && <div className="mt-1 text-muted">{cfg.used.toLocaleString()} of {cfg.limit.toLocaleString()} reviews used this month</div>}
             {!!cfg.bonus && <div className="mt-1 text-muted">Bonus decisions: <b>{cfg.bonus.toLocaleString()}</b> (used only after your monthly limit)</div>}
             {!cfg.hosted && <div className="mt-1 text-muted">This is a self-hosted install: there are no limits and nothing to pay.</div>}
@@ -115,30 +107,7 @@ export default function Billing() {
                 </div>
               ))}
             </section>
-          ) : !cfg.idr && <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
-          {cfg.hosted && cfg.idr && (
-            <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">Pay in rupiah</h2>
-                <div className="inline-flex rounded-full border border-line p-0.5 text-sm" role="group" aria-label="Billing period">
-                  {(["month", "year"] as const).map((x) => (
-                    <button key={x} onClick={() => setPeriod(x)} aria-pressed={period === x}
-                      className={`rounded-full px-3 py-1 ${period === x ? "bg-brand text-white" : "text-muted"}`}>{x === "month" ? "1 month" : "1 year (2 months free)"}</button>
-                  ))}
-                </div>
-              </div>
-              <p className="mt-1 text-sm text-muted">QRIS, e-wallet, bank transfer (virtual account), credit and debit cards. Paid in advance: it does not renew by itself, so pay again before it ends.</p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                {PLANS.map((p) => (
-                  <div key={p.key} className="rounded-xl border border-line p-4">
-                    <div className="font-semibold">{p.name}</div>
-                    <div className="mt-1 text-xl font-bold">{rp(cfg.idr![p.key] * (period === "year" ? 10 : 1))}<span className="text-sm font-normal text-muted">/{period === "year" ? "yr" : "mo"}</span></div>
-                    <button onClick={() => payIdr(p.key)} className="mt-3 w-full rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">Pay {p.name}</button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          ) : <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
           {cfg.enabled && (
             <div className="flex items-center gap-2 text-sm">
               <label className="text-muted" htmlFor="disc">Discount code for checkout</label>
