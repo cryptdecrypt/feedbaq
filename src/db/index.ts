@@ -92,7 +92,21 @@ export function ensureSchema() {
       CREATE TABLE IF NOT EXISTS auto_rule (
         id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, name TEXT NOT NULL,
         enabled BOOLEAN NOT NULL DEFAULT true, cond JSONB NOT NULL, action JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      );`,
+      );
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS bonus_credits INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referral_code TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referred_by INTEGER;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referral_rewarded BOOLEAN NOT NULL DEFAULT false;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referral_count INTEGER NOT NULL DEFAULT 0;
+      CREATE UNIQUE INDEX IF NOT EXISTS workspace_referral_code_idx ON workspace(referral_code);
+      CREATE TABLE IF NOT EXISTS promo (
+        code TEXT PRIMARY KEY, bonus INTEGER NOT NULL, max_uses INTEGER, uses INTEGER NOT NULL DEFAULT 0, expires_at TIMESTAMPTZ
+      );
+      CREATE TABLE IF NOT EXISTS promo_redemption (
+        workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, code TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (workspace_id, code)
+      );
+      INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;`,
     )
     .then(() => migrateIdKeys());
   return ready;

@@ -29,20 +29,35 @@ export type DecisionInput = {
   labels: Labels | null;
 };
 
+/** Thresholds, calibrated on 64 real Indonesian/English reviews (Dec 2026). Real-data urgency/churn rarely exceed ~3.4. */
+export const TH = {
+  spamIgnore: 0.8, // dropping a real review is costlier than keeping spam, so demand more certainty than the 0.5 category cut
+  escalateUrgency: 3.5, // very high urgency alone
+  strongComplaint: 3.0, // urgency AND churn both at least this -> escalate
+  churnLeaving: 3.5, // explicit leaving, if also angry
+  angry: 1.5,
+  reply: 2.5, // urgency at which a reply is warranted even without the needs-reply flag
+  suggestion: 0.8, // strong suggestion wins over praise/needs-reply when nothing is urgent
+  praiseSentiment: 2.0,
+};
+
 export function decide(x: DecisionInput): { decision: Decision; unsure: boolean } {
   const l = x.labels ?? {};
   const u = x.urgency ?? 0, s = x.sentiment ?? 2, c = x.churnRisk ?? 0;
+  const praise = x.category === "praise" || ((l.is_praise ?? 0) >= T && s >= TH.praiseSentiment && u < TH.reply);
   let decision: Decision;
-  if ((l.is_spam ?? 0) >= T || x.category === "spam") decision = "ignore";
-  else if (x.category === "praise") decision = "thank";
-  else if (u >= 3.5 || (c >= 3.5 && s <= 1.5)) decision = "escalate";
-  else if (x.needsHuman || u >= 2.5) decision = "reply";
+  if ((l.is_spam ?? 0) >= TH.spamIgnore) decision = "ignore";
+  else if (u >= TH.escalateUrgency || (u >= TH.strongComplaint && c >= TH.strongComplaint) || (c >= TH.churnLeaving && s <= TH.angry)) decision = "escalate";
+  else if (u >= TH.reply) decision = "reply";
+  else if ((l.is_suggestion ?? 0) >= TH.suggestion) decision = "idea";
+  else if (praise) decision = "thank";
+  else if (x.needsHuman) decision = "reply";
   else if ((l.is_suggestion ?? 0) >= T || x.category === "suggestion") decision = "idea";
   else decision = "none";
 
   // Flag for a human glance when the model was close to a boundary that decided the outcome.
   const unsure =
-    near(l.needs_human_reply, T, BAND) || near(l.is_praise, T, BAND) || near(l.is_spam, T, BAND) ||
-    near(x.urgency, 3.5, 0.25) || near(x.urgency, 2.5, 0.25);
+    near(l.needs_human_reply, T, BAND) || near(l.is_praise, T, BAND) || near(l.is_spam, T, BAND) || near(l.is_spam, TH.spamIgnore, 0.08) ||
+    near(x.urgency, TH.escalateUrgency, 0.25) || near(x.urgency, TH.strongComplaint, 0.25) || near(x.urgency, TH.reply, 0.25);
   return { decision, unsure };
 }

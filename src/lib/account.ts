@@ -3,12 +3,13 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { HOSTED } from "./plans";
 import { hashPassword } from "./auth";
+import { redeemPromo, registerReferral } from "./promo";
 
 export const signupOpen = () => process.env.ALLOW_SIGNUP === "true";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Creates a workspace with its first admin. Returns the user id, or null if the email is taken. */
-export async function createAccount(a: { name: string; email: string; password: string; workspace?: string; verified: boolean }) {
+export async function createAccount(a: { name: string; email: string; password: string; workspace?: string; verified: boolean; ref?: string; promo?: string }) {
   const hash = await hashPassword(a.password);
   const taken = await db.execute(sql`SELECT 1 FROM app_user WHERE email = ${a.email}`);
   if (taken.rows[0]) return null;
@@ -18,6 +19,10 @@ export async function createAccount(a: { name: string; email: string; password: 
     VALUES (${a.email}, ${a.name}, ${hash}, 'admin', ${wsId}, ${a.verified}) ON CONFLICT (email) DO NOTHING RETURNING id`);
   const row = u.rows[0] as { id: number } | undefined;
   if (!row) { await db.execute(sql`DELETE FROM workspace WHERE id = ${wsId}`); return null; }
+  if (HOSTED) {
+    if (a.ref) await registerReferral(wsId, a.ref).catch(() => {});
+    if (a.promo) await redeemPromo(wsId, a.promo).catch(() => {});
+  }
   return row.id;
 }
 

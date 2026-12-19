@@ -6,6 +6,7 @@ import { feedback } from "@/db/schema";
 import { getClassifier, JevError } from "@/lib/jev";
 import { buildQuestions, derive } from "@/lib/rubric";
 import { decide } from "@/lib/decision";
+import { maybeRewardReferral, takeBonus } from "@/lib/promo";
 import { addUsage, monthlyLimit, usedThisMonth } from "@/lib/plans";
 import { applyRules } from "@/lib/rules";
 
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   let done = 0, failed = 0, stopped: string | null = null;
 
   for (const row of pending) {
-    if (limit != null && used >= limit) { stopped = `Monthly limit of ${limit} reviews reached for your plan. Upgrade to continue.`; break; }
+    if (limit != null && used >= limit && !(await takeBonus(ws, 1))) { stopped = `Monthly limit of ${limit} reviews reached for your plan. Redeem a promo code, invite a friend, or upgrade to continue.`; break; }
     try {
       const l = await clf.classify(row.text, questions);
       const d = derive(l, topics);
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
       failed++;
     }
   }
+  if (done > 0) await maybeRewardReferral(ws).catch(() => {});
   const [{ remaining }] = await db.select({ remaining: sql<number>`count(*)::int` }).from(feedback).where(and(eq(feedback.workspaceId, ws), eq(feedback.status, "pending")));
   return NextResponse.json({ done, failed, remaining, stopped });
 }

@@ -5,6 +5,7 @@ import { feedback } from "@/db/schema";
 import { guard } from "@/lib/auth";
 import { monthlyLimit, usedThisMonth } from "@/lib/plans";
 import { DECISIONS, decide } from "@/lib/decision";
+import { getBonus } from "@/lib/promo";
 import type { Labels } from "@/lib/rubric";
 
 export const runtime = "nodejs";
@@ -42,6 +43,6 @@ export async function GET(req: Request) {
     getTopics(ws),
     db.execute(sql`SELECT decision, count(*)::int AS n, count(*) FILTER (WHERE decision_unsure)::int AS unsure FROM feedback WHERE workspace_id = ${ws} AND status='done' GROUP BY decision`),
   ]);
-  const usage = { plan: g.user.plan, used: await usedThisMonth(ws), limit: monthlyLimit(g.user.plan) };
+  const usage = { plan: g.user.plan, used: await usedThisMonth(ws), limit: monthlyLimit(g.user.plan), bonus: await getBonus(ws) };
   return NextResponse.json({ items, stats: stats.rows, categories: byCat.rows, topicStats: byTopic.rows, workflowStats: byWf.rows, decisionStats: byDec.rows, topics, me: g.user, usage });
 }

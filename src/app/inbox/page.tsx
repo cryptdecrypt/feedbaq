@@ -12,7 +12,7 @@ type Item = {
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
   topicStats: { key: string; n: number; sentiment: number }[]; decisionStats: { decision: Decision; n: number; unsure: number }[]; workflowStats: { workflow: string; n: number }[];
-  topics: { key: string; label: string }[]; me: { id: number; role: string }; usage?: { plan: string; used: number; limit: number | null };
+  topics: { key: string; label: string }[]; me: { id: number; role: string }; usage?: { plan: string; used: number; limit: number | null; bonus?: number };
 };
 type U = { id: number; name: string };
 type Note = { id: number; body: string; created_at: string; user_name: string | null };
@@ -124,7 +124,7 @@ export default function Inbox() {
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           <button disabled={busy} onClick={pullAppStore} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Pull App Store reviews</button>
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
-          {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan} plan · {data.usage.used}/{data.usage.limit} this month</span>}
+          {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan === "trial" ? "Free" : data.usage.plan} plan · {Math.min(data.usage.used, data.usage.limit)}/{data.usage.limit} this month{!!data.usage.bonus && ` · +${data.usage.bonus} bonus`}</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
           {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Reclassify all</button>}
           <span className="text-sm text-muted">{msg}</span>

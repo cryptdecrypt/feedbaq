@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 const Body = z.object({
   name: z.string().trim().min(1).max(60), email: z.string().trim().toLowerCase().email().max(120),
   password: z.string().min(10).max(200), workspace: z.string().trim().max(60).optional(),
+  ref: z.string().trim().max(40).optional(), promo: z.string().trim().max(40).optional(),
 });
 
 /** Public sign-up: creates a new workspace with its admin. Needs ALLOW_SIGNUP=true. */

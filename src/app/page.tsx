@@ -18,6 +18,7 @@ const FAQ = [
 ];
 
 FAQ.unshift(
+  ["Is there a free trial?", "There is no countdown. Every hosted workspace gets 200 free decisions each month, with no credit card. Paid plans add volume, reply drafts and priority support. You can also self-host for free, forever."],
   ["What exactly is a “decision”?", "One recommended action per review: Escalate now, Reply, Log idea, Thank, No action or Ignore. It is derived from scores for sentiment, urgency, churn risk, whether a reply is needed, and whether the review is praise, a suggestion or spam. You can see and export every score behind it."],
   ["Why not just use ChatGPT?", "A general chatbot can do it, but it is slower, costs far more per review and can answer differently each time. Feedbaq uses a model built for classification to score each review consistently and cheaply. A language model is used only where writing helps: drafting reply suggestions."],
 );
@@ -171,6 +172,24 @@ export default function Landing() {
               <p className="mt-3 text-muted">Every review has a status and an owner. Your team knows what has been handled and what has not.</p>
             </div>
             <StatusDiagram />
+          </div>
+        </section>
+
+        <section id="offer" className="mx-auto max-w-6xl px-6 py-20">
+          <h2 className="text-3xl font-semibold tracking-tight">Try it on your own reviews, free</h2>
+          <p className="mt-2 max-w-2xl text-muted">No card, no countdown. Start with your real data and decide later. (Hosted plans open soon; self-hosting is free today.)</p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              ["Free every month", "200 decisions per month, forever", "Not a 14-day trial. Your workspace keeps its free allowance, so you can import a CSV and see real decisions before deciding anything."],
+              ["Launch code LAUNCH500", "+500 bonus decisions", "A one-time bonus for the first 200 workspaces. Enter the code at sign-up or in Billing."],
+              ["Invite a friend", "+200 decisions for both of you", "Share your invite link. When your friend classifies their first review, you each get 200 bonus decisions (up to 10 invites)."],
+            ].map(([t, big, d]) => (
+              <div key={t} className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+                <div className="text-xs font-semibold uppercase tracking-wide text-brand">{t}</div>
+                <div className="mt-2 text-xl font-semibold">{big}</div>
+                <p className="mt-2 text-sm text-muted">{d}</p>
+              </div>
+            ))}
           </div>
         </section>
 

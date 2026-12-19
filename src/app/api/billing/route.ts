@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
 import { HOSTED, monthlyLimit, usedThisMonth } from "@/lib/plans";
+import { getBonus } from "@/lib/promo";
 import { PRICES, billingEnabled, paddleEnv } from "@/lib/paddle";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ export async function GET() {
   const enabled = billingEnabled();
   return NextResponse.json({
     hosted: HOSTED, enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
-    used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.plan),
+    used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.plan), bonus: await getBonus(g.user.workspaceId),
     workspaceId: g.user.workspaceId, email: g.user.email,
     ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES } : {}),
   });
