@@ -26,10 +26,10 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 ];
 
 const PLANS = [
-  { n: "Free", p: "$0", vol: "200", best: "Trying it on your own reviews", more: "No card needed. Resets every month." },
-  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Unlimited team members, custom topics, CSV export" },
-  { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "AI reply drafts in 7+ languages, audit log" },
-  { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "Priority support, guided onboarding" },
+  { n: "Free", p: "$0", vol: "200", best: "Trying it on your own reviews", more: "2 sources, daily sync, 10 AI reply drafts. No card needed." },
+  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members" },
+  { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "1,000 AI reply drafts a month in 7+ languages" },
+  { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "5,000 AI reply drafts, priority support, guided onboarding" },
   { n: "Self-host", p: "Free", vol: "Unlimited", best: "Teams that want full control", more: "Run it yourself with Docker. Open source." },
 ];
 
@@ -70,8 +70,8 @@ export default function Landing() {
               </Link>
               <h1 className="mt-6 text-[clamp(2.9rem,7vw,5.4rem)] font-bold leading-[0.95]">Every review,<br />decided.</h1>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-                Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore.
-                Your team stops sorting and starts responding, at a fraction of the cost of enterprise review platforms.
+                Connect your review sources once. Feedbaq pulls new reviews on a schedule, assigns each one clear action
+                (escalate, reply, thank or ignore) and alerts your team the moment something needs them.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/signup" className={primary}>Start free</Link>
@@ -112,10 +112,32 @@ export default function Landing() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <div className={eyebrow}>How it works</div>
           <h2 className={h2}>From raw reviews to a clear next step.</h2>
-          <p className="mt-3 text-muted">Import, decide, respond. No integration project, and your first results arrive in minutes.</p>
+          <p className="mt-3 text-muted">Connect once, and everything after runs on its own: new reviews are pulled on your schedule, decided and routed to your team.</p>
         </Reveal>
         <Reveal className="mt-14"><ProductPreviews /></Reveal>
         <Reveal className="mt-16"><FlowDiagram /></Reveal>
+      </section>
+
+      <section id="sources" className="mx-auto max-w-6xl px-6 py-16">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>Sources</div>
+          <h2 className={h2}>Reviews come to you. No uploads.</h2>
+          <p className="mt-3 text-muted">Set how often Feedbaq checks each source: every hour, every day or every week. Pulled reviews are decided automatically and escalations are sent to Slack or Discord.</p>
+        </Reveal>
+        <Reveal className="mt-10 grid gap-5 md:grid-cols-2">
+          <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
+            <div className="text-sm font-semibold text-green-700">Available today</div>
+            <ul className="mt-3 space-y-3 text-[15px]">
+              {[["Google Form or Sheet", "Collect reviews with a Google Form or Sheet. We read the published CSV link every hour, day or week."], ["API", "Push reviews from your booking tool, store or website."], ["File upload", "Trustpilot, Google Play and any other CSV export."], ["Slack and Discord alerts", "Escalations reach your team in seconds."]].map(([t, d]) => (
+                <li key={t}><b>{t}.</b> <span className="text-muted">{d}</span></li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
+            <div className="text-sm font-semibold text-slate-600">Next, in the order you ask for</div>
+            <p className="mt-3 text-[15px] text-muted">App Store, Google Business Profile, Trustpilot, Google Play, Shopee, TikTok Shop, Tokopedia, Lazada, Amazon and Shopify. These platforms only open their review data to approved partners or to your own API access, so each connector goes live as approval comes through. Customers vote inside the app, and votes set the order.</p>
+          </div>
+        </Reveal>
       </section>
 
       <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
@@ -145,6 +167,7 @@ export default function Landing() {
             <div className="text-sm font-semibold text-cyan-300">Purpose-built for classification</div>
             <h2 className="mt-2 text-4xl font-bold leading-[1.1] md:text-5xl">Consistent, efficient and auditable.</h2>
             <p className="mt-3 text-white/70">Every decision traces back to visible scores, so you can trust it, filter it and export it.</p>
+            <p className="mx-auto mt-5 max-w-xl rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm text-white/80">Decisions are scored by <b>Jev AI</b>, a typed classifier built for scoring text. Reply drafts are written by <b>Qwen</b>, an open-weights language model that runs on our own servers.</p>
           </Reveal>
           <Reveal className="mt-12"><InsightsPanel /></Reveal>
           <Reveal className="mx-auto mt-14 grid max-w-5xl gap-8 md:grid-cols-3">

@@ -4,13 +4,13 @@ import { randomBytes } from "node:crypto";
 import { db, ensureSchema } from "@/db";
 import { audit, createSession, hashPassword, isHttps } from "@/lib/auth";
 import { createAccount, signupOpen } from "@/lib/account";
-import { baseUrl } from "@/lib/mail";
+import { baseUrl, dashboardUrl } from "@/lib/mail";
 import { fetchProfile, googleConfigured } from "@/lib/google";
 
 export const runtime = "nodejs";
 
 function done(req: Request, path: string) {
-  const res = NextResponse.redirect(new URL(path, baseUrl(req)));
+  const res = NextResponse.redirect(new URL(path, dashboardUrl(req)));
   res.cookies.set("rp_oauth", "", { path: "/api/auth/google", maxAge: 0 });
   return res;
 }

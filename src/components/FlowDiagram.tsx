@@ -1,8 +1,8 @@
 const STEPS = [
-  { t: "Import", d: "A CSV, Trustpilot or Play Store export, or pull from the App Store." },
+  { t: "Connect", d: "Link a Google Form or Sheet, or use the API. Reviews are pulled hourly, daily or weekly." },
   { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves." },
   { t: "Decide", d: "Scores sentiment, urgency and churn risk, then picks one action." },
-  { t: "Prioritize", d: "The queue is sorted. Escalations come first, spam last." },
+  { t: "Alert", d: "Escalations go to Slack or Discord at once. The queue is sorted by urgency." },
   { t: "Follow up", d: "Status, owner and notes for your team." },
 ];
 

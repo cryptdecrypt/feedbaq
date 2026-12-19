@@ -19,7 +19,7 @@ then open the site and create the first admin account (the setup page is only av
 
 ## Optional features
 
-- **AI reply drafts (local model):** set `COMPOSE_PROFILES=ai` in `.env`, run `docker compose up -d`, then `docker compose exec ollama ollama pull qwen2.5:3b-instruct`. Needs about 4 GB of RAM. Drafts are written on your server.
+- **AI reply drafts (local model):** set `COMPOSE_PROFILES=ai` in `.env`, run `docker compose up -d`, then `docker compose exec ollama ollama pull qwen2.5:7b-instruct`. Needs about 8 GB of RAM (Apache-2.0 licensed model). Drafts are written on your server.
 - **Hosted mode:** `HOSTED=true` turns on plan limits and trial workspaces, `ALLOW_SIGNUP=true` opens public sign-up. Set `RESEND_API_KEY` and `MAIL_FROM` for email confirmation and password reset emails (without them, reset links are written to the server log).
 - **Backups:** `scripts/backup.sh` writes a compressed dump and prunes old ones. Add it to cron (see the comment in the script).
 - **Health check:** `GET /api/health`.

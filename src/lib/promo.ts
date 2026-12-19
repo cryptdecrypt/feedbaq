@@ -23,20 +23,22 @@ export async function takeBonus(ws: number, n = 1): Promise<boolean> {
 }
 
 /** Redeems a promo code once per workspace. Same generic error for unknown, expired, used-up and already-used codes. */
-export async function redeemPromo(ws: number, raw: string): Promise<{ ok: true; bonus: number } | { ok: false }> {
+export async function redeemPromo(ws: number, raw: string): Promise<{ ok: true; bonus: number; proDays: number } | { ok: false }> {
   const code = normCode(raw);
   if (!code) return { ok: false };
   const claim = await db.execute(sql`INSERT INTO promo_redemption (workspace_id, code) VALUES (${ws}, ${code}) ON CONFLICT DO NOTHING RETURNING code`);
   if (claim.rows.length === 0) return { ok: false };
   const p = one(await db.execute(sql`UPDATE promo SET uses = uses + 1 WHERE code = ${code}
-    AND (max_uses IS NULL OR uses < max_uses) AND (expires_at IS NULL OR expires_at > now()) RETURNING bonus`));
+    AND (max_uses IS NULL OR uses < max_uses) AND (expires_at IS NULL OR expires_at > now()) RETURNING bonus, pro_days`));
   if (!p) {
     await db.execute(sql`DELETE FROM promo_redemption WHERE workspace_id = ${ws} AND code = ${code}`);
     return { ok: false };
   }
-  const bonus = Number(p.bonus);
-  await addBonus(ws, bonus);
-  return { ok: true, bonus };
+  const bonus = Number(p.bonus), proDays = Number(p.pro_days ?? 0);
+  if (bonus > 0) await addBonus(ws, bonus);
+  // A Pro trial never replaces a paid subscription; it ends by itself (see runDueSources).
+  if (proDays > 0) await db.execute(sql`UPDATE workspace SET plan = 'pro', pro_until = now() + (${proDays} || ' days')::interval WHERE id = ${ws} AND paddle_sub_id IS NULL AND plan = 'trial'`);
+  return { ok: true, bonus, proDays };
 }
 
 /** The workspace's invite code, created on first use. */

@@ -85,6 +85,7 @@ export function ensureSchema() {
         workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, month TEXT NOT NULL,
         classified INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (workspace_id, month)
       );
+      ALTER TABLE usage ADD COLUMN IF NOT EXISTS drafts INTEGER NOT NULL DEFAULT 0;
       CREATE TABLE IF NOT EXISTS auth_token (
         token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
         kind TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL
@@ -94,6 +95,19 @@ export function ensureSchema() {
         enabled BOOLEAN NOT NULL DEFAULT true, cond JSONB NOT NULL, action JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS webhook_url TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS pro_until TIMESTAMPTZ;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS signup_source TEXT;
+      CREATE TABLE IF NOT EXISTS source_conn (
+        id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+        type TEXT NOT NULL, name TEXT NOT NULL, config JSONB NOT NULL DEFAULT '{}', every_minutes INTEGER NOT NULL DEFAULT 1440,
+        enabled BOOLEAN NOT NULL DEFAULT true, next_run_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_run_at TIMESTAMPTZ,
+        last_status TEXT, last_error TEXT, last_new INTEGER NOT NULL DEFAULT 0, total_new INTEGER NOT NULL DEFAULT 0,
+        fail_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS connector_vote (
+        workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, connector TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (workspace_id, connector)
+      );
       CREATE TABLE IF NOT EXISTS api_key (
         id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, name TEXT NOT NULL,
         key_hash TEXT NOT NULL UNIQUE, prefix TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_used_at TIMESTAMPTZ
@@ -107,11 +121,14 @@ export function ensureSchema() {
       CREATE TABLE IF NOT EXISTS promo (
         code TEXT PRIMARY KEY, bonus INTEGER NOT NULL, max_uses INTEGER, uses INTEGER NOT NULL DEFAULT 0, expires_at TIMESTAMPTZ
       );
+
+      ALTER TABLE promo ADD COLUMN IF NOT EXISTS pro_days INTEGER NOT NULL DEFAULT 0;
       CREATE TABLE IF NOT EXISTS promo_redemption (
         workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, code TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (workspace_id, code)
       );
-      INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;`,
+      INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;
+      INSERT INTO promo (code, bonus, max_uses, pro_days) VALUES ('PRO30', 0, 500, 30) ON CONFLICT (code) DO NOTHING;`,
     )
     .then(() => migrateIdKeys());
   return ready;

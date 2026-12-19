@@ -32,7 +32,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function createSession(userId: number, secure: boolean) {
   const token = randomBytes(32).toString("hex");
   await db.execute(sql`INSERT INTO session (token_hash, user_id, expires_at) VALUES (${sha(token)}, ${userId}, now() + ${`${SESSION_DAYS} days`}::interval)`);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: SESSION_DAYS * 86400 });
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: SESSION_DAYS * 86400, ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) });
 }
 
 export async function destroySession() {
@@ -40,6 +40,8 @@ export async function destroySession() {
   const t = jar.get(COOKIE)?.value;
   if (t) await db.execute(sql`DELETE FROM session WHERE token_hash = ${sha(t)}`);
   jar.delete(COOKIE);
+  // The cookie may be host-only (older sessions) or shared across subdomains; clear both.
+  if (process.env.COOKIE_DOMAIN) jar.set(COOKIE, "", { path: "/", maxAge: 0, domain: process.env.COOKIE_DOMAIN });
 }
 
 export async function currentUser(): Promise<User | null> {

@@ -3,14 +3,14 @@ import { z } from "zod";
 import { ensureSchema } from "@/db";
 import { audit, createSession, isHttps, rateLimited } from "@/lib/auth";
 import { createAccount, issueToken, signupOpen } from "@/lib/account";
-import { baseUrl, mailConfigured, sendMail } from "@/lib/mail";
+import { dashboardUrl, mailConfigured, sendMail } from "@/lib/mail";
 import { HOSTED } from "@/lib/plans";
 
 export const runtime = "nodejs";
 const Body = z.object({
   name: z.string().trim().min(1).max(60), email: z.string().trim().toLowerCase().email().max(120),
   password: z.string().min(10).max(200), workspace: z.string().trim().max(60).optional(),
-  ref: z.string().trim().max(40).optional(), promo: z.string().trim().max(40).optional(),
+  ref: z.string().trim().max(40).optional(), promo: z.string().trim().max(40).optional(), src: z.string().trim().max(80).optional(),
 });
 
 /** Public sign-up: creates a new workspace with its admin. Needs ALLOW_SIGNUP=true. */
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   await audit(id, "signup.created", p.data.email);
   if (needVerify) {
     const t = await issueToken(id, "verify", 48);
-    await sendMail(p.data.email, "Confirm your email for Feedbaq", `Welcome to Feedbaq.\n\nConfirm your email to activate your account:\n${baseUrl(req)}/verify?token=${t}\n\nThe link is valid for 48 hours.`);
+    await sendMail(p.data.email, "Confirm your email for Feedbaq", `Welcome to Feedbaq.\n\nConfirm your email to activate your account:\n${dashboardUrl(req)}/verify?token=${t}\n\nThe link is valid for 48 hours.`);
     return NextResponse.json({ ok: true, verify: true });
   }
   await createSession(id, isHttps(req));

@@ -9,12 +9,13 @@ export const signupOpen = () => process.env.ALLOW_SIGNUP === "true";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Creates a workspace with its first admin. Returns the user id, or null if the email is taken. */
-export async function createAccount(a: { name: string; email: string; password: string; workspace?: string; verified: boolean; ref?: string; promo?: string }) {
+export async function createAccount(a: { name: string; email: string; password: string; workspace?: string; verified: boolean; ref?: string; promo?: string; src?: string }) {
   const hash = await hashPassword(a.password);
   const taken = await db.execute(sql`SELECT 1 FROM app_user WHERE email = ${a.email}`);
   if (taken.rows[0]) return null;
   const ws = await db.execute(sql`INSERT INTO workspace (name, plan) VALUES (${a.workspace?.trim() || "My workspace"}, ${HOSTED ? "trial" : "free"}) RETURNING id`);
   const wsId = (ws.rows[0] as { id: number }).id;
+  if (a.src) await db.execute(sql`UPDATE workspace SET signup_source = ${a.src.slice(0, 80)} WHERE id = ${wsId}`);
   const u = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role, workspace_id, email_verified)
     VALUES (${a.email}, ${a.name}, ${hash}, 'admin', ${wsId}, ${a.verified}) ON CONFLICT (email) DO NOTHING RETURNING id`);
   const row = u.rows[0] as { id: number } | undefined;

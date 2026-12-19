@@ -16,6 +16,6 @@ else
   ${SUDO:-} docker compose -p feedbaq up -d --build
 fi
 if grep -q '^COMPOSE_PROFILES=.*ai' .env 2>/dev/null; then
-  echo "pulling the local reply model"; ${SUDO:-} docker compose -p feedbaq exec -T ollama ollama pull qwen2.5:3b-instruct </dev/null
+  echo "pulling the local reply model"; ${SUDO:-} docker compose -p feedbaq exec -T ollama ollama pull qwen2.5:7b-instruct </dev/null
 fi
 echo "done. Open ports 22/80/443 in the cloud firewall, set DNS A -> this IP, add the cron: 15 3 * * * $HOME/feedbaq/scripts/backup.sh"

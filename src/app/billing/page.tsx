@@ -8,9 +8,9 @@ type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" |
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
-  { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"] },
-  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "AI reply drafts", "Escalation alerts and API", "Everything in Starter"] },
-  { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "Priority support", "Guided onboarding", "Everything in Pro"] },
+  { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "100 AI reply drafts/month", "Hourly source sync", "Unlimited team members"] },
+  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "1,000 AI reply drafts/month", "Everything in Starter", "Escalation alerts and API"] },
+  { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "5,000 AI reply drafts/month", "Priority support", "Guided onboarding"] },
 ];
 
 function loadPaddle(): Promise<PaddleJs> {
@@ -133,8 +133,9 @@ export default function Billing() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare plans</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
                   <tbody>
-                    {([["Reviews decided per month", "200", "2,000", "15,000", "50,000"], ["One action per review", "✓", "✓", "✓", "✓"], ["Custom topics and rules", "✓", "✓", "✓", "✓"], ["Team members", "✓", "✓", "✓", "✓"],
-                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["AI reply drafts", "✓", "", "✓", "✓"], ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
+                    {([["Reviews decided per month", "200", "2,000", "15,000", "50,000"], ["AI reply drafts per month", "10", "100", "1,000", "5,000"], ["Connected sources", "2", "10", "10", "10"],
+                      ["Source sync", "Daily or weekly", "Hourly", "Hourly", "Hourly"], ["One action per review", "✓", "✓", "✓", "✓"], ["Topics, rules, team members", "✓", "✓", "✓", "✓"],
+                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
                       <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c || "–"}</td>)}</tr>
                     ))}
                   </tbody>

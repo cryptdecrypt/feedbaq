@@ -1,7 +1,7 @@
 import { redact } from "./redact";
 
 const URL_ = process.env.OLLAMA_URL ?? "http://ollama:11434";
-const MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5:3b-instruct";
+const MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5:7b-instruct";
 
 const SYSTEM = [
   "You write short replies from a business to a customer review.",
@@ -52,7 +52,7 @@ export async function draftReply(review: string): Promise<DraftResult> {
     const res = await fetch(`${URL_}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(240_000),
       body: JSON.stringify({
         model: MODEL,
         stream: false,

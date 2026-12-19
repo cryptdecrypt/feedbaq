@@ -16,6 +16,7 @@ const I = {
   bench: "M5 19V9M12 19V5M19 19v-7",
   plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4",
   cog: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-4l-.5 2.5-1.5 1L7 7l-2 4 2 1v1l-2 1 2 4 2-.5 1.5 1 .5 2.5h4l.5-2.5 1.5-1 2 .5 2-4-2-1z",
+  plug2: "M4 12a8 8 0 0116 0M7 12a5 5 0 0110 0M12 12v.01M12 12v8",
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
 };
 function Icon({ d }: { d: string }) {
@@ -23,7 +24,7 @@ function Icon({ d }: { d: string }) {
 }
 
 /** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
-export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" }) {
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
   useEffect(() => {
@@ -39,7 +40,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
   const admin = me?.role === "admin";
   const items: { key: string; href: string; label: string; icon: string; show: boolean; tag?: string }[] = [
     { key: "inbox", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
-    { key: "import", href: "/import", label: "Import", icon: I.upload, show: true },
+    { key: "sources", href: "/sources", label: "Sources", icon: I.plug2, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
     { key: "integrations", href: "/integrations", label: "Integrations", icon: I.plug, show: admin },

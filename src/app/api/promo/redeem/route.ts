@@ -17,6 +17,6 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ error: "Enter a code" }, { status: 400 });
   const r = await redeemPromo(g.user.workspaceId, p.data.code);
   if (!r.ok) return NextResponse.json({ error: "This code is invalid, expired, used up or already redeemed" }, { status: 400 });
-  await audit(g.user.id, "promo.redeemed", `${p.data.code.toUpperCase()} +${r.bonus}`);
-  return NextResponse.json({ ok: true, bonus: r.bonus, balance: await getBonus(g.user.workspaceId) });
+  await audit(g.user.id, "promo.redeemed", `${p.data.code.toUpperCase()} +${r.bonus}${r.proDays ? ` pro ${r.proDays}d` : ""}`);
+  return NextResponse.json({ ok: true, bonus: r.bonus, proDays: r.proDays, balance: await getBonus(g.user.workspaceId) });
 }

@@ -69,15 +69,6 @@ export default function Inbox() {
     setMsg(r.ok ? `Received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
     setBusy(false); reload();
   }
-  async function pullAppStore() {
-    const appId = window.prompt("App Store app ID (the number after 'id' in the app URL):");
-    if (!appId) return;
-    const country = window.prompt("Country code (us, id, gb ...):", "us") || "us";
-    setBusy(true); setMsg("Fetching App Store reviews...");
-    const r = await api<{ received: number; inserted: number; duplicates: number; error?: string }>("/api/import/appstore", jsonInit("POST", { appId, country }));
-    setMsg(r.ok ? `App Store: received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
-    setBusy(false); reload();
-  }
   async function classifyAll() {
     setBusy(true);
     for (;;) {
@@ -122,7 +113,7 @@ export default function Inbox() {
   const sel = "rounded-lg border border-line bg-white px-1.5 py-1 text-xs disabled:opacity-60";
   const total = n("pending") + n("done") + n("error");
   const steps = [
-    { t: "Import your reviews", d: "Upload a CSV or pull App Store reviews. Trustpilot and Google Play exports work too.", done: total > 0 },
+    { t: "Connect a source", d: "Link a Google Form or Sheet of reviews, or push them with the API. Feedbaq pulls new ones on a schedule.", done: total > 0 },
     { t: "Let Feedbaq decide", d: "Each review gets one action: escalate, reply, idea, thank, none or ignore.", done: n("done") > 0 },
     { t: "Work your first review", d: "Draft a reply or change its status, so the team sees what is handled.", done: wf("reviewed") + wf("replied") + wf("resolved") > 0 },
   ];
@@ -136,11 +127,10 @@ export default function Inbox() {
       {canEdit && (
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <label className={`cursor-pointer rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark ${busy ? "pointer-events-none opacity-40" : ""}`}>
-            Quick import
+            Upload CSV
             <input type="file" accept=".csv" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           </label>
-          <a href="/import" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Import wizard</a>
-          <button disabled={busy} onClick={pullAppStore} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Pull App Store reviews</button>
+          <a href="/sources" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Sources</a>
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full border border-foreground bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:border-line disabled:text-muted disabled:opacity-60">Classify</button>
           {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan === "trial" ? "Free" : data.usage.plan} plan · {Math.min(data.usage.used, data.usage.limit)}/{data.usage.limit} this month{!!data.usage.bonus && ` · +${data.usage.bonus} bonus`}</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
@@ -178,7 +168,7 @@ export default function Inbox() {
       {data && total === 0 && (
         <section className="mesh-soft rounded-2xl border border-line p-8 text-center">
           <h2 className="font-display text-2xl font-bold">Your decisions will appear here</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Import a file and every review lands in this inbox with one clear action next to it.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Connect a source and every new review lands here, already decided, with one clear action next to it.</p>
           <div className="mx-auto mt-5 grid max-w-xl gap-2 text-left">
             {([["escalate", "Charged twice and nobody answers my emails."], ["reply", "Where is my order? It has been two weeks."], ["thank", "Great service, the team was lovely."]] as const).map(([d, t]) => (
               <div key={d} className="relative overflow-hidden rounded-xl border border-line bg-white p-3 pl-4 shadow-sm">
@@ -188,7 +178,7 @@ export default function Inbox() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs text-muted">Sample preview only. Supported sources: CSV, Trustpilot export, App Store, Google Play export.</p>
+          <p className="mt-4 text-xs text-muted">Sample preview only. <a href="/sources" className="font-semibold text-brand underline">Connect your first source</a>.</p>
         </section>
       )}
 

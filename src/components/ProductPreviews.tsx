@@ -12,14 +12,13 @@ export function ProductPreviews() {
   return (
     <div className="mesh-soft grid gap-6 rounded-[2rem] p-6 pb-14 pt-14 md:grid-cols-3 md:p-10 md:pt-16">
       <div className="relative">
-        <Sticker className="-top-9 right-3" arrow="down-left">Four ways in</Sticker>
+        <Sticker className="-top-9 right-3" arrow="down-left">Reviews arrive by themselves</Sticker>
         <div className="h-full rounded-2xl bg-white p-5 shadow-xl shadow-indigo-900/5">
-          <div className="text-sm font-semibold">Import reviews</div>
-          <div className="mt-3 rounded-xl border-2 border-dashed border-line p-4 text-center text-sm text-muted">Drop a CSV here<br /><span className="text-xs">or choose a file</span></div>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {[["CSV file", true], ["Trustpilot export", true], ["Google Play export", true], ["App Store (pull)", true]].map(([n]) => (
-              <li key={n as string} className="flex items-center justify-between"><span>{n as string}</span>
-                <span className="h-5 w-9 rounded-full bg-brand p-0.5"><span className="ml-auto block h-4 w-4 rounded-full bg-white" /></span></li>
+          <div className="text-sm font-semibold">Connected sources</div>
+          <ul className="mt-4 space-y-3 text-sm">
+            {[["Google Form responses", "Synced every hour"], ["Booking system", "Live through the API"], ["Trustpilot export", "Uploaded as a file"]].map(([n, d]) => (
+              <li key={n} className="flex items-center gap-3"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
+                <span className="flex-1"><span className="block font-medium">{n}</span><span className="text-xs text-muted">{d}</span></span></li>
             ))}
           </ul>
           <div className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-xs text-brand">Emails, phones and cards are removed before analysis.</div>

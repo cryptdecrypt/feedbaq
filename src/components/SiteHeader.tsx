@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { HeaderAuth } from "./HeaderAuth";
 
 const link = "hover:text-foreground";
 
@@ -16,8 +17,7 @@ export function SiteHeader() {
           <Link href="/#faq" className={link}>FAQ</Link>
         </div>
         <div className="flex items-center gap-2 text-[15px]">
-          <Link href="/login" className="hidden px-3 font-medium text-muted hover:text-foreground sm:block">Sign in</Link>
-          <Link href="/signup" className="inline-flex rounded-full bg-brand px-5 py-2 font-semibold text-white transition hover:bg-brand-dark">Start free</Link>
+          <HeaderAuth appUrl={process.env.DASHBOARD_URL ?? ""} />
         </div>
       </nav>
       <div className="mx-auto mt-2 flex max-w-6xl justify-center gap-5 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-muted backdrop-blur md:hidden">

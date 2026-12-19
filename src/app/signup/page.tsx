@@ -12,16 +12,17 @@ export default function Signup() {
   const [open, setOpen] = useState<boolean | null>(null);
   const [f, setF] = useState({ name: "", email: "", password: "", workspace: "", promo: "" });
   const [ref, setRef] = useState("");
+  const [src, setSrc] = useState("");
   const [google, setGoogle] = useState(false);
   const [msg, setMsg] = useState(""); const [sent, setSent] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    Promise.resolve().then(() => { setRef(q.get("ref") ?? ""); const pr = q.get("promo"); if (pr) setF((x) => ({ ...x, promo: pr })); });
+    Promise.resolve().then(() => { setRef(q.get("ref") ?? ""); setSrc([q.get("utm_source"), q.get("utm_campaign")].filter(Boolean).join("/")); const pr = q.get("promo"); if (pr) setF((x) => ({ ...x, promo: pr })); });
   }, []);
   useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((d) => { setOpen(Boolean(d.signupOpen)); setGoogle(Boolean(d.google)); }); }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg("");
-    const r = await fetch("/api/auth/signup", jsonInit("POST", { ...f, workspace: f.workspace || undefined, promo: f.promo || undefined, ref: ref || undefined }));
+    const r = await fetch("/api/auth/signup", jsonInit("POST", { ...f, workspace: f.workspace || undefined, promo: f.promo || undefined, ref: ref || undefined, src: src || undefined }));
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return setMsg(d.error ?? "Failed");
     if (d.verify) setSent(true); else window.location.href = "/inbox";

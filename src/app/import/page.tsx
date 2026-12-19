@@ -9,7 +9,7 @@ const SOURCES = [
   { v: "csv", t: "Spreadsheet (CSV)", d: "Any file with a column of review text." },
   { v: "trustpilot", t: "Trustpilot export", d: "CSV from your Trustpilot business account." },
   { v: "playstore", t: "Google Play export", d: "Reviews CSV from the Play Console." },
-  { v: "appstore", t: "App Store export", d: "CSV from App Store Connect. Or pull by app ID in the inbox." },
+  { v: "appstore", t: "App Store export", d: "Reviews CSV exported from App Store Connect." },
 ];
 const DATE_FORMATS = [["auto", "Detect (2026-12-01, 1 Dec 2026 …)"], ["dmy", "Day/Month/Year (31/12/2026)"], ["mdy", "Month/Day/Year (12/31/2026)"], ["unix", "Unix timestamp"]];
 const GUESS: Record<"text" | "title" | "rating" | "date", string[]> = {
@@ -72,9 +72,9 @@ export default function ImportPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <AppHeader active="import" />
-      <div><h1 className="font-display text-3xl font-bold">Import reviews</h1>
-        <p className="mt-1 text-sm text-muted">Four quick steps. Nothing is imported until you confirm.</p></div>
+      <AppHeader active="sources" />
+      <div><h1 className="font-display text-3xl font-bold">Upload a file</h1>
+        <p className="mt-1 text-sm text-muted">One-off upload. For reviews that keep coming, <Link href="/sources" className="text-brand underline">connect a source</Link> instead and Feedbaq pulls them for you.</p></div>
       <ol className="flex items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} className="flex flex-1 items-center gap-2">

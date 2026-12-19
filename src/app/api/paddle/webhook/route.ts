@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
   // Only apply events newer than the last one we applied (Paddle may deliver out of order).
   const r = await db.execute(sql`UPDATE workspace SET plan = ${plan}, paddle_sub_id = ${sub.id}, paddle_customer_id = ${sub.customer_id ?? null},
-      paddle_status = ${sub.status}, paddle_updated_at = ${at.toISOString()}
+      pro_until = NULL, paddle_status = ${sub.status}, paddle_updated_at = ${at.toISOString()}
     WHERE id = ${ws} AND (paddle_updated_at IS NULL OR paddle_updated_at < ${at.toISOString()}) RETURNING id`);
   if (r.rows.length) {
     await db.execute(sql`INSERT INTO audit_log (user_id, workspace_id, action, target, detail)

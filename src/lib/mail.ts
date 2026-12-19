@@ -25,6 +25,9 @@ export async function sendMail(to: string, subject: string, text: string): Promi
   }
 }
 
+/** Where the signed-in app lives (app.example.com once the subdomain is set up), falling back to the public base URL. */
+export const dashboardUrl = (req: Request) => (process.env.DASHBOARD_URL ? process.env.DASHBOARD_URL.replace(/\/$/, "") : baseUrl(req));
+
 /** Public base URL for links in emails. */
 export const baseUrl = (req: Request) => {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
