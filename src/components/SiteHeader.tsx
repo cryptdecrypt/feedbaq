@@ -21,6 +21,12 @@ export function SiteHeader() {
             <Link href="/signup" className={btn}>Start free</Link>
           </div>
         </nav>
-      </header>
+        <div className="flex justify-center gap-6 border-t border-line px-6 py-2 text-sm text-muted md:hidden">
+        <Link href="/#decisions" className={link}>How it decides</Link>
+        <Link href="/#pricing" className={link}>Pricing</Link>
+        <Link href="/benchmark" className={link}>Benchmark</Link>
+        <Link href="/#faq" className={link}>FAQ</Link>
+      </div>
+    </header>
   );
 }

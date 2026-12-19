@@ -21,9 +21,9 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 
 const PLANS = [
   { n: "Free", p: "$0", vol: "200", per: "free", more: "No card. Resets every month." },
-  { n: "Starter", p: "$9/mo", vol: "1,000", per: "under 1¢", more: "Unlimited team members, custom topics, CSV export" },
-  { n: "Pro", p: "$19/mo", vol: "10,000", per: "about 0.2¢", more: "AI reply drafts in 7+ languages, audit log" },
-  { n: "Business", p: "$49/mo", vol: "50,000", per: "about 0.1¢", more: "Priority support, guided onboarding" },
+  { n: "Starter", p: "$7/mo", vol: "1,000", per: "under 1¢", more: "Unlimited team members, custom topics, CSV export" },
+  { n: "Pro", p: "$17/mo", vol: "10,000", per: "about 0.2¢", more: "AI reply drafts in 7+ languages, audit log" },
+  { n: "Business", p: "$47/mo", vol: "50,000", per: "about 0.1¢", more: "Priority support, guided onboarding" },
   { n: "Self-host", p: "Free", vol: "Unlimited", per: "your own API cost", more: "Run it yourself with Docker. Open source." },
 ];
 
@@ -34,7 +34,7 @@ const COMPARE = [
   ["Trustpilot", "Per domain, quote-based", "From about $259/mo"],
   ["Reputation", "Per location", "From about $80/mo"],
   ["Grade.us", "Per seat", "From $25 to $110/seat"],
-  ["Feedbaq", "Per workspace, unlimited seats", "From $9/mo, free tier included"],
+  ["Feedbaq", "Per workspace, unlimited seats", "From $7/mo, free tier included"],
 ];
 
 const link = "hover:text-foreground";
@@ -56,7 +56,7 @@ export default function Landing() {
               <Link href="/signup" className={primary}>Start free</Link>
               <Link href="/inbox" className="link text-[15px] font-medium">Try the demo</Link>
             </div>
-            <p className="mt-5 text-sm text-muted">200 decisions free every month. Paid plans from $9. No contract.</p>
+            <p className="mt-5 text-sm text-muted">200 decisions free every month. Paid plans from $7. No contract.</p>
           </div>
           <TriageBoard />
         </section>
@@ -158,8 +158,7 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-6 max-w-2xl text-[15px] text-muted">Paying from Indonesia? Pay in rupiah with QRIS, e-wallet, bank transfer (virtual account), or a credit or debit card: from Rp65.000 a month, or pay 10 months and get 12. Cards from anywhere are billed in US dollars.</p>
-            <div className="mt-6"><Link href="/signup" className={primary}>Start free</Link></div>
+            <div className="mt-8"><Link href="/signup" className={primary}>Start free</Link></div>
 
             <div className="mt-16 grid gap-8 border-t border-line pt-10 md:grid-cols-3">
               {[
