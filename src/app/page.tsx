@@ -49,8 +49,8 @@ export default function Landing() {
           <div>
             <h1 className="text-[clamp(2.75rem,7vw,5.25rem)] font-bold leading-[0.95]">Every review, decided.</h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-              Feedbaq reads each customer review and tells you what to do with it: escalate, reply, thank or ignore.
-              A model built only for classification does the work, so it is fast, consistent and costs a cent or less per review.
+              Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore.
+              Your team stops sorting and starts responding, at a fraction of the cost of enterprise review platforms.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href="/signup" className={primary}>Start free</Link>
@@ -63,14 +63,14 @@ export default function Landing() {
 
         <section className="border-y border-line">
           <p className="mx-auto max-w-6xl px-6 py-6 text-[15px] text-muted">
-            Tested on 525 labeled reviews in 7 languages: positive ranks above negative 98% of the time.
+            Validated on 525 labeled reviews across 7 languages, ranking positive above negative feedback 98% of the time.
             Every score behind a decision is visible and exportable. <Link href="/benchmark" className="link text-foreground">Read the benchmark</Link>.
           </p>
         </section>
 
         <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="max-w-xl text-4xl font-bold leading-tight">One review, one decision.</h2>
-          <p className="mt-3 max-w-xl text-muted">Charts tell you what happened. Your team needs to know what to do next, so every review gets exactly one recommended action.</p>
+          <h2 className="max-w-xl text-4xl font-bold leading-tight">One review. One decision. No triage.</h2>
+          <p className="mt-3 max-w-xl text-muted">Dashboards describe what happened. Feedbaq tells your team what to do next, so urgent customers are reached first and nothing slips through.</p>
           <div className="mt-10 border-t border-line">
             {KEY.map((k) => (
               <div key={k.d} className="grid items-center gap-x-8 gap-y-1 border-b border-line py-5 md:grid-cols-[170px_1fr_1fr]">
@@ -80,17 +80,17 @@ export default function Landing() {
               </div>
             ))}
           </div>
-          <p className="mt-5 max-w-xl text-sm text-muted">When the model is close to a boundary, the review gets a “?” so a person double-checks it. It tells you when it is unsure instead of guessing.</p>
+          <p className="mt-5 max-w-xl text-sm text-muted">Confident calls are automated. When a review sits close to a decision boundary, Feedbaq marks it with a “?” so a person can take a quick second look.</p>
         </section>
 
         <section className="border-y border-line bg-white">
           <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1fr_1.4fr]">
-            <h2 className="text-4xl font-bold leading-tight">A classifier, not a chatbot.</h2>
+            <h2 className="text-4xl font-bold leading-tight">Purpose-built for classification.</h2>
             <div className="divide-y divide-line">
               {[
-                ["Consistent.", "The same review gets the same scores every time: numbers for sentiment, urgency and churn risk, not paragraphs that change on each run."],
-                ["Cheap at volume.", "Built to score thousands of reviews, so pricing runs from under a cent per review on Starter to about a tenth of a cent on Business, with no per-seat or per-location fees."],
-                ["Auditable.", "Every decision comes from visible scores you can filter, export and check. Low-confidence calls are flagged, and nothing is hidden or held back."],
+                ["Consistent.", "The same review always produces the same scores. Sentiment, urgency and churn risk are measured values, not free-form text that varies from run to run."],
+                ["Efficient at scale.", "Engineered for volume, with a cost per review that stays well under a cent. Pricing is flat per workspace, with no per-seat or per-location fees."],
+                ["Auditable.", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."],
               ].map(([t, d]) => (
                 <p key={t} className="py-5 first:pt-0 last:pb-0 leading-relaxed"><b className="font-semibold">{t}</b> <span className="text-muted">{d}</span></p>
               ))}
@@ -99,18 +99,18 @@ export default function Landing() {
         </section>
 
         <section id="how" className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="text-4xl font-bold leading-tight">From a pile of reviews to decisions.</h2>
-          <p className="mt-3 max-w-xl text-muted">Import a CSV or Trustpilot, Play Store and App Store exports, or pull from the App Store. No setup.</p>
+          <h2 className="text-4xl font-bold leading-tight">From raw reviews to prioritized action.</h2>
+          <p className="mt-3 max-w-xl text-muted">Bring in reviews from a CSV, Trustpilot or Play Store export, or pull them directly from the App Store. Live in minutes, with no integration project.</p>
           <div className="mt-8"><FlowDiagram /></div>
         </section>
 
         <section id="topics" className="border-y border-line bg-white">
           <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 lg:grid-cols-2">
             <div>
-              <h2 className="text-4xl font-bold leading-tight">Topics you define.</h2>
+              <h2 className="text-4xl font-bold leading-tight">Your business. Your categories.</h2>
               <p className="mt-3 max-w-md text-muted">
-                A salon cares about cleanliness and waiting time. An app cares about bugs and billing. Pick a template or write your own topics
-                with a short description, then reclassify every review.
+                Every business measures quality differently. Start from a template for services, software or restaurants, or define your own topics,
+                then reclassify your entire history in one click.
               </p>
             </div>
             <div className="space-y-5">
@@ -131,8 +131,8 @@ export default function Landing() {
         <section id="workflow" className="mx-auto max-w-6xl px-6 py-20">
           <div className="grid items-center gap-10 lg:grid-cols-2">
             <div>
-              <h2 className="text-4xl font-bold leading-tight">Nothing slips through.</h2>
-              <p className="mt-3 max-w-md text-muted">Every review has a status and an owner, plus internal notes, roles and an audit log. Your team knows what has been handled and what has not.</p>
+              <h2 className="text-4xl font-bold leading-tight">Accountability, built in.</h2>
+              <p className="mt-3 max-w-md text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail, so your team always knows what has been handled.</p>
             </div>
             <StatusDiagram />
           </div>
@@ -140,8 +140,8 @@ export default function Landing() {
 
         <section id="pricing" className="border-y border-line bg-white">
           <div className="mx-auto max-w-6xl px-6 py-20">
-            <h2 className="max-w-2xl text-4xl font-bold leading-tight">Priced per workspace. Not per seat, not per location.</h2>
-            <p className="mt-3 max-w-xl text-muted">One flat monthly price with unlimited team members. No contract, cancel anytime. A decision is one classified review.</p>
+            <h2 className="max-w-2xl text-4xl font-bold leading-tight">Enterprise-grade decisions. Startup-friendly pricing.</h2>
+            <p className="mt-3 max-w-xl text-muted">One flat monthly price per workspace, with unlimited team members. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
             <div className="mt-10 overflow-x-auto">
               <table className="w-full min-w-[640px] text-left">
                 <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Cost per decision</th><th className="font-medium">Also includes</th></tr></thead>
@@ -162,17 +162,17 @@ export default function Landing() {
 
             <div className="mt-16 grid gap-8 border-t border-line pt-10 md:grid-cols-3">
               {[
-                ["Free every month", "200 decisions a month, forever. Not a 14-day trial: import a CSV and see real decisions before you decide anything."],
-                ["Launch code LAUNCH500", "500 bonus decisions, once, for the first 200 workspaces. Enter it at sign-up or in Billing."],
-                ["Invite a friend", "When your friend classifies their first review, you each get 200 bonus decisions (up to 10 invites)."],
+                ["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
+                ["Launch offer: LAUNCH500", "500 bonus decisions for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
+                ["Refer and earn", "When a colleague classifies their first review, you both receive 200 bonus decisions, for up to 10 referrals."],
               ].map(([t, d]) => (
                 <div key={t}><h3 className="text-lg font-semibold">{t}</h3><p className="mt-1 text-[15px] text-muted">{d}</p></div>
               ))}
             </div>
 
             <div className="mt-16">
-              <h3 className="text-2xl font-bold">Why it costs less</h3>
-              <p className="mt-2 max-w-2xl text-[15px] text-muted">Most review platforms bill per location or per seat, so the price grows with your team. Feedbaq focuses on one job, deciding what to do with each review, and bills per workspace.</p>
+              <h3 className="text-2xl font-bold">Why Feedbaq costs less</h3>
+              <p className="mt-2 max-w-2xl text-[15px] text-muted">Most review platforms bill per location or per seat, so costs rise as your team grows. Feedbaq focuses on one outcome, a clear decision for every review, and prices per workspace.</p>
               <div className="mt-5 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-[15px]">
                   <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Platform</th><th className="pr-4 font-medium">How they charge</th><th className="font-medium">Public list price</th></tr></thead>
@@ -191,7 +191,7 @@ export default function Landing() {
         </section>
 
         <section id="faq" className="mx-auto max-w-3xl px-6 py-20">
-          <h2 className="text-4xl font-bold leading-tight">Questions</h2>
+          <h2 className="text-4xl font-bold leading-tight">Frequently asked questions</h2>
           <div className="mt-8 divide-y divide-line border-y border-line">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group py-5">
@@ -206,7 +206,7 @@ export default function Landing() {
 
         <section className="border-t border-line bg-brand text-white">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-16 md:flex-row md:items-center md:justify-between">
-            <h2 className="max-w-xl text-4xl font-bold leading-tight">See what your reviews are telling you to do.</h2>
+            <h2 className="max-w-xl text-4xl font-bold leading-tight">Turn your reviews into decisions today.</h2>
             <Link href="/signup" className={`${btn} bg-white text-brand hover:bg-slate-100`}>Start free</Link>
           </div>
         </section>
@@ -214,7 +214,7 @@ export default function Landing() {
 
       <footer className="py-10 text-sm text-muted">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 sm:flex-row sm:items-center sm:justify-between">
-          <div><Logo size={22} /><p className="mt-2">Every review, decided. Simple, transparent classification for customer reviews.</p></div>
+          <div><Logo size={22} /><p className="mt-2">Every review, decided. Review intelligence for teams that act on feedback.</p></div>
           <p><Link href="/legal/privacy" className={link}>Privacy</Link> · <Link href="/legal/terms" className={link}>Terms</Link> · <Link href="/legal/refunds" className={link}>Refunds</Link> · <a href="mailto:support@feedbaq.my.id" className={link}>support@feedbaq.my.id</a></p>
         </div>
       </footer>

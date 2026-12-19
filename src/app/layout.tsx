@@ -8,7 +8,7 @@ const sans = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Feedbaq — every review decided: escalate, reply, thank or ignore",
   description:
-    "Feedbaq reads every customer review and decides what to do with it: escalate, reply, thank or ignore. A purpose-built classification model, from $7/month. Free to self-host.",
+    "Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore. Review decisions at a fraction of enterprise pricing, from $7/month. Free to self-host.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

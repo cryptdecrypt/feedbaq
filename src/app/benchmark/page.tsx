@@ -112,12 +112,12 @@ export default function Benchmark() {
               </ul>
             </div>
             <div>
-              <h2 className="text-2xl font-bold">Limits, stated plainly</h2>
+              <h2 className="text-2xl font-bold">Scope and margins of error</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
                 <li>With 525 reviews the margin of error is about ±1.5 points on ranking quality (AUC 0.98, roughly 0.97 to 0.99) and about ±4 points on 3-class accuracy (73%, roughly 69% to 77%). Each language has 75 reviews, so its numbers carry about ±10 points: read them as a direction, not a precise score. We are growing the test set and will publish updates.</li>
                 <li>This measures sentiment only. Topic and urgency accuracy are not covered by these datasets.</li>
                 <li>Product reviews are not the same as your reviews. Run it on your own data before you rely on it.</li>
-                <li>French is the weakest language here, and we have not tuned for it yet.</li>
+                <li>French scored lowest in this round and is the first language we will tune.</li>
                 <li>Datasets are used for evaluation only. No review text from them is shown or redistributed here.</li>
               </ul>
             </div>
@@ -125,14 +125,14 @@ export default function Benchmark() {
         </section>
 
         <section className="mx-auto max-w-3xl px-6 py-16 text-center">
-          <h2 className="text-2xl font-bold">Check it on your own reviews</h2>
-          <p className="mt-2 text-muted">Import a CSV and see topics and priorities in minutes.</p>
+          <h2 className="text-2xl font-bold">See how it performs on your own reviews</h2>
+          <p className="mt-2 text-muted">Import a CSV and get topics, priorities and decisions in minutes.</p>
           <Link href="/inbox" className="mt-6 inline-flex rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">Try the demo</Link>
         </section>
       </main>
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
         <Logo size={22} />
-        <p className="mt-2">Simple, transparent sentiment classification for customer reviews.</p>
+        <p className="mt-2">Every review, decided. Review intelligence for teams that act on feedback.</p>
       </footer>
     </>
   );
