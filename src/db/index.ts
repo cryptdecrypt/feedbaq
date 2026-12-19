@@ -93,6 +93,11 @@ export function ensureSchema() {
         id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, name TEXT NOT NULL,
         enabled BOOLEAN NOT NULL DEFAULT true, cond JSONB NOT NULL, action JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS webhook_url TEXT;
+      CREATE TABLE IF NOT EXISTS api_key (
+        id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, name TEXT NOT NULL,
+        key_hash TEXT NOT NULL UNIQUE, prefix TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_used_at TIMESTAMPTZ
+      );
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS bonus_credits INTEGER NOT NULL DEFAULT 0;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referral_code TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS referred_by INTEGER;

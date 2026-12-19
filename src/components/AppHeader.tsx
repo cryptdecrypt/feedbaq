@@ -14,13 +14,15 @@ const I = {
   team: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 11a2.5 2.5 0 100-5M18 14c2 .4 3 2 3 4",
   billing: "M3 7h18v10H3zM3 11h18",
   bench: "M5 19V9M12 19V5M19 19v-7",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
 };
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
 /** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
-export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" }) {
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
   useEffect(() => {
@@ -36,8 +38,10 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
   const admin = me?.role === "admin";
   const items: { key: string; href: string; label: string; icon: string; show: boolean; tag?: string }[] = [
     { key: "inbox", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
+    { key: "import", href: "/import", label: "Import", icon: I.upload, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
+    { key: "integrations", href: "/integrations", label: "Integrations", icon: I.plug, show: admin },
     { key: "team", href: "/team", label: "Team", icon: I.team, show: true },
     { key: "billing", href: "/billing", label: "Billing", icon: I.billing, show: admin && hosted },
   ];

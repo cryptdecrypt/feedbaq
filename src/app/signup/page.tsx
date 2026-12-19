@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
 
@@ -26,7 +27,7 @@ export default function Signup() {
     if (d.verify) setSent(true); else window.location.href = "/inbox";
   }
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <AuthShell>
       <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
       {open === null ? null : !open ? <p className="text-center text-sm text-muted">Sign-up is not open yet. <Link className="text-brand" href="/login">Sign in</Link></p>
       : sent ? <div className="rounded-2xl border border-line bg-white p-6 text-sm shadow-sm">Check your inbox and click the link to confirm your email, then <Link className="text-brand" href="/login">sign in</Link>.</div>
@@ -49,6 +50,6 @@ export default function Signup() {
           <p className="text-center text-sm text-muted">Already have an account? <Link className="text-brand" href="/login">Sign in</Link></p>
         </form>
       )}
-    </main>
+    </AuthShell>
   );
 }

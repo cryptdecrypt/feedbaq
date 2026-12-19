@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { db } from "@/db";
 import { feedback } from "@/db/schema";
 
-export const SOURCES = ["csv", "trustpilot", "appstore", "playstore"] as const;
+export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "api"] as const;
 export type Source = (typeof SOURCES)[number];
 
 const TEXT_COLS = ["text", "review", "content", "body", "comment", "feedback", "message", "review text", "review content", "review body", "ulasan"];
@@ -23,7 +23,7 @@ export function pickColumns(cols: string[]) {
   return { text: find(TEXT_COLS), title: find(TITLE_COLS), rating: find(RATING_COLS), textCols: TEXT_COLS };
 }
 
-export type Row = { text: string; rating: number | null };
+export type Row = { text: string; rating: number | null; createdAt?: Date | null };
 
 /** Insert deduplicated rows for a workspace; only text + rating are stored (no reviewer names). */
 export async function insertRows(workspaceId: number, source: Source, rows: Row[]) {
@@ -35,6 +35,7 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
       text: r.text,
       textHash: createHash("sha256").update(r.text).digest("hex"),
       source,
+      ...(r.createdAt ? { createdAt: r.createdAt } : {}),
       rating: r.rating != null && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null,
     }));
   let inserted = 0;
@@ -43,4 +44,24 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
     inserted += res.length;
   }
   return { received: clean.length, inserted, duplicates: clean.length - inserted };
+}
+
+export const DATE_FORMATS = ["auto", "dmy", "mdy", "unix"] as const;
+/** Parse a date cell; returns null when it cannot be read or is in the future / before 2000. */
+export function parseDate(v: string | undefined, fmt: string): Date | null {
+  const t = (v ?? "").trim();
+  if (!t) return null;
+  let d: Date | null = null;
+  if (fmt === "unix") { const n = Number(t); if (Number.isFinite(n)) d = new Date(n < 1e12 ? n * 1000 : n); }
+  else if (fmt === "dmy" || fmt === "mdy") {
+    const m = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) {
+      const [a, b] = [Number(m[1]), Number(m[2])];
+      const y = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
+      const day = fmt === "dmy" ? a : b, mon = (fmt === "dmy" ? b : a) - 1;
+      d = new Date(Date.UTC(y, mon, day, Number(m[4] ?? 0), Number(m[5] ?? 0), Number(m[6] ?? 0)));
+    }
+  } else d = new Date(t);
+  if (!d || Number.isNaN(d.getTime()) || d.getFullYear() < 2000 || d.getTime() > Date.now() + 86_400_000) return null;
+  return d;
 }

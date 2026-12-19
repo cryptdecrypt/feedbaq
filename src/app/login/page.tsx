@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
 
@@ -39,7 +40,7 @@ export default function Login() {
 
   const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <AuthShell>
       <div className="flex justify-center"><Logo size={34} /></div>
       {mode === "loading" ? <p className="text-center text-sm text-muted">Loading...</p> : (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
@@ -62,6 +63,6 @@ export default function Login() {
           {mode === "login" && <p className="flex justify-between text-sm text-muted"><Link className="hover:text-brand" href="/forgot">Forgot password?</Link>{signup && <Link className="text-brand" href="/signup">Create a workspace</Link>}</p>}
         </form>
       )}
-    </main>
+    </AuthShell>
   );
 }

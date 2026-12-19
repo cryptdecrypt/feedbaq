@@ -2,7 +2,7 @@ import Papa from "papaparse";
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/auth";
 import { ensureSchema } from "@/db";
-import { SOURCES, type Source, detectSource, insertRows, pickColumns } from "@/lib/importer";
+import { SOURCES, type Source, detectSource, insertRows, parseDate, pickColumns } from "@/lib/importer";
 
 export const runtime = "nodejs";
 const MAX_ROWS = 5000;
@@ -11,6 +11,7 @@ export async function POST(req: Request) {
   const g = await guard("editor", req);
   if ("res" in g) return g.res;
   await ensureSchema();
+  let dateCol: string | undefined;
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "A CSV file is required" }, { status: 400 });
@@ -18,7 +19,17 @@ export async function POST(req: Request) {
 
   const parsed = Papa.parse<Record<string, string>>(await file.text(), { header: true, skipEmptyLines: true });
   const cols = parsed.meta.fields ?? [];
-  const pick = pickColumns(cols);
+  let pick = pickColumns(cols);
+  const rawMap = form.get("map");
+  if (typeof rawMap === "string") {
+    try {
+      const m = JSON.parse(rawMap) as Record<string, string | undefined>;
+      const ok = (k?: string) => (k && cols.includes(k) ? k : undefined);
+      pick = { ...pick, text: ok(m.text), title: ok(m.title), rating: ok(m.rating) };
+      dateCol = ok(m.date);
+    } catch { return NextResponse.json({ error: "Invalid column mapping" }, { status: 400 }); }
+  }
+  const dateFmt = String(form.get("dateFormat") ?? "auto");
   if (!pick.text)
     return NextResponse.json({ error: `Text column not found. Use one of: ${pick.textCols.join(", ")}` }, { status: 400 });
 
@@ -30,7 +41,7 @@ export async function POST(req: Request) {
     const title = pick.title ? (r[pick.title] ?? "").trim() : "";
     const rating = pick.rating ? parseFloat(r[pick.rating]) : NaN;
     const text = title && body && !body.startsWith(title) ? `${title}. ${body}` : body || title;
-    return { text, rating: Number.isFinite(rating) ? rating : null };
+    return { text, rating: Number.isFinite(rating) ? rating : null, createdAt: dateCol ? parseDate(r[dateCol], dateFmt) : null };
   });
   const out = await insertRows(g.user.workspaceId, source, rows);
   return NextResponse.json({ ...out, source });

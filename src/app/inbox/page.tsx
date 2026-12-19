@@ -11,7 +11,7 @@ type Item = {
 };
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
-  topicStats: { key: string; n: number; sentiment: number }[]; decisionStats: { decision: Decision; n: number; unsure: number }[]; workflowStats: { workflow: string; n: number }[];
+  topicStats: { key: string; n: number; sentiment: number }[]; decisionStats: { decision: Decision; n: number; unsure: number }[]; workflowStats: { workflow: string; n: number }[]; ratingStats: { rating: number; n: number }[];
   topics: { key: string; label: string }[]; me: { id: number; role: string }; usage?: { plan: string; used: number; limit: number | null; bonus?: number };
 };
 type U = { id: number; name: string };
@@ -34,14 +34,19 @@ export default function Inbox() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<{ id: number; text: string; loading: boolean } | null>(null);
+  const [query, setQuery] = useState("");
+  const [qInput, setQInput] = useState("");
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
     let live = true;
-    const qs = filter ? `?${filter.kind}=${encodeURIComponent(filter.v)}` : "";
+    const sp = new URLSearchParams();
+    if (filter) sp.set(filter.kind, filter.v);
+    if (query) sp.set("q", query);
+    const qs = sp.toString() ? `?${sp}` : "";
     api<Data>("/api/items" + qs).then((r) => { if (live && r.ok) setData(r.data); });
     return () => { live = false; };
-  }, [filter, tick]);
+  }, [filter, query, tick]);
   useEffect(() => {
     let live = true;
     api<{ users: U[] }>("/api/users").then((r) => { if (live && r.ok) setUsers(r.data.users); });
@@ -131,9 +136,10 @@ export default function Inbox() {
       {canEdit && (
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
           <label className={`cursor-pointer rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark ${busy ? "pointer-events-none opacity-40" : ""}`}>
-            Import CSV
+            Quick import
             <input type="file" accept=".csv" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           </label>
+          <a href="/import" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Import wizard</a>
           <button disabled={busy} onClick={pullAppStore} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Pull App Store reviews</button>
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full border border-foreground bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:border-line disabled:text-muted disabled:opacity-60">Classify</button>
           {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan === "trial" ? "Free" : data.usage.plan} plan · {Math.min(data.usage.used, data.usage.limit)}/{data.usage.limit} this month{!!data.usage.bonus && ` · +${data.usage.bonus} bonus`}</span>}
@@ -202,6 +208,22 @@ export default function Inbox() {
         </section>
       )}
 
+      {data && data.ratingStats.length > 0 && (() => {
+        const tot = data.ratingStats.reduce((a, x) => a + x.n, 0);
+        const avg = data.ratingStats.reduce((a, x) => a + x.n * x.rating, 0) / tot;
+        return (
+          <section className="grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-[10rem_1fr]">
+            <div><div className="font-display text-4xl font-bold">{avg.toFixed(1)}</div><div className="text-sm text-muted">average from {tot} rated reviews</div></div>
+            <div className="space-y-1">
+              {[5, 4, 3, 2, 1].map((r) => { const c = data.ratingStats.find((x) => x.rating === r)?.n ?? 0; return (
+                <div key={r} className="flex items-center gap-2 text-xs"><span className="w-10 text-muted">{r} star</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-400" style={{ width: `${(c / tot) * 100}%` }} /></div>
+                  <span className="w-12 text-right text-muted">{Math.round((c / tot) * 100)}%</span></div>); })}
+            </div>
+          </section>
+        );
+      })()}
+
       <section className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {DECISIONS.map((d) => {
           const st = data?.decisionStats.find((x) => x.decision === d);
@@ -220,6 +242,9 @@ export default function Inbox() {
 
       <section className="space-y-2">
         <div className="flex flex-wrap gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); setQuery(qInput.trim()); }} className="flex items-center gap-1">
+            <input value={qInput} onChange={(e) => { setQInput(e.target.value); if (!e.target.value) setQuery(""); }} placeholder="Search reviews…" aria-label="Search reviews" className="w-52 rounded-full border border-line bg-white px-3 py-1 text-sm" />
+          </form>
           <button onClick={() => setFilter(null)} className={chip(!filter)}>All</button>
           <button onClick={() => setFilter({ kind: "mine", v: "1" })} className={chip(filter?.kind === "mine")}>My tasks</button>
           {Object.entries(WORKFLOW).map(([k, v]) => (

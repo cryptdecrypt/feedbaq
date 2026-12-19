@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { notifyEscalation } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/auth";
 import { db, ensureSchema, getTopics } from "@/db";
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
       }).where(eq(feedback.id, row.id));
       done++; used++;
       await addUsage(ws);
+      if (dec.decision === "escalate") await notifyEscalation(ws, row.text, row.rating).catch(() => {});
       if (row.workflow === "new" && row.assigneeId == null)
         await applyRules(ws, row.id, row.text, { urgency: l.urgency ?? 0, sentiment: l.sentiment ?? 2, category: d.category, needsHuman: d.needsHuman });
     } catch (e) {
