@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { api } from "@/lib/client";
+import { api, jsonInit } from "@/lib/client";
 
 type Card = { href: string; title: string; desc: string; icon: string; admin?: boolean; hosted?: boolean };
 const GROUPS: { title: string; cards: Card[] }[] = [
@@ -31,6 +31,14 @@ export default function Settings() {
     api<{ user: { role: string }; hosted?: boolean }>("/api/auth/me").then((r) => { if (live && r.ok) { setRole(r.data.user.role); setHosted(!!r.data.hosted); } });
     return () => { live = false; };
   }, []);
+  const [confirm, setConfirm] = useState("");
+  const [note, setNote] = useState("");
+  async function wipe(scope: "reviews" | "workspace") {
+    const r = await api<{ error?: string; deleted?: number }>("/api/data", jsonInit("POST", { scope, confirm }));
+    if (!r.ok) { setNote(r.data.error ?? "Failed"); return; }
+    if (scope === "workspace") window.location.assign("/login");
+    else { setNote(`Deleted ${r.data.deleted ?? 0} reviews.`); setConfirm(""); }
+  }
   return (
     <main className="mx-auto w-full max-w-4xl space-y-8 p-6">
       <AppHeader active="settings" />
@@ -49,6 +57,18 @@ export default function Settings() {
           </div>
         </section>
       ))}
+      {role === "admin" && (
+        <section className="rounded-2xl border border-red-200 bg-red-50/40 p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-red-700">Danger zone</h2>
+          <p className="mt-2 text-sm text-muted">Deleting cannot be undone. Export your reviews first if you may need them. Type <b>DELETE</b> to enable the buttons.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" aria-label="Type DELETE to confirm" className="w-32 rounded-lg border border-line bg-white px-3 py-1.5 text-sm" />
+            <button disabled={confirm !== "DELETE"} onClick={() => wipe("reviews")} className="rounded-full border border-red-300 bg-white px-4 py-1.5 text-sm text-red-700 disabled:opacity-40">Delete all reviews</button>
+            <button disabled={confirm !== "DELETE"} onClick={() => wipe("workspace")} className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Delete workspace and all users</button>
+          </div>
+          {note && <p className="mt-2 text-sm text-red-800">{note}</p>}
+        </section>
+      )}
     </main>
   );
 }

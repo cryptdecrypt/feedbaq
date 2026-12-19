@@ -24,10 +24,10 @@ export default function Privacy() {
         <li>Cloud hosting provider for our servers and database.</li>
         <li>AI classification provider (United States), for the redacted review text described above.</li>
         <li>Email delivery provider, for account emails.</li>
-        <li>Payment provider, once paid plans open. Card details are handled by the payment provider, not by us.</li>
+        <li>Payment provider (Paddle, our merchant of record). Card details are handled by the payment provider, not by us.</li>
       </ul><p>We do not sell personal data and do not use your reviews to train our own models.</p></div>
       <div><h2>Retention and deletion</h2>
-        <p>Your data is kept while your workspace is active. You can export your classified reviews as CSV at any time. Ask us to delete your workspace and we will remove its data from our systems; backups are overwritten on a rolling schedule of about 14 days.</p></div>
+        <p>Your data is kept while your workspace is active. You can export your classified reviews as CSV at any time. Admins can delete all reviews, or the whole workspace with its users, at any time from Settings. Deleted data is removed from our systems immediately; backups are overwritten on a rolling schedule of about 14 days.</p></div>
       <div><h2>Your rights</h2>
         <p>Depending on where you live (for example under the GDPR), you may have the right to access, correct, export or delete your personal data, and to object to or restrict certain processing. Contact us to exercise these rights.</p></div>
       <div><h2>Security</h2>
