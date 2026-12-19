@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (isNaN(at.getTime())) return NextResponse.json({ error: "Bad date" }, { status: 400 });
 
   // Only apply events newer than the last one we applied (Paddle may deliver out of order).
-  const r = await db.execute(sql`UPDATE workspace SET plan = ${plan}, paddle_sub_id = ${sub.id}, paddle_customer_id = ${sub.customer_id ?? null},
+  const r = await db.execute(sql`UPDATE workspace SET plan = ${plan}, plan_expires_at = NULL, paddle_sub_id = ${sub.id}, paddle_customer_id = ${sub.customer_id ?? null},
       paddle_status = ${sub.status}, paddle_updated_at = ${at.toISOString()}
     WHERE id = ${ws} AND (paddle_updated_at IS NULL OR paddle_updated_at < ${at.toISOString()}) RETURNING id`);
   if (r.rows.length) {

@@ -61,6 +61,12 @@ export function ensureSchema() {
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_customer_id TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_status TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_updated_at TIMESTAMPTZ;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS payment (
+        id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+        order_id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, period TEXT NOT NULL, amount INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending', method TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), paid_at TIMESTAMPTZ
+      );
       ALTER TABLE app_user ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id);
       ALTER TABLE app_user ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true;
       ALTER TABLE feedback ADD COLUMN IF NOT EXISTS workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE;

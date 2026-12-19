@@ -158,7 +158,8 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
-            <div className="mt-8"><Link href="/signup" className={primary}>Start free</Link></div>
+            <p className="mt-6 max-w-2xl text-[15px] text-muted">Paying from Indonesia? Pay in rupiah with QRIS, e-wallet, bank transfer (virtual account), or a credit or debit card: from Rp65.000 a month, or pay 10 months and get 12. Cards from anywhere are billed in US dollars.</p>
+            <div className="mt-6"><Link href="/signup" className={primary}>Start free</Link></div>
 
             <div className="mt-16 grid gap-8 border-t border-line pt-10 md:grid-cols-3">
               {[

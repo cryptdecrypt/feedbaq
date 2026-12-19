@@ -46,7 +46,7 @@ export async function currentUser(): Promise<User | null> {
   await ensureSchema();
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", w.plan FROM session s JOIN app_user u ON u.id = s.user_id
+  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", CASE WHEN w.plan_expires_at IS NOT NULL AND w.plan_expires_at < now() THEN 'trial' ELSE w.plan END AS plan FROM session s JOIN app_user u ON u.id = s.user_id
     JOIN workspace w ON w.id = u.workspace_id WHERE s.token_hash = ${sha(t)} AND s.expires_at > now()`);
   return (r.rows[0] as User | undefined) ?? null;
 }
