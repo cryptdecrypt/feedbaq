@@ -74,7 +74,7 @@ export default function ImportPage() {
     <main className="mx-auto w-full max-w-3xl space-y-6 p-6">
       <AppHeader active="sources" />
       <div><h1 className="font-display text-3xl font-bold">Upload a file</h1>
-        <p className="mt-1 text-sm text-muted">One-off upload. For reviews that keep coming, <Link href="/sources" className="text-brand underline">connect a source</Link> instead and Feedbaq pulls them for you.</p></div>
+        <p className="mt-1 text-sm text-muted">One-off upload. For reviews that keep coming, <Link href="/connectors" className="text-brand underline">connect a source</Link> instead and Feedbaq pulls them for you.</p></div>
       <ol className="flex items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} className="flex flex-1 items-center gap-2">

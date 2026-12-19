@@ -41,9 +41,9 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
   const suspended = me?.plan === "suspended";
   useEffect(() => { if (suspended && active !== "billing" && active !== "settings") window.location.assign("/billing"); }, [suspended, active]);
   const admin = me?.role === "admin";
+  const cur = active === "sources" || active === "import" || active === "integrations" ? "connectors" : active;
   const items: { key: string; href: string; label: string; icon: string; show: boolean; tag?: string }[] = [
     { key: "inbox", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
-    { key: "sources", href: "/sources", label: "Sources", icon: I.plug2, show: true },
     { key: "connectors", href: "/connectors", label: "Connectors", icon: I.grid, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
@@ -58,7 +58,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-white px-3 py-4 lg:flex">
         <Link href="/" className="mb-5 px-2"><Logo /></Link>
         <nav className="flex flex-col gap-0.5">
-          {shown.map((x) => <Link key={x.key} href={x.href} className={link(active === x.key)}><Icon d={x.icon} />{x.label}</Link>)}
+          {shown.map((x) => <Link key={x.key} href={x.href} className={link(cur === x.key)}><Icon d={x.icon} />{x.label}</Link>)}
         </nav>
         <div className="mt-4 border-t border-line pt-4">
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Learn</p>
@@ -80,7 +80,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
           {me && <button onClick={logout} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-brand hover:text-brand">Sign out</button>}
         </div>
         <nav className="flex flex-wrap gap-1">
-          {shown.map((x) => <Link key={x.key} href={x.href} className={`rounded-full px-3 py-1 text-sm ${active === x.key ? "bg-brand-soft font-medium text-brand" : "text-muted"}`}>{x.label}</Link>)}
+          {shown.map((x) => <Link key={x.key} href={x.href} className={`rounded-full px-3 py-1 text-sm ${cur === x.key ? "bg-brand-soft font-medium text-brand" : "text-muted"}`}>{x.label}</Link>)}
         </nav>
       </header>
     </>

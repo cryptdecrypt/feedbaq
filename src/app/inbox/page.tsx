@@ -108,7 +108,7 @@ export default function Inbox() {
   const n = (s: string) => data?.stats.find((x) => x.status === s)?.n ?? 0;
   const wf = (k: string) => data?.workflowStats.find((x) => x.workflow === k)?.n ?? 0;
   const label = (k: string) => data?.topics.find((t) => t.key === k)?.label ?? k;
-  const catLabel = (k: string | null, fallback: string) => (k ? FIXED_LABEL[k] ?? label(k) : fallback);
+  const catLabel = (k: string | null, fallback: string) => (k ? FIXED_LABEL[k] ?? ((l) => l.charAt(0).toUpperCase() + l.slice(1))(label(k)) : fallback);
   const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`;
   const sel = "rounded-lg border border-line bg-white px-1.5 py-1 text-xs disabled:opacity-60";
   const total = n("pending") + n("done") + n("error");
@@ -130,7 +130,7 @@ export default function Inbox() {
             Upload CSV
             <input type="file" accept=".csv" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           </label>
-          <a href="/sources" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Sources</a>
+          <a href="/connectors" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Connectors</a>
           <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full border border-foreground bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:border-line disabled:text-muted disabled:opacity-60">Classify</button>
           {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan === "trial" ? "Free" : data.usage.plan} plan · {Math.min(data.usage.used, data.usage.limit)}/{data.usage.limit} this month{!!data.usage.bonus && ` · +${data.usage.bonus} bonus`}</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
@@ -178,7 +178,7 @@ export default function Inbox() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs text-muted">Sample preview only. <a href="/sources" className="font-semibold text-brand underline">Connect your first source</a>.</p>
+          <p className="mt-4 text-xs text-muted">Sample preview only. <a href="/connectors" className="font-semibold text-brand underline">Connect your first source</a>.</p>
         </section>
       )}
 

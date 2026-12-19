@@ -31,6 +31,9 @@ export default function ConnectorsPage() {
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors" aria-label="Search connectors" className="w-56 rounded-full border border-line bg-white px-4 py-2 text-sm outline-none focus:border-brand" />
       </div>
+      {!!tiles?.some((t) => (t.key === "feed_url" || t.key === "appstore_connect" || t.key === "google_play" || t.key === "trustpilot") && t.connected) && (
+        <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm">You have connected sources. <Link href="/sources" className="font-semibold text-brand underline">Manage them</Link>: sync schedule, sync now, pause or remove.</p>
+      )}
       {tiles === null && <p className="text-sm text-muted">Loading...</p>}
       {GROUPS.map((g) => {
         const list = shown.filter((t) => t.group === g);

@@ -51,7 +51,7 @@ const STATS = [
 ];
 
 const FOOT = {
-  Product: [["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Benchmark", "/benchmark"], ["Try the demo", "/inbox"]],
+  Product: [["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Benchmark", "/benchmark"], ["Sign in", "/login"]],
   Resources: [["FAQ", "/#faq"], ["Self-hosting on GitHub", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
@@ -70,12 +70,12 @@ export default function Landing() {
               </Link>
               <h1 className="mt-6 text-[clamp(2.9rem,7vw,5.4rem)] font-bold leading-[0.95]">Every review,<br />decided.</h1>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-                Connect your review sources once. Feedbaq pulls new reviews on a schedule, assigns each one clear action
+                Connect your review sources once. Feedbaq pulls new reviews on a schedule, assigns each one a clear action
                 (escalate, reply, thank or ignore) and alerts your team the moment something needs them.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/signup" className={primary}>Start free</Link>
-                <Link href="/inbox" className={ghost}>Try the demo</Link>
+                <Link href="/#decisions" className={ghost}>See how it decides</Link>
               </div>
               <p className="mt-5 text-sm text-muted">Paid plans from $7. No contract. Self-host for free.</p>
             </div>
@@ -128,7 +128,7 @@ export default function Landing() {
           <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
             <div className="text-sm font-semibold text-green-700">Available today</div>
             <ul className="mt-3 space-y-3 text-[15px]">
-              {[["Google Form or Sheet", "Collect reviews with a Google Form or Sheet. We read the published CSV link every hour, day or week."], ["API", "Push reviews from your booking tool, store or website."], ["File upload", "Trustpilot, Google Play and any other CSV export."], ["Slack and Discord alerts", "Escalations reach your team in seconds."]].map(([t, d]) => (
+              {[["Google Form or Sheet", "Collect reviews with a Google Form or Sheet. We read the published CSV link every hour, day or week."], ["API", "Push reviews from your booking tool, store or website."], ["App Store, Google Play and Trustpilot (beta)", "Connect with your own API key or service account."], ["File upload", "Trustpilot, Google Play and any other CSV export."], ["Slack and Discord alerts", "Escalations reach your team in seconds."]].map(([t, d]) => (
                 <li key={t}><b>{t}.</b> <span className="text-muted">{d}</span></li>
               ))}
             </ul>
@@ -290,7 +290,7 @@ export default function Landing() {
         <Reveal className="mesh mx-auto max-w-6xl rounded-[2rem] border border-white px-6 py-16 shadow-xl shadow-indigo-900/5 text-center md:py-20">
           <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Turn your reviews into decisions today.</h2>
           <p className="mx-auto mt-4 max-w-md text-muted">Start with 200 free decisions every month. No card, no contract.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/inbox" className={ghost}>Try the demo</Link></div>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See how it decides</Link></div>
         </Reveal>
       </section>
 

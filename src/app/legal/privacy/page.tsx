@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy Policy · Feedbaq" };
+export const metadata: Metadata = { title: "Privacy Policy" };
 
 export default function Privacy() {
   return (
     <LegalPage title="Privacy Policy">
       <p>This policy explains what Feedbaq collects, why, and who processes it. It applies to the hosted service. If you self-host Feedbaq, your data stays on your own server and you are responsible for it.</p>
       <div><h2>What we collect</h2><ul>
-        <li>Account data: your name, email address and a salted hash of your password (we never store the password itself).</li>
+        <li>Account data: your name, email address and a salted hash of your password (we never store the password itself). If you sign in with Google, we receive your name and email address from Google and nothing else.</li>
         <li>Review content you import or connect: the review text, optional rating and source, and the labels we generate (sentiment, topics, urgency).</li>
+        <li>Connector credentials: if you connect a source such as the App Store, Google Play or Trustpilot, the API key or service account you provide is stored encrypted and used only to pull your reviews. You can remove a source at any time, which deletes its credentials.</li>
         <li>Workspace activity: notes, assignments, workflow status and an audit log of actions taken by your team.</li>
         <li>Technical data: session cookies needed to keep you signed in, and server logs used for security and debugging.</li>
       </ul></div>

@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 // Prefix cells that a spreadsheet could read as a formula.
 const cell = (v: unknown) => {
   let s = v == null ? "" : String(v).replace(/\r?\n/g, " ");
-  if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+  // Plain numbers stay numbers; anything else that could read as a formula gets a leading apostrophe.
+  if (/^[=+\-@\t]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
   return `"${s.replace(/"/g, '""')}"`;
 };
 

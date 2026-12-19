@@ -62,7 +62,8 @@ export default function SourcesPage() {
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
       <AppHeader active="sources" />
       <div>
-        <h1 className="font-display text-3xl font-bold">Sources</h1>
+        <Link href="/connectors" className="text-sm text-brand hover:underline">← Connectors</Link>
+        <h1 className="mt-1 font-display text-3xl font-bold">Connected sources</h1>
         <p className="mt-1 text-sm text-muted">Connect a place where reviews live. Feedbaq pulls new ones on your schedule, decides what to do with each, and alerts your team. No uploads needed.</p>
       </div>
       {msg && <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand">{msg}</p>}

@@ -15,11 +15,15 @@ export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").toLowerCase().split(":")[0];
   const { pathname, search } = req.nextUrl;
   const proto = req.headers.get("x-forwarded-proto") ?? "https";
+  // The signed-in app is never indexed.
+  if (host === APP && pathname === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
   if (host === MARKETING && !isPublic(pathname) && !pathname.includes(".")) return NextResponse.redirect(`${proto}://${APP}${pathname}${search}`, 307);
   // On the app host, the landing page is replaced by the app's own entry point.
   if (host === APP && pathname === "/") return NextResponse.redirect(`${proto}://${APP}/inbox`, 307);
   if (host === APP && ["/pro", "/benchmark"].some((x) => pathname.startsWith(x))) return NextResponse.redirect(`${proto}://${MARKETING}${pathname}${search}`, 307);
-  return NextResponse.next();
+  const res = NextResponse.next();
+  if (host === APP) res.headers.set("x-robots-tag", "noindex, nofollow");
+  return res;
 }
 
 export const config = { matcher: ["/((?!_next/static|_next/image).*)"] };

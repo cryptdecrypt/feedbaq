@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
 
@@ -16,7 +17,7 @@ export default function Reset() {
     if (r.ok) setOk(true); else setMsg(d.error ?? "Failed");
   }
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <AuthShell>
       <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
       <div className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
         <h1 className="text-xl font-semibold tracking-tight">Choose a new password</h1>
@@ -24,10 +25,10 @@ export default function Reset() {
           <form onSubmit={submit} className="space-y-3">
             <input className={input} type="password" placeholder="New password (10+ characters)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={10} />
             <button className={btn}>Update password</button>
-            {msg && <p className="text-sm text-red-700">{msg}</p>}
+            {msg && <p className="text-sm text-red-700">{msg} <Link className="underline" href="/forgot">Request a new link</Link></p>}
           </form>
         )}
       </div>
-    </main>
+    </AuthShell>
   );
 }

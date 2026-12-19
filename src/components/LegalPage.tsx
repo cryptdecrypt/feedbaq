@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 
-export const UPDATED = "18 December 2026";
+export const UPDATED = "19 December 2026";
 const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "support@feedbaq.my.id";
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {

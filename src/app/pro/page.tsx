@@ -6,7 +6,7 @@ import { Sticker } from "@/components/Sticker";
 import { TriageBoard } from "@/components/TriageBoard";
 
 export const metadata: Metadata = {
-  title: "Feedbaq Pro, free for 30 days",
+  title: "Pro plan, free for 30 days",
   description: "Connect your review sources and let Feedbaq decide what to do with every review. Pro plan free for 30 days, no card needed.",
 };
 const primary = "inline-flex rounded-full bg-brand px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-500/25 hover:bg-brand-dark";
@@ -23,7 +23,7 @@ export default function ProOffer() {
             Connect your reviews once. Feedbaq pulls new ones automatically, decides what to do with each, and alerts your team when something is urgent. No card, no contract.
           </p>
           <ul className="mt-6 space-y-2 text-[15px]">
-            {["Up to 15,000 reviews decided per month", "Automatic scheduled pulls from Google Forms and Sheets, plus the API", "Escalations to Slack or Discord in seconds", "AI-drafted replies in the customer's language", "After 30 days you stay on the free plan. Nothing is charged."].map((t) => (
+            {["Up to 15,000 reviews decided per month", "Automatic scheduled pulls from Google Forms and Sheets, plus the API", "Escalations to Slack or Discord in seconds", "AI-drafted replies in the customer's language", "After 30 days your workspace pauses until you choose a plan. Nothing is charged automatically."].map((t) => (
               <li key={t} className="flex gap-2"><span className="text-green-600">✓</span><span>{t}</span></li>
             ))}
           </ul>

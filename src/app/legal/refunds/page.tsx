@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Refund Policy · Feedbaq" };
+export const metadata: Metadata = { title: "Refund Policy" };
 
 export default function Refunds() {
   return (

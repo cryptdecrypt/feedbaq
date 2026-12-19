@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "Benchmark · Feedbaq",
+  title: "Benchmark",
   description: "Multilingual sentiment benchmark: 525 labeled reviews in 7 languages, with methodology and limits.",
 };
 
@@ -127,7 +127,7 @@ export default function Benchmark() {
         <section className="mx-auto max-w-3xl px-6 py-16 text-center">
           <h2 className="text-2xl font-bold">See how it performs on your own reviews</h2>
           <p className="mt-2 text-muted">Import a CSV and get topics, priorities and decisions in minutes.</p>
-          <Link href="/inbox" className="mt-6 inline-flex rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">Try the demo</Link>
+          <Link href="/signup" className="mt-6 inline-flex rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">Start free</Link>
         </section>
       </main>
       <footer className="border-t border-line py-8 text-center text-sm text-muted">

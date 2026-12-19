@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
 
@@ -14,13 +15,13 @@ export default function Verify() {
     fetch("/api/auth/verify", jsonInit("POST", { token })).then((r) => setState(r.ok ? "ok" : "bad"));
   }, []);
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+    <AuthShell>
       <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
       <div className="rounded-2xl border border-line bg-white p-6 text-sm shadow-sm">
         {state === "working" && "Confirming your email..."}
         {state === "ok" && <>Email confirmed. <Link className="text-brand" href="/login">Sign in</Link></>}
         {state === "bad" && <>This link is invalid or has expired. <Link className="text-brand" href="/signup">Sign up again</Link> or <Link className="text-brand" href="/login">sign in</Link>.</>}
       </div>
-    </main>
+    </AuthShell>
   );
 }

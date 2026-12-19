@@ -6,7 +6,7 @@ const S = [
 ];
 const ITEMS: Array<[string, boolean]> = [
   ["Assign reviews to teammates", false], ["Internal notes on every review", false], ["Roles: admin, editor, viewer", false],
-  ["Audit log of every change", false], ["Rules and Slack alerts", true], ["Data export", false],
+  ["Audit log of every change", false], ["Rules and Slack alerts", false], ["Data export", false],
 ];
 
 export function StatusDiagram() {

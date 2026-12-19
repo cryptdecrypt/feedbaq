@@ -12,9 +12,7 @@ const GROUPS: { title: string; cards: Card[] }[] = [
     { href: "/team", title: "Team and activity", desc: "Invite teammates, set roles and see who changed what.", icon: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5" },
   ] },
   { title: "Collect and connect", cards: [
-    { href: "/sources", title: "Sources", desc: "Connect a Google Form or Sheet. Feedbaq pulls new reviews on your schedule.", icon: "M4 12a8 8 0 0116 0M7 12a5 5 0 0110 0M12 12v8" },
-    { href: "/import", title: "Upload a file", desc: "One-off CSV upload from Trustpilot, Google Play or any spreadsheet.", icon: "M12 16V4M7 9l5-5 5 5M4 20h16" },
-    { href: "/connectors", title: "Connectors", desc: "Connect review sources, Slack or Discord alerts, and the API.", icon: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4", admin: true },
+    { href: "/connectors", title: "Connectors", desc: "Review sources, file upload, Slack or Discord alerts and the API.", icon: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4", admin: true },
     { href: "/api/export", title: "Export data", desc: "Download every review with its decision as a CSV file.", icon: "M12 4v12M7 11l5 5 5-5M4 20h16" },
   ] },
   { title: "Account", cards: [
