@@ -10,6 +10,13 @@ export const CONNECTORS: ConnectorType[] = ["appstore_connect", "google_play", "
 export const enabledConnectors = (): ConnectorType[] =>
   (process.env.CONNECTORS_ENABLED ?? "").split(",").map((s) => s.trim()).filter((s): s is ConnectorType => (CONNECTORS as string[]).includes(s));
 
+/** Connectors a given user may see: the enabled ones, plus every connector as "beta" for the owner accounts in CONNECTORS_PREVIEW_EMAILS. */
+export function connectorAccess(email: string): { live: ConnectorType[]; beta: ConnectorType[] } {
+  const live = enabledConnectors();
+  const preview = (process.env.CONNECTORS_PREVIEW_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(email.toLowerCase());
+  return { live, beta: preview ? CONNECTORS.filter((c) => !live.includes(c)) : [] };
+}
+
 type Res<T> = { ok: true; rows: T[] } | { ok: false; error: string };
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const get = (url: string, headers: Record<string, string>) => fetch(url, { headers, signal: AbortSignal.timeout(25000) });

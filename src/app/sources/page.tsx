@@ -27,6 +27,7 @@ export default function SourcesPage() {
   const [kind, setKind] = useState("feed_url");
   const blank = { name: "", url: "", appId: "", issuerId: "", keyId: "", privateKey: "", packageName: "", serviceAccount: "", businessUnitId: "", apiKey: "", every: "daily" };
   const [f, setF] = useState(blank);
+  useEffect(() => { const k = new URLSearchParams(window.location.search).get("add"); if (k) Promise.resolve().then(() => setKind(k)); }, []);
   const load = useCallback(async () => { const r = await api<List>("/api/sources"); if (r.ok) setD(r.data); }, []);
   useEffect(() => { let live = true; Promise.resolve().then(() => { if (live) load(); }); const t = setInterval(load, 30000); return () => { live = false; clearInterval(t); }; }, [load]);
 

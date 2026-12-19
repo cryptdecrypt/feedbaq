@@ -5,7 +5,7 @@ import { db, ensureSchema } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { HOSTED } from "@/lib/plans";
 import { SCHEDULES, fetchSource } from "@/lib/sources";
-import { enabledConnectors } from "@/lib/connectors";
+import { connectorAccess } from "@/lib/connectors";
 import { seal, secretsConfigured } from "@/lib/secrets";
 
 export const runtime = "nodejs";
@@ -22,7 +22,7 @@ export async function GET() {
     db.execute(sql`SELECT id, type, name, config, every_minutes, enabled, last_run_at, next_run_at, last_status, last_error, last_new, total_new FROM source_conn WHERE workspace_id = ${ws} ORDER BY id`),
     db.execute(sql`SELECT connector FROM connector_vote WHERE workspace_id = ${ws}`),
   ]);
-  return NextResponse.json({ sources: s.rows, votes: v.rows.map((x) => (x as { connector: string }).connector), plan: g.user.plan, hosted: HOSTED, connectors: secretsConfigured() ? enabledConnectors() : [], max: maxSources(g.user.plan) });
+  return NextResponse.json({ sources: s.rows, votes: v.rows.map((x) => (x as { connector: string }).connector), plan: g.user.plan, hosted: HOSTED, connectors: secretsConfigured() ? (() => { const a = connectorAccess(g.user.email); return [...a.live, ...a.beta]; })() : [], max: maxSources(g.user.plan) });
 }
 
 const every = z.enum(["hourly", "daily", "weekly"]), nm = z.string().trim().max(60).optional();
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   const d = p.data;
   let name: string, config: Record<string, string>, secret: string | null = null;
   if (d.type !== "feed_url") {
-    if (!secretsConfigured() || !enabledConnectors().includes(d.type)) return NextResponse.json({ error: "This connector is not available yet." }, { status: 400 });
+    if (!secretsConfigured() || ![...connectorAccess(g.user.email).live, ...connectorAccess(g.user.email).beta].includes(d.type)) return NextResponse.json({ error: "This connector is not available yet." }, { status: 400 });
   }
   if (d.type === "feed_url") { name = d.name || new URL(d.url).hostname; config = { url: d.url }; }
   else if (d.type === "appstore_connect") { name = d.name || `App Store ${d.appId}`; config = { appId: d.appId, issuerId: d.issuerId, keyId: d.keyId }; secret = JSON.stringify({ issuerId: d.issuerId, keyId: d.keyId, privateKey: d.privateKey }); }
