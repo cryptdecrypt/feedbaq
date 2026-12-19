@@ -29,7 +29,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if ("res" in g) return g.res;
   await ensureSchema();
   const id = Number((await ctx.params).id);
-  const r = await db.execute(sql`SELECT id, workspace_id, type, config, every_minutes, fail_count FROM source_conn WHERE id = ${id} AND workspace_id = ${g.user.workspaceId}`);
+  const r = await db.execute(sql`SELECT id, workspace_id, type, config, secret, every_minutes, fail_count FROM source_conn WHERE id = ${id} AND workspace_id = ${g.user.workspaceId}`);
   if (!r.rows[0]) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const out = await runSource(r.rows[0] as Parameters<typeof runSource>[0]);
   return out.error ? NextResponse.json({ error: out.error }, { status: 502 }) : NextResponse.json({ ok: true, added: out.added });

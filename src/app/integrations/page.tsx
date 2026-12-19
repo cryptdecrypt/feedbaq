@@ -55,7 +55,7 @@ export default function IntegrationsPage() {
 
       <section className="grid gap-3 md:grid-cols-4">
         {[["Google Form or Sheet link", "Scheduled pull: hourly, daily, weekly", true], ["CSV upload", "Trustpilot, Play Console, any file", true], ["API (push)", "Send reviews from any system", true],
-          ["Slack / Discord", "Escalation alerts", true], ["Google Business Profile", "Needs Google approval", false], ["Shopee, TikTok Shop", "Needs platform approval", false], ["Zendesk / Gorgias", "Escalate to a ticket", false]].map(([t, d, on]) => (
+          ["Slack / Discord", "Escalation alerts", true],].map(([t, d, on]) => (
           <div key={String(t)} className="rounded-xl border border-line bg-white p-3">
             <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{t}</span>
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${on ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{on ? "Ready" : "Planned"}</span></div>

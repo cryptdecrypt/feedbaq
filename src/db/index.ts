@@ -104,6 +104,7 @@ export function ensureSchema() {
         last_status TEXT, last_error TEXT, last_new INTEGER NOT NULL DEFAULT 0, total_new INTEGER NOT NULL DEFAULT 0,
         fail_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      ALTER TABLE source_conn ADD COLUMN IF NOT EXISTS secret TEXT;
       CREATE TABLE IF NOT EXISTS connector_vote (
         workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, connector TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (workspace_id, connector)

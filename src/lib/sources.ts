@@ -4,8 +4,11 @@ import { db } from "@/db";
 import { classifyPending } from "@/lib/pipeline";
 import { insertRows, parseDate, pickColumns, type Row } from "@/lib/importer";
 import { safeGet } from "@/lib/safefetch";
+import { fetchAppleReviews, fetchPlayReviews, fetchTrustpilotReviews, type AppleCreds, type ConnectorType, type PlayCreds } from "@/lib/connectors";
+import { open } from "@/lib/secrets";
 
-export type SourceType = "feed_url";
+export type SourceType = "feed_url" | ConnectorType;
+const SOURCE_LABEL: Record<string, "csv" | "appstore" | "playstore" | "trustpilot"> = { feed_url: "csv", appstore_connect: "appstore", google_play: "playstore", trustpilot: "trustpilot" };
 export const SCHEDULES = { hourly: 60, daily: 1440, weekly: 10080 } as const;
 export async function fetchFeedUrl(url: string): Promise<{ rows: Row[] } | { error: string }> {
   const g = await safeGet(url);
@@ -23,18 +26,30 @@ export async function fetchFeedUrl(url: string): Promise<{ rows: Row[] } | { err
   return { rows };
 }
 
-type Src = { id: number; workspace_id: number; type: SourceType; config: Record<string, string>; every_minutes: number; fail_count: number };
+type Src = { id: number; workspace_id: number; type: SourceType; config: Record<string, string>; secret?: string | null; every_minutes: number; fail_count: number };
+
+/** Fetches the reviews of one source, whatever its type. */
+export async function fetchSource(s: Pick<Src, "type" | "config" | "secret">): Promise<{ rows: Row[] } | { error: string }> {
+  if (s.type === "feed_url") return fetchFeedUrl(s.config.url);
+  if (!s.secret) return { error: "Credentials are missing. Remove this source and connect it again." };
+  let plain: string;
+  try { plain = open(s.secret); } catch { return { error: "Stored credentials could not be read. Connect this source again." }; }
+  const r = s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
+    : s.type === "google_play" ? await fetchPlayReviews(s.config.packageName, JSON.parse(plain) as PlayCreds)
+    : await fetchTrustpilotReviews(s.config.businessUnitId, plain);
+  return r.ok ? { rows: r.rows } : { error: r.error };
+}
 
 /** Pull one source, store new reviews, then classify what arrived. Never throws. */
 export async function runSource(s: Src): Promise<{ added: number; error?: string }> {
   let rows: Row[] = [], error: string | undefined;
   try {
-    const r = await fetchFeedUrl(s.config.url);
+    const r = await fetchSource(s);
     if ("error" in r) error = r.error; else rows = r.rows;
   } catch (e) { error = (e as Error).message.slice(0, 160); }
 
   let added = 0;
-  if (!error) added = (await insertRows(s.workspace_id, "csv", rows)).inserted;
+  if (!error) added = (await insertRows(s.workspace_id, SOURCE_LABEL[s.type] ?? "csv", rows)).inserted;
   const fails = error ? s.fail_count + 1 : 0;
   await db.execute(sql`UPDATE source_conn SET last_run_at = now(), last_status = ${error ? "error" : "ok"}, last_error = ${error ?? null}, last_new = ${added},
     total_new = total_new + ${added}, fail_count = ${fails}, enabled = ${fails < 5} WHERE id = ${s.id}`);
@@ -52,6 +67,6 @@ export async function runDueSources() {
   await db.execute(sql`UPDATE workspace SET plan = 'suspended', pro_until = NULL WHERE pro_until IS NOT NULL AND pro_until < now() AND paddle_sub_id IS NULL`);
   const due = await db.execute(sql`UPDATE source_conn SET next_run_at = now() + (every_minutes || ' minutes')::interval
     WHERE id IN (SELECT id FROM source_conn WHERE enabled AND next_run_at <= now() AND workspace_id NOT IN (SELECT id FROM workspace WHERE plan = 'suspended') ORDER BY next_run_at LIMIT 5 FOR UPDATE SKIP LOCKED)
-    RETURNING id, workspace_id, type, config, every_minutes, fail_count`);
+    RETURNING id, workspace_id, type, config, secret, every_minutes, fail_count`);
   for (const s of due.rows as Src[]) await runSource(s);
 }

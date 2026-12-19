@@ -134,8 +134,8 @@ export default function Landing() {
             </ul>
           </div>
           <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
-            <div className="text-sm font-semibold text-slate-600">Next, in the order you ask for</div>
-            <p className="mt-3 text-[15px] text-muted">App Store, Google Business Profile, Trustpilot, Google Play, Shopee, TikTok Shop, Tokopedia, Lazada, Amazon and Shopify. These platforms only open their review data to approved partners or to your own API access, so each connector goes live as approval comes through. Customers vote inside the app, and votes set the order.</p>
+            <div className="text-sm font-semibold text-slate-600">Reviews somewhere else?</div>
+            <p className="mt-3 text-[15px] text-muted">Export them as a CSV and upload once, or push them from your own system with the API. They get the same decision, the same alert and the same reply draft as any connected source.</p>
           </div>
         </Reveal>
       </section>
