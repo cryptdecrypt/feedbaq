@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const clean = (v: string | null) => (v ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
   const res = NextResponse.redirect(authUrl(baseUrl(req), state, verifier));
   res.cookies.set("rp_oauth", JSON.stringify({ state, verifier, ref: clean(sp.get("ref")), promo: clean(sp.get("promo")) }), {
-    httpOnly: true, sameSite: "lax", secure: isHttps(req), path: "/api/auth/google", maxAge: 600,
+    httpOnly: true, sameSite: "lax", secure: isHttps(req), path: "/api/auth/google", maxAge: 600, ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   });
   return res;
 }

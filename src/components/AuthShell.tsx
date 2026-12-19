@@ -5,7 +5,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const rows = [["#d93a2f", "Escalate now", "Charged twice and nobody answers my emails."], ["#e0a100", "Reply", "Where is my order? It has been two weeks."], ["#1f9d6b", "Thank", "Great service, the team was lovely."]];
   return (
     <div className="grid min-h-screen flex-1 lg:grid-cols-2">
-      <main className="mx-auto flex w-full max-w-sm flex-col justify-center gap-6 p-6">{children}</main>
+      <main className="mx-auto flex w-full max-w-sm flex-col justify-center gap-6 p-6">{children}
+        <p className="text-center text-xs text-muted"><a className="underline" href="/legal/terms">Terms</a> · <a className="underline" href="/legal/privacy">Privacy</a> · <a className="underline" href="/legal/refunds">Refunds</a></p>
+      </main>
       <aside className="mesh relative hidden items-center justify-center overflow-hidden p-10 lg:flex" aria-hidden="true">
         <div className="relative w-full max-w-md">
           <Sticker className="-top-9 right-2" arrow="down-left">One action per review</Sticker>

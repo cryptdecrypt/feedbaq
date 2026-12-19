@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 function done(req: Request, path: string) {
   const res = NextResponse.redirect(new URL(path, dashboardUrl(req)));
-  res.cookies.set("rp_oauth", "", { path: "/api/auth/google", maxAge: 0 });
+  res.cookies.set("rp_oauth", "", { path: "/api/auth/google", maxAge: 0, ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) });
   return res;
 }
 
