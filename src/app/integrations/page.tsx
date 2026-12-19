@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
@@ -46,23 +47,13 @@ export default function IntegrationsPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
-      <AppHeader active="integrations" />
+      <AppHeader active="connectors" />
       <div>
-        <h1 className="font-display text-3xl font-bold">Integrations</h1>
-        <p className="mt-1 text-sm text-muted">Bring reviews in from anywhere, and send the urgent ones to where your team already works.</p>
+        <Link href="/connectors" className="text-sm text-brand hover:underline">← Connectors</Link>
+        <h1 className="mt-1 font-display text-3xl font-bold">Alerts and API</h1>
+        <p className="mt-1 text-sm text-muted">Send the urgent reviews to where your team already works, and push reviews in from your own systems.</p>
       </div>
       {msg && <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand">{msg}</p>}
-
-      <section className="grid gap-3 md:grid-cols-4">
-        {[["Google Form or Sheet link", "Scheduled pull: hourly, daily, weekly", true], ["CSV upload", "Trustpilot, Play Console, any file", true], ["API (push)", "Send reviews from any system", true],
-          ["Slack / Discord", "Escalation alerts", true],].map(([t, d, on]) => (
-          <div key={String(t)} className="rounded-xl border border-line bg-white p-3">
-            <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{t}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${on ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{on ? "Ready" : "Planned"}</span></div>
-            <p className="mt-1 text-xs text-muted">{d}</p>
-          </div>
-        ))}
-      </section>
 
       <section className={card}>
         <h2 className="font-display text-xl font-bold">Escalation alerts (Slack, Discord or any webhook)</h2>

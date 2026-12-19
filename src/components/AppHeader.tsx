@@ -47,7 +47,6 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
     { key: "connectors", href: "/connectors", label: "Connectors", icon: I.grid, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
-    { key: "integrations", href: "/integrations", label: "Integrations", icon: I.plug, show: admin },
     { key: "team", href: "/team", label: "Team", icon: I.team, show: true },
     { key: "billing", href: "/billing", label: "Billing", icon: I.billing, show: admin && hosted },
     { key: "settings", href: "/settings", label: "Settings", icon: I.cog, show: true },
