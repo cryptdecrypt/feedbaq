@@ -69,6 +69,12 @@ export default function Inbox() {
     setMsg(r.ok ? `Received ${r.data.received}, new ${r.data.inserted}, duplicates ${r.data.duplicates}` : r.data.error ?? "Failed");
     setBusy(false); reload();
   }
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("reclassify") !== "1") return;
+    window.history.replaceState(null, "", "/inbox");
+    Promise.resolve().then(() => classifyAll());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function classifyAll() {
     setBusy(true);
     for (;;) {

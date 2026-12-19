@@ -19,6 +19,8 @@ export async function GET() {
     hosted: HOSTED, enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
     used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.plan), bonus: await getBonus(g.user.workspaceId),
     workspaceId: g.user.workspaceId, email: g.user.email,
+    // Checkout runs on the approved public domain; the dashboard (app subdomain) hands over to it.
+    checkoutOrigin: process.env.MARKETING_HOST ? `https://${process.env.MARKETING_HOST}` : "", dashboardUrl: process.env.DASHBOARD_URL ?? "",
     ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),
   });
 }

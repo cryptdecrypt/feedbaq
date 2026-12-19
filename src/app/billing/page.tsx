@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
 type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null;
-  workspaceId: number; email: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
+  workspaceId: number; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
@@ -49,6 +49,10 @@ export default function Billing() {
   async function choose(key: string) {
     if (!cfg?.clientToken || !cfg.prices) return;
     setMsg("");
+    if (cfg.checkoutOrigin && cfg.checkoutOrigin !== window.location.origin) {
+      window.location.assign(`${cfg.checkoutOrigin}/checkout?${new URLSearchParams({ plan: key, cycle: yearly ? "year" : "month", ...(disc.trim() ? { promo: disc.trim() } : {}) })}`);
+      return;
+    }
     try {
       const p = await loadPaddle();
       if (cfg.env === "sandbox") p.Environment.set("sandbox");
