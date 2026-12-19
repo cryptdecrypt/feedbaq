@@ -11,7 +11,7 @@ FAQ.push(["How can I pay?", "With a credit or debit card, Apple Pay or PayPal, b
 FAQ.unshift(
   ["Is there a free trial?", "There is no countdown. Every hosted workspace receives 200 free decisions each month, with no credit card required. Paid plans add volume, AI reply drafts and priority support. You can also self-host at no cost."],
   ["What exactly is a “decision”?", "One recommended action per review: Escalate now, Reply, Log idea, Thank, No action or Ignore. It is derived from scores for sentiment, urgency, churn risk, whether a reply is needed, and whether the review is praise, a suggestion or spam. You can see and export every score behind it."],
-  ["Why not just use ChatGPT?", "A general-purpose chatbot can label reviews, but it is slower, costs many times more per review and can answer differently each time. Feedbaq uses a model built for classification, so every review is scored consistently and economically. Language models are used only where they add value: drafting reply suggestions."],
+  ["Why not just use ChatGPT?", "A general-purpose chatbot can label reviews, but it is slower and less predictable, and can answer differently each time. Feedbaq uses a model built for classification, so every review is scored consistently and quickly. Language models are used only where they add value: drafting reply suggestions."],
 );
 
 export default FAQ;

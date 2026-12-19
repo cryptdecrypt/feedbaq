@@ -20,11 +20,11 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 ];
 
 const PLANS = [
-  { n: "Free", p: "$0", vol: "200", per: "free", more: "No card. Resets every month." },
-  { n: "Starter", p: "$7/mo", vol: "2,000", per: "about 0.35¢", more: "Unlimited team members, custom topics, CSV export" },
-  { n: "Pro", p: "$17/mo", vol: "15,000", per: "about 0.11¢", more: "AI reply drafts in 7+ languages, audit log" },
-  { n: "Business", p: "$47/mo", vol: "50,000", per: "about 0.1¢", more: "Priority support, guided onboarding" },
-  { n: "Self-host", p: "Free", vol: "Unlimited", per: "your own API cost", more: "Run it yourself with Docker. Open source." },
+  { n: "Free", p: "$0", vol: "200", best: "Trying it on your own reviews", more: "No card needed. Resets every month." },
+  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Unlimited team members, custom topics, CSV export" },
+  { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "AI reply drafts in 7+ languages, audit log" },
+  { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "Priority support, guided onboarding" },
+  { n: "Self-host", p: "Free", vol: "Unlimited", best: "Teams that want full control", more: "Run it yourself with Docker. Open source." },
 ];
 
 const COMPARE = [
@@ -89,7 +89,7 @@ export default function Landing() {
             <div className="divide-y divide-line">
               {[
                 ["Consistent.", "The same review always produces the same scores. Sentiment, urgency and churn risk are measured values, not free-form text that varies from run to run."],
-                ["Efficient at scale.", "Engineered for volume, with a cost per review that stays well under a cent. Pricing is flat per workspace, with no per-seat or per-location fees."],
+                ["Efficient at scale.", "Engineered for volume, so results stay fast as your review count grows. Pricing is flat per workspace, with no per-seat or per-location fees."],
                 ["Auditable.", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."],
               ].map(([t, d]) => (
                 <p key={t} className="py-5 first:pt-0 last:pb-0 leading-relaxed"><b className="font-semibold">{t}</b> <span className="text-muted">{d}</span></p>
@@ -144,14 +144,14 @@ export default function Landing() {
             <p className="mt-3 max-w-xl text-muted">One flat monthly price per workspace, with unlimited team members. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
             <div className="mt-10 overflow-x-auto">
               <table className="w-full min-w-[640px] text-left">
-                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Cost per decision</th><th className="font-medium">Also includes</th></tr></thead>
+                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
                 <tbody>
                   {PLANS.map((x) => (
                     <tr key={x.n} className="border-b border-line align-baseline">
                       <td className="py-4 pr-4 font-display text-lg font-semibold">{x.n}</td>
                       <td className="pr-4 text-lg">{x.p}</td>
                       <td className="pr-4 text-lg">{x.vol}</td>
-                      <td className="pr-4 font-display text-xl font-bold">{x.per}</td>
+                      <td className="pr-4 text-[15px]">{x.best}</td>
                       <td className="py-4 text-[15px] text-muted">{x.more}</td>
                     </tr>
                   ))}
