@@ -11,12 +11,13 @@ export default function Signup() {
   const [open, setOpen] = useState<boolean | null>(null);
   const [f, setF] = useState({ name: "", email: "", password: "", workspace: "", promo: "" });
   const [ref, setRef] = useState("");
+  const [google, setGoogle] = useState(false);
   const [msg, setMsg] = useState(""); const [sent, setSent] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     Promise.resolve().then(() => { setRef(q.get("ref") ?? ""); const pr = q.get("promo"); if (pr) setF((x) => ({ ...x, promo: pr })); });
   }, []);
-  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((d) => setOpen(Boolean(d.signupOpen))); }, []);
+  useEffect(() => { fetch("/api/auth/me").then((r) => r.json()).then((d) => { setOpen(Boolean(d.signupOpen)); setGoogle(Boolean(d.google)); }); }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg("");
     const r = await fetch("/api/auth/signup", jsonInit("POST", { ...f, workspace: f.workspace || undefined, promo: f.promo || undefined, ref: ref || undefined }));
@@ -39,6 +40,10 @@ export default function Signup() {
           <input className={input} placeholder="Promo code (optional)" value={f.promo} onChange={(e) => setF({ ...f, promo: e.target.value })} maxLength={40} />
           {ref && <p className="text-xs text-brand">Invite applied: you and your friend each get bonus decisions after your first classified review.</p>}
           <button className={btn}>Create workspace</button>
+          {google && (
+            <a href={`/api/auth/google/start?${new URLSearchParams({ ...(ref ? { ref } : {}), ...(f.promo ? { promo: f.promo } : {}) })}`}
+              className="flex w-full items-center justify-center rounded-full border border-line bg-white py-2 text-sm font-medium hover:border-brand">Sign up with Google</a>
+          )}
           {msg && <p className="text-sm text-red-700">{msg}</p>}
           <p className="text-xs text-muted">By signing up you agree to the <Link className="underline" href="/legal/terms">Terms</Link> and <Link className="underline" href="/legal/privacy">Privacy Policy</Link>.</p>
           <p className="text-center text-sm text-muted">Already have an account? <Link className="text-brand" href="/login">Sign in</Link></p>

@@ -15,7 +15,7 @@ export default function Forgot() {
       <div className="flex justify-center"><Link href="/"><Logo size={34} /></Link></div>
       <div className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
         <h1 className="text-xl font-semibold tracking-tight">Reset your password</h1>
-        {done ? <p className="text-sm text-muted">If that email is registered, a reset link is on its way. <Link className="text-brand" href="/login">Back to sign in</Link></p> : (
+        {done ? <p className="text-sm text-muted">If that email is registered, a reset link is on its way. It can take a minute, and may land in your Spam or Promotions folder. The link works for 1 hour. <Link className="text-brand" href="/login">Back to sign in</Link></p> : (
           <form onSubmit={submit} className="space-y-3">
             <input className={input} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <button className={btn}>Send reset link</button>

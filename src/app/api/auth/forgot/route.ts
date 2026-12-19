@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   if (!u) return reply;
   const link = `${baseUrl(req)}/reset?token=${await issueToken(u.id, "reset", 1)}`;
   const sent = await sendMail(p.data.email, "Reset your Feedbaq password", `Use this link to choose a new password (valid for 1 hour):\n${link}\n\nIf you did not ask for this, ignore this email.`);
+  if (sent) console.log(`[password reset] email sent for user ${u.id}`);
   if (!sent && !mailConfigured) console.log(`[password reset] email is not configured, link for ${p.data.email}: ${link}`); // self-host: admin can read it from the server log
   return reply;
 }
