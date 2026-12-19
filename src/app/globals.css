@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fbfaf8;
-  --foreground: #14141f;
-  --muted: #5b5b6b;
-  --line: #e8e6e1;
-  --brand: #4f46e5;
-  --brand-dark: #3d35c8;
-  --brand-soft: #eef0ff;
+  --background: #f3f6f9;
+  --foreground: #0f1b2a;
+  --muted: #55627a;
+  --line: #dbe2ea;
+  --brand: #0f1b2a;
+  --brand-dark: #1d2d42;
+  --brand-soft: #e6ecf2;
+  /* decision colors: functional, one per outcome */
+  --d-escalate: #d93a2f;
+  --d-reply: #e0a100;
+  --d-idea: #3b6be0;
+  --d-thank: #1f9d6b;
+  --d-none: #8a94a3;
 }
 
 @theme inline {
@@ -18,15 +24,20 @@
   --color-brand: var(--brand);
   --color-brand-dark: var(--brand-dark);
   --color-brand-soft: var(--brand-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-bricolage);
 }
 
 html { scroll-behavior: smooth; }
-body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-body), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+h1, h2, h3, .font-display { font-family: var(--font-bricolage), system-ui, sans-serif; letter-spacing: -0.02em; }
+:focus-visible { outline: 2px solid var(--d-idea); outline-offset: 2px; }
+a.link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* label anotasi bergaya catatan tempel, dipakai di mockup */
-.note {
-  position: absolute; z-index: 2; background: #fde68a; color: #4a3b00; font-size: 12px; font-weight: 600;
-  padding: 3px 10px; border-radius: 999px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); white-space: nowrap;
+/* triage board: rows glide into priority order once */
+.board-row { transition: transform 700ms cubic-bezier(.2,.8,.2,1), opacity 400ms ease; will-change: transform; }
+.stamp { transition: transform 260ms cubic-bezier(.3,1.6,.5,1), opacity 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .board-row, .stamp { transition: none !important; }
 }

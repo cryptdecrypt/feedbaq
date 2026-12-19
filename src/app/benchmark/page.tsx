@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = {
@@ -37,20 +38,7 @@ function Stat({ big, title, text }: { big: string; title: string; text: string }
 export default function Benchmark() {
   return (
     <>
-      <div className="sticky top-3 z-50 px-4">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between rounded-full border border-line bg-white/80 px-5 py-2.5 shadow-sm backdrop-blur">
-          <Link href="/"><Logo /></Link>
-          <div className="hidden gap-6 text-sm text-muted md:flex">
-            <Link href="/#how" className="hover:text-foreground">How it works</Link>
-            <Link href="/#topics" className="hover:text-foreground">Topics</Link>
-            <Link href="/#workflow" className="hover:text-foreground">Workflow</Link>
-            <Link href="/benchmark" className="font-medium text-foreground">Benchmark</Link>
-            <Link href="/#pricing" className="hover:text-foreground">Pricing</Link>
-            <Link href="/#faq" className="hover:text-foreground">FAQ</Link>
-          </div>
-          <Link href="/inbox" className="inline-flex rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Try the demo</Link>
-        </nav>
-      </div>
+      <SiteHeader />
       <main>
         <section className="mx-auto max-w-4xl px-6 pb-10 pt-16 text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Tested on 525 reviews in 7 languages</h1>

@@ -1,29 +1,22 @@
-const I = (d: string) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-);
-
 const STEPS = [
-  { t: "Import", d: "CSV, Trustpilot and Play Store exports, and App Store pull. More connectors coming.", icon: I("M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2") },
-  { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves.", icon: I("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4") },
-  { t: "Classify", d: "Sentiment, topics, urgency, churn risk, needs a reply.", icon: I("M4 6h16M4 12h10M4 18h6") },
-  { t: "Prioritize", d: "The queue is sorted: the most urgent comes first.", icon: I("M7 17V7m0 0l-3 3m3-3l3 3M17 7v10m0 0l3-3m-3 3l-3-3") },
-  { t: "Follow up", d: "Status, owner and notes for your team.", icon: I("M5 13l4 4L19 7") },
+  { t: "Import", d: "A CSV, Trustpilot or Play Store export, or pull from the App Store." },
+  { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves." },
+  { t: "Decide", d: "Scores sentiment, urgency and churn risk, then picks one action." },
+  { t: "Prioritize", d: "The queue is sorted. Escalations come first, spam last." },
+  { t: "Follow up", d: "Status, owner and notes for your team." },
 ];
 
 export function FlowDiagram() {
   return (
-    <ol className="grid gap-3 md:grid-cols-5">
+    <ol className="relative grid gap-8 md:grid-cols-5 md:gap-6">
+      <span className="absolute left-[7px] top-2 hidden h-px w-[calc(100%-14px)] bg-line md:block" aria-hidden="true" />
       {STEPS.map((s, i) => (
-        <li key={s.t} className="relative rounded-2xl border border-line bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft">{s.icon}</span>
-            <span className="text-xs font-medium text-muted">0{i + 1}</span>
+        <li key={s.t} className="relative md:pt-8">
+          <span className="absolute left-0 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-foreground bg-background md:top-0" aria-hidden="true" />
+          <div className="pl-7 md:pl-0">
+            <h3 className="font-display text-lg font-semibold"><span className="mr-2 text-muted">{i + 1}</span>{s.t}</h3>
+            <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.d}</p>
           </div>
-          <h3 className="font-semibold">
-            {s.t}
-          </h3>
-          <p className="mt-1 text-sm text-muted">{s.d}</p>
-          {i < STEPS.length - 1 && <span className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-brand md:block" aria-hidden="true">›</span>}
         </li>
       ))}
     </ol>

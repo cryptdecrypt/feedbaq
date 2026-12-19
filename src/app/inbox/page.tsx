@@ -121,9 +121,12 @@ export default function Inbox() {
 
       {canEdit && (
         <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <input type="file" accept=".csv" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          <label className={`cursor-pointer rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark ${busy ? "pointer-events-none opacity-40" : ""}`}>
+            Import CSV
+            <input type="file" accept=".csv" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+          </label>
           <button disabled={busy} onClick={pullAppStore} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Pull App Store reviews</button>
-          <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Classify</button>
+          <button disabled={busy || n("pending") === 0} onClick={classifyAll} className="rounded-full border border-foreground bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:border-line disabled:text-muted disabled:opacity-60">Classify</button>
           {data?.usage?.limit != null && <span className="text-xs text-muted">{data.usage.plan === "trial" ? "Free" : data.usage.plan} plan · {Math.min(data.usage.used, data.usage.limit)}/{data.usage.limit} this month{!!data.usage.bonus && ` · +${data.usage.bonus} bonus`}</span>}
           <a href="/api/export" className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand">Export CSV</a>
           {role === "admin" && <button disabled={busy || n("done") + n("error") === 0} onClick={reclassify} className="rounded-full border border-line bg-white px-3 py-2 text-sm hover:border-brand disabled:opacity-40">Reclassify all</button>}
@@ -155,8 +158,9 @@ export default function Inbox() {
           const on = filter?.kind === "decision" && filter.v === d;
           return (
             <button key={d} title={DECISION_META[d].hint} onClick={() => setFilter(on ? null : { kind: "decision", v: d })}
-              className={`rounded-xl border border-line bg-white p-3 text-left shadow-sm hover:border-brand ${on ? "ring-2 ring-brand" : ""}`}>
-              <div className="text-2xl font-semibold">{st?.n ?? 0}</div>
+              className={`relative overflow-hidden rounded-xl border border-line bg-white p-3 pl-4 text-left shadow-sm hover:border-brand ${on ? "ring-2 ring-brand" : ""}`}>
+              <span className={`absolute inset-y-0 left-0 w-1.5 ${DECISION_META[d].bar}`} aria-hidden="true" />
+              <div className="font-display text-3xl font-bold">{st?.n ?? 0}</div>
               <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${DECISION_META[d].style}`}>{DECISION_META[d].label}</span>
               {!!st?.unsure && <div className="mt-1 text-xs text-muted">{st.unsure} to double-check</div>}
             </button>

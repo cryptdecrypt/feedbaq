@@ -4,13 +4,13 @@ import type { Labels } from "./rubric";
 export const DECISIONS = ["escalate", "reply", "idea", "thank", "none", "ignore"] as const;
 export type Decision = (typeof DECISIONS)[number];
 
-export const DECISION_META: Record<Decision, { label: string; hint: string; style: string }> = {
-  escalate: { label: "Escalate now", hint: "Serious or likely to leave: an owner should act today", style: "bg-red-100 text-red-800" },
-  reply: { label: "Reply", hint: "A problem or question: the business should respond", style: "bg-amber-100 text-amber-800" },
-  idea: { label: "Log idea", hint: "A suggestion worth tracking", style: "bg-sky-100 text-sky-800" },
-  thank: { label: "Thank", hint: "Praise: say thanks or share it", style: "bg-emerald-100 text-emerald-800" },
-  none: { label: "No action", hint: "Neutral or minor: nothing to do", style: "bg-slate-100 text-slate-600" },
-  ignore: { label: "Ignore", hint: "Spam or unrelated", style: "bg-slate-100 text-slate-500" },
+export const DECISION_META: Record<Decision, { label: string; hint: string; style: string; bar: string }> = {
+  escalate: { bar: "bg-[var(--d-escalate)]", label: "Escalate now", hint: "Serious or likely to leave: an owner should act today", style: "bg-red-100 text-red-800" },
+  reply: { bar: "bg-[var(--d-reply)]", label: "Reply", hint: "A problem or question: the business should respond", style: "bg-amber-100 text-amber-800" },
+  idea: { bar: "bg-[var(--d-idea)]", label: "Log idea", hint: "A suggestion worth tracking", style: "bg-sky-100 text-sky-800" },
+  thank: { bar: "bg-[var(--d-thank)]", label: "Thank", hint: "Praise: say thanks or share it", style: "bg-emerald-100 text-emerald-800" },
+  none: { bar: "bg-[var(--d-none)]", label: "No action", hint: "Neutral or minor: nothing to do", style: "bg-slate-100 text-slate-600" },
+  ignore: { bar: "bg-[var(--d-none)]", label: "Ignore", hint: "Spam or unrelated", style: "bg-slate-100 text-slate-500" },
 };
 
 /** Priority order for the action queue (lower = first). */
