@@ -4,7 +4,7 @@ import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
 import { HOSTED, monthlyLimit, usedThisMonth } from "@/lib/plans";
 import { getBonus } from "@/lib/promo";
-import { PRICES, billingEnabled, paddleEnv } from "@/lib/paddle";
+import { PRICES, YEARLY_PRICES, billingEnabled, paddleEnv, yearlyEnabled } from "@/lib/paddle";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,6 @@ export async function GET() {
     hosted: HOSTED, enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
     used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.plan), bonus: await getBonus(g.user.workspaceId),
     workspaceId: g.user.workspaceId, email: g.user.email,
-    ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES } : {}),
+    ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),
   });
 }

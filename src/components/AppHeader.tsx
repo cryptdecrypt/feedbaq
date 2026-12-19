@@ -15,6 +15,7 @@ const I = {
   billing: "M3 7h18v10H3zM3 11h18",
   bench: "M5 19V9M12 19V5M19 19v-7",
   plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4",
+  cog: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-4l-.5 2.5-1.5 1L7 7l-2 4 2 1v1l-2 1 2 4 2-.5 1.5 1 .5 2.5h4l.5-2.5 1.5-1 2 .5 2-4-2-1z",
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
 };
 function Icon({ d }: { d: string }) {
@@ -22,7 +23,7 @@ function Icon({ d }: { d: string }) {
 }
 
 /** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
-export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" }) {
+export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
   useEffect(() => {
@@ -44,6 +45,7 @@ export function AppHeader({ active }: { active: "inbox" | "topics" | "team" | "r
     { key: "integrations", href: "/integrations", label: "Integrations", icon: I.plug, show: admin },
     { key: "team", href: "/team", label: "Team", icon: I.team, show: true },
     { key: "billing", href: "/billing", label: "Billing", icon: I.billing, show: admin && hosted },
+    { key: "settings", href: "/settings", label: "Settings", icon: I.cog, show: true },
   ];
   const shown = items.filter((x) => x.show);
   const link = (on: boolean) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-brand-soft font-semibold text-brand" : "text-muted hover:bg-slate-100 hover:text-foreground"}`;

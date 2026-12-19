@@ -5,11 +5,16 @@ export const paddleEnv = () => (process.env.PADDLE_ENV === "production" ? "produ
 export const PRICES: Record<string, string | undefined> = {
   starter: process.env.PADDLE_PRICE_STARTER, pro: process.env.PADDLE_PRICE_PRO, business: process.env.PADDLE_PRICE_BUSINESS,
 };
+/** Optional yearly prices (20% off). The annual toggle only appears when all three are set. */
+export const YEARLY_PRICES: Record<string, string | undefined> = {
+  starter: process.env.PADDLE_PRICE_STARTER_YEARLY, pro: process.env.PADDLE_PRICE_PRO_YEARLY, business: process.env.PADDLE_PRICE_BUSINESS_YEARLY,
+};
+export const yearlyEnabled = () => !!(YEARLY_PRICES.starter && YEARLY_PRICES.pro && YEARLY_PRICES.business);
 export const billingEnabled = () => !!(process.env.PADDLE_CLIENT_TOKEN && process.env.PADDLE_WEBHOOK_SECRET && PRICES.starter && PRICES.pro && PRICES.business);
 
 export function planForPrice(priceId: string | undefined): string | null {
   if (!priceId) return null;
-  return Object.entries(PRICES).find(([, id]) => id === priceId)?.[0] ?? null;
+  return [...Object.entries(PRICES), ...Object.entries(YEARLY_PRICES)].find(([, id]) => id === priceId)?.[0] ?? null;
 }
 
 /** Header format: "ts=1671552777;h1=<hex hmac sha256 of `${ts}:${rawBody}`>". Rejects anything older than 5 minutes. */

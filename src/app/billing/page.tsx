@@ -4,13 +4,13 @@ import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
 type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null;
-  workspaceId: number; email: string; clientToken?: string; prices?: Record<string, string> };
+  workspaceId: number; email: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
-  { key: "starter", name: "Starter", price: "$7", feats: ["2,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"] },
-  { key: "pro", name: "Pro", price: "$17", feats: ["15,000 reviews/month", "AI reply drafts", "Audit log", "Everything in Starter"] },
-  { key: "business", name: "Business", price: "$47", feats: ["50,000 reviews/month", "Priority support", "Guided onboarding", "Everything in Pro"] },
+  { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "Unlimited team members", "Custom topics", "CSV export"] },
+  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "AI reply drafts", "Escalation alerts and API", "Everything in Starter"] },
+  { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "Priority support", "Guided onboarding", "Everything in Pro"] },
 ];
 
 function loadPaddle(): Promise<PaddleJs> {
@@ -27,7 +27,7 @@ function loadPaddle(): Promise<PaddleJs> {
 
 export default function Billing() {
   const [cfg, setCfg] = useState<Cfg | null>(null); const [msg, setMsg] = useState("");
-  const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
+  const [yearly, setYearly] = useState(false); const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
   const [ref, setRef] = useState<{ code: string; rewarded: number; max: number; bonusEach: number } | null>(null);
   useEffect(() => {
     const pr = new URLSearchParams(window.location.search).get("promo"); if (pr) Promise.resolve().then(() => { setCode(pr); setDisc(pr); });
@@ -50,7 +50,7 @@ export default function Billing() {
       if (cfg.env === "sandbox") p.Environment.set("sandbox");
       p.Initialize({ token: cfg.clientToken });
       p.Checkout.open({
-        items: [{ priceId: cfg.prices[key], quantity: 1 }],
+        items: [{ priceId: (yearly && cfg.yearlyPrices ? cfg.yearlyPrices : cfg.prices)[key], quantity: 1 }],
         customData: { workspace_id: String(cfg.workspaceId) },
         customer: { email: cfg.email },
         ...(disc.trim() ? { discountCode: disc.trim() } : {}),
@@ -67,10 +67,19 @@ export default function Billing() {
       {paid && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm text-brand">Thanks! Your plan updates within a minute. Refresh this page to see it.</p>}
       {cfg && (
         <>
-          <section className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
-            <div>Current plan: <b className="capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan}</b>{cfg.status && <span className="text-muted"> · {cfg.status}</span>}</div>
-            {cfg.limit != null && <div className="mt-1 text-muted">{cfg.used.toLocaleString()} of {cfg.limit.toLocaleString()} reviews used this month</div>}
-            {!!cfg.bonus && <div className="mt-1 text-muted">Bonus decisions: <b>{cfg.bonus.toLocaleString()}</b> (used only after your monthly limit)</div>}
+          <section className="rounded-2xl border border-line bg-white p-5 shadow-sm text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan}</span>
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>
+                {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
+              {!!cfg.bonus && <span className="text-xs text-muted">Bonus decisions: <b>{cfg.bonus.toLocaleString()}</b></span>}
+            </div>
+            {cfg.limit != null && (
+              <div className="mt-3">
+                <div className="flex justify-between text-xs text-muted"><span>Reviews decided this month</span><span>{Math.min(cfg.used, cfg.limit).toLocaleString()} of {cfg.limit.toLocaleString()}</span></div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${cfg.used / cfg.limit > 0.9 ? "bg-red-500" : "bg-brand"}`} style={{ width: `${Math.min(100, (cfg.used / cfg.limit) * 100)}%` }} /></div>
+              </div>
+            )}
             {!cfg.hosted && <div className="mt-1 text-muted">This is a self-hosted install: there are no limits and nothing to pay.</div>}
           </section>
           {cfg.hosted && (
@@ -94,19 +103,44 @@ export default function Billing() {
             </section>
           )}
           {cfg.enabled ? (
-            <section className="grid gap-4 sm:grid-cols-3">
-              {PLANS.map((p) => (
-                <div key={p.key} className={`rounded-2xl border bg-white p-5 shadow-sm ${cfg.plan === p.key ? "border-brand" : "border-line"}`}>
-                  <div className="font-semibold">{p.name}</div>
-                  <div className="mt-1 text-2xl font-bold">{p.price}<span className="text-sm font-normal text-muted">/mo</span></div>
-                  <ul className="mt-3 space-y-1 text-sm text-muted">{p.feats.map((f) => <li key={f}>{f}</li>)}</ul>
-                  <button disabled={cfg.plan === p.key} onClick={() => choose(p.key)}
-                    className="mt-4 w-full rounded-full bg-brand px-4 py-2 text-sm font-medium text-white disabled:cursor-default disabled:bg-line disabled:text-muted">
-                    {cfg.plan === p.key ? "Current plan" : "Choose " + p.name}
-                  </button>
+            <>
+              {cfg.yearlyPrices && (
+                <div className="flex justify-center">
+                  <div className="inline-flex rounded-full border border-line bg-white p-1 text-sm" role="group" aria-label="Billing period">
+                    <button onClick={() => setYearly(false)} className={`rounded-full px-4 py-1.5 ${!yearly ? "bg-brand font-semibold text-white" : "text-muted"}`}>Monthly</button>
+                    <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 ${yearly ? "bg-brand font-semibold text-white" : "text-muted"}`}>Annually <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[11px] ${yearly ? "bg-white/25" : "bg-green-100 text-green-800"}`}>Save 20%</span></button>
+                  </div>
                 </div>
-              ))}
-            </section>
+              )}
+              <section className="grid gap-4 sm:grid-cols-3">
+                {PLANS.map((p) => {
+                  const ann = yearly && !!cfg.yearlyPrices;
+                  return (
+                    <div key={p.key} className={`rounded-2xl border bg-white p-5 shadow-sm ${cfg.plan === p.key ? "border-brand ring-1 ring-brand" : "border-line"}`}>
+                      <div className="font-semibold">{p.name}</div>
+                      <div className="mt-1 text-3xl font-bold">${ann ? (p.yearly / 12).toFixed(2) : p.price}<span className="text-sm font-normal text-muted">/mo</span></div>
+                      <div className="h-5 text-xs text-muted">{ann ? `Billed $${p.yearly} per year (was $${p.price * 12})` : "Billed monthly"}</div>
+                      <ul className="mt-3 space-y-1 text-sm text-muted">{p.feats.map((f) => <li key={f}>✓ {f}</li>)}</ul>
+                      <button disabled={cfg.plan === p.key} onClick={() => choose(p.key)}
+                        className="mt-4 w-full rounded-full bg-brand px-4 py-2 text-sm font-medium text-white disabled:cursor-default disabled:bg-line disabled:text-muted">
+                        {cfg.plan === p.key ? "Current plan" : "Choose " + p.name}
+                      </button>
+                    </div>
+                  );
+                })}
+              </section>
+              <section className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare plans</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
+                  <tbody>
+                    {([["Reviews decided per month", "200", "2,000", "15,000", "50,000"], ["One action per review", "✓", "✓", "✓", "✓"], ["Custom topics and rules", "✓", "✓", "✓", "✓"], ["Team members", "✓", "✓", "✓", "✓"],
+                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["AI reply drafts", "✓", "", "✓", "✓"], ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
+                      <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c || "–"}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </>
           ) : <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
           {cfg.enabled && (
             <div className="flex items-center gap-2 text-sm">
