@@ -28,7 +28,7 @@ const ITEMS: { key: string; name: string; line: string; icon: string; demo: Reac
   { key: "bugs", name: "Bug rewards", line: "Report a bug from the app and earn bonus decisions when it is confirmed.", icon: "M9 8a3 3 0 016 0M8 8h8v6a4 4 0 01-8 0zM4 9l4 2M4 15h4M5 20l4-3M20 9l-4 2M20 15h-4M19 20l-4-3",
     demo: <><Row i={0} c={AMBER} tag="Report">Describe the bug, add a screenshot</Row><Row i={1} c={BLUE} tag="Review">We check and confirm it</Row><Row i={2} c={GREEN} tag="Reward">Bonus decisions are added</Row></> },
   { key: "pos", name: "Point of sale", line: "Ring up a sale, keep stock in step and send the receipt on WhatsApp with a review link.", icon: "M5 10h14v10H5zM8 10V4h8v6M9 17h6",
-    demo: <><Row i={0} c={BLUE} tag="Cart">2 x Iced coffee, 1 x Toast</Row><Row i={1} c={AMBER} tag="Pay">Cash, QRIS, transfer or card, recorded</Row><Row i={2} c={GREEN} tag="After">Receipt sent with a review link</Row></> },
+    demo: <><Row i={0} c={BLUE} tag="Cart">2 x Iced coffee, 1 x Toast</Row><Row i={1} c={AMBER} tag="Pay">Cash, card, transfer or QR, recorded</Row><Row i={2} c={GREEN} tag="After">Receipt sent with a review link</Row></> },
   { key: "bookings", name: "Bookings and customers", line: "Take bookings online, avoid double bookings and see what each customer spent.", icon: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
     demo: <><Row i={0} c={BLUE} tag="Online">Haircut, Saturday 10:00</Row><Row i={1} c={AMBER} tag="Check">Warns when two bookings overlap</Row><Row i={2} c={GREEN} tag="Remind">One tap to remind on WhatsApp</Row></> },
 ];

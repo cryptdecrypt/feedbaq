@@ -16,10 +16,12 @@ export const when = (iso: string, timeZone: string) => new Intl.DateTimeFormat("
 /** Cleans a typed amount. Rupiah has no decimals, so "15.000" means fifteen thousand. */
 export const amount = (v: string, currency: string | undefined) => (currency === "IDR" || !currency ? v.replace(/\D/g, "") : v.replace(/[^\d.]/g, ""));
 
+const DIAL: Record<string, string> = { "Asia/Jakarta": "62", "Asia/Makassar": "62", "Asia/Jayapura": "62", "Asia/Kuala_Lumpur": "60", "Asia/Singapore": "65", "Europe/London": "44", "Europe/Berlin": "49", "Australia/Sydney": "61", "Asia/Tokyo": "81", "Asia/Kolkata": "91", "Asia/Dubai": "971" };
+
 /** WhatsApp link. A local number (leading 0) gets the business's country code. */
 export function waLink(phone: string | null, text: string, timeZone?: string) {
-  const code = timeZone === "Asia/Kuala_Lumpur" ? "60" : timeZone === "Asia/Singapore" ? "65" : "62";
-  const n = (phone ?? "").replace(/\D/g, "").replace(/^0/, code);
+  const code = DIAL[timeZone ?? ""] ?? "";
+  const n = (phone ?? "").replace(/\D/g, "").replace(/^0/, code || "0");
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 

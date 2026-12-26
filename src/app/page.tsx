@@ -46,7 +46,7 @@ const COMPARE = [
 const ROWS = [
   { id: "cashier", name: "Point of sale", title: "Sell, take payment and close the day.", tone: "bg-gradient-to-br from-indigo-600 to-violet-600",
     text: "Tap the items, choose how the customer pays and send the receipt. Open a shift in the morning and count the drawer at night.",
-    points: ["Cash, QRIS, transfer, card and pay later", "Barcode scanning, saved orders, tax and service charge", "See at once whether the drawer is over or short"],
+    points: ["Cash, card, bank transfer, QR and pay later", "Barcode scanning, saved orders, tax and service charge", "See at once whether the drawer is over or short"],
     art: <Tablet src="/shots/pos.png" alt="Feedbaq cashier screen" /> },
   { id: "bookings", name: "Bookings and customers", title: "Fill the calendar and remember every visit.", tone: "bg-gradient-to-br from-sky-500 to-indigo-600",
     text: "Customers book from your link. You see who is coming, what they bought before and what they still owe.",
@@ -81,7 +81,7 @@ export default function Landing() {
 
       <div className="border-b border-line bg-white">
         <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-8 gap-y-2 px-6 py-5 text-sm font-semibold text-muted">
-          {["Cash and QRIS", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
+          {["Cash and card", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
         </ul>
       </div>
 

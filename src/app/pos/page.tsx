@@ -11,7 +11,7 @@ type Item = { id: number; name: string; sku: string | null; kind: string; price:
 type Sale = { id: number; number: number; total: number; method: string; voided_at: string | null; created_at: string; customer: string | null; owed: number };
 type Line = { itemId: number; qty: number };
 type Hold = { id: number; name: string; lines: Line[]; created_at: string; customer_id: number | null; customer: string | null; phone: string | null; discount: number; staff: string | null; booking_id: number | null };
-const METHOD: Record<string, string> = { cash: "Cash", qris: "QRIS", transfer: "Transfer", card: "Card", debt: "Pay later" };
+const METHOD: Record<string, string> = { cash: "Cash", qris: "QR", transfer: "Transfer", card: "Card", debt: "Pay later" };
 const chip = (on: boolean) => `min-h-11 rounded-lg border text-xs font-semibold ${on ? "border-brand bg-brand text-white" : "border-line"}`;
 
 export default function Pos() {
@@ -46,7 +46,7 @@ export default function Pos() {
   }, []);
 
   const s = items.data?.settings;
-  const cur = s?.currency ?? "IDR";
+  const cur = s?.currency ?? "USD";
   const fmt = (n: number) => money(n, cur);
   const all = items.data?.items.filter((i) => i.active) ?? [];
   const found = all.filter((i) => i.name.toLowerCase().includes(q.toLowerCase()) || (i.sku ?? "").toLowerCase() === q.trim().toLowerCase());
@@ -171,10 +171,10 @@ export default function Pos() {
                   <input className={input} inputMode="numeric" placeholder="Discount" aria-label="Discount" value={discount} onChange={(e) => setDiscount(amount(e.target.value, cur))} />
                   <input className={input} maxLength={60} placeholder="Served by" aria-label="Served by" value={staff} onChange={(e) => setStaff(e.target.value)} />
                 </div>
-                <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Payment method">{Object.entries(METHOD).map(([k, v]) => <button key={k} role="radio" aria-checked={method === k} onClick={() => { setMethod(k); setCash(""); }} className={chip(method === k)}>{v}</button>)}</div>
-                {method === "cash" && total > 0 && cur === "IDR" && (
+                <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Payment method">{Object.entries(METHOD).map(([k, v]) => <button key={k} role="radio" aria-checked={method === k} onClick={() => { setMethod(k); setCash(""); }} className={chip(method === k)}>{k === "qris" && cur === "IDR" ? "QRIS" : v}</button>)}</div>
+                {method === "cash" && total > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {[...new Set([total, Math.ceil(total / 10000) * 10000, Math.ceil(total / 50000) * 50000, Math.ceil(total / 100000) * 100000])].map((v) => <button key={v} type="button" className={`${quiet} !px-3 !text-xs`} onClick={() => setCash(String(v))}>{v === total ? "Exact" : fmt(v)}</button>)}
+                    {[...new Set([total, ...(cur === "IDR" ? [10000, 50000, 100000] : [5, 10, 20]).map((n) => Math.ceil(total / n) * n)])].map((v) => <button key={v} type="button" className={`${quiet} !px-3 !text-xs`} onClick={() => setCash(String(v))}>{v === total ? "Exact" : fmt(v)}</button>)}
                   </div>
                 )}
                 {method === "cash" && <input className={input} inputMode="numeric" placeholder="Cash received" aria-label="Cash received" value={cash} onChange={(e) => setCash(amount(e.target.value, cur))} />}

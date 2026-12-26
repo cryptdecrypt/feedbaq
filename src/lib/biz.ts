@@ -13,7 +13,7 @@ export function ensureBiz() {
   ready ??= ensureSchema().then(() => db.execute(sql.raw(`
     CREATE TABLE IF NOT EXISTS biz_settings (
       workspace_id INTEGER PRIMARY KEY REFERENCES workspace(id) ON DELETE CASCADE, public_id TEXT NOT NULL UNIQUE,
-      business_name TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'IDR', timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+      business_name TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'USD', timezone TEXT NOT NULL DEFAULT 'UTC',
       phone TEXT, address TEXT, booking_open BOOLEAN NOT NULL DEFAULT false);
     CREATE TABLE IF NOT EXISTS biz_customer (
       id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
@@ -45,6 +45,8 @@ export function ensureBiz() {
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS close_time TEXT NOT NULL DEFAULT '21:00';
     ALTER TABLE biz_customer ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'app';
     ALTER TABLE biz_sale_line ADD COLUMN IF NOT EXISTS tracked BOOLEAN NOT NULL DEFAULT true;
+    ALTER TABLE biz_settings ALTER COLUMN currency SET DEFAULT 'USD';
+    ALTER TABLE biz_settings ALTER COLUMN timezone SET DEFAULT 'UTC';
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS tax_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS service_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
     ALTER TABLE biz_item ADD COLUMN IF NOT EXISTS sku TEXT;

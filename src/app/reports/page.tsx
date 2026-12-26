@@ -10,7 +10,7 @@ export default function Reports() {
   const [days, setDays] = useState(30);
   const { data, error, busy, act } = useBiz<R>(`report?days=${days}`);
   const [f, setF] = useState({ label: "", amount: "", date: today() });
-  const fmt = (n: number) => money(n, data?.settings.currency ?? "IDR");
+  const fmt = (n: number) => money(n, data?.settings.currency ?? "USD");
   const max = Math.max(1, ...(data?.daily.map((d) => d.revenue) ?? []));
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -37,7 +37,7 @@ export default function Reports() {
             <section className={card}>
               <h2 className="font-bold">Money by payment method</h2>
               <p className="text-xs text-muted">Sales by how they were paid. For the drawer itself, use the shift on the Point of sale page.</p>
-              <ul className="mt-2 divide-y divide-line text-sm">{data.byMethod.map((m) => <li key={m.method} className="flex justify-between gap-2 py-2"><span>{({ cash: "Cash", qris: "QRIS", transfer: "Transfer", card: "Card", debt: "Pay later" } as Record<string, string>)[m.method] ?? m.method} · {m.n} {m.n === 1 ? "sale" : "sales"}</span><b>{fmt(m.amount)}</b></li>)}</ul>
+              <ul className="mt-2 divide-y divide-line text-sm">{data.byMethod.map((m) => <li key={m.method} className="flex justify-between gap-2 py-2"><span>{({ cash: "Cash", qris: data.settings.currency === "IDR" ? "QRIS" : "QR", transfer: "Transfer", card: "Card", debt: "Pay later" } as Record<string, string>)[m.method] ?? m.method} · {m.n} {m.n === 1 ? "sale" : "sales"}</span><b>{fmt(m.amount)}</b></li>)}</ul>
             </section>
           )}
           {data.daily.length > 0 && (
