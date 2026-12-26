@@ -1,14 +1,14 @@
 import { BIZ_LABEL, BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
 import Link from "next/link";
+import { Phone, Tablet } from "@/components/Devices";
 import { FlowDiagram } from "@/components/FlowDiagram";
+import { HeroSlides } from "@/components/HeroSlides";
 import { Logo } from "@/components/Logo";
 import { InsightsPanel, ProductPreviews, ReviewFan } from "@/components/ProductPreviews";
 import { ProductShowcase } from "@/components/ProductShowcase";
 import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Sticker } from "@/components/Sticker";
 import { StatusDiagram } from "@/components/StatusDiagram";
-import { TriageBoard } from "@/components/TriageBoard";
 import { DECISION_META, type Decision } from "@/lib/decision";
 import FAQ from "@/lib/faq";
 
@@ -35,20 +35,34 @@ const PLANS = [
 ];
 
 const COMPARE = [
-  ["Podium", "Per business, sales-led", "Core $399/mo, Pro $599/mo"],
-  ["Birdeye", "Per location", "Shown only after you enter a business email"],
-  ["ReviewTrackers", "Per location", "Not public: call sales"],
-  ["Trustpilot", "Per domain, quote-based", "From about $259/mo"],
-  ["Reputation", "Per location", "From about $80/mo"],
-  ["Grade.us", "Per seat", "From $25 to $110/seat"],
-  ["Feedbaq", "Per workspace, unlimited seats", "From $7/mo, free tier included"],
+  ["What you pay for", "Each location or each seat", "One flat price per workspace"],
+  ["Adding a teammate", "Often costs extra", "Free, as many as you like"],
+  ["Seeing the price", "Often after a sales call", "On this page"],
+  ["Monthly entry price", "From $25 a seat to $399, on published examples", "From $7, with a free plan"],
+  ["Cashier, bookings and customers", "Usually a separate tool", "Included in every plan"],
 ];
 
 
-const STATS = [
-  { n: "6", l: "clear actions, so your team knows what to do with every review", g: "from-indigo-500 to-violet-600" },
-  { n: "7+", l: "languages for your customers, including Indonesian and English", g: "from-sky-500 to-indigo-600" },
-  { n: "200", l: "free decisions every month, with no card and no expiry", g: "from-emerald-500 to-teal-600" },
+const ROWS = [
+  { id: "cashier", name: "Point of sale", title: "Sell, take payment and close the day.", tone: "bg-gradient-to-br from-indigo-600 to-violet-600",
+    text: "Tap the items, choose how the customer pays and send the receipt. Open a shift in the morning and count the drawer at night.",
+    points: ["Cash, QRIS, transfer, card and pay later", "Barcode scanning, saved orders, tax and service charge", "See at once whether the drawer is over or short"],
+    art: <Tablet src="/shots/pos.png" alt="Feedbaq cashier screen" /> },
+  { id: "bookings", name: "Bookings and customers", title: "Fill the calendar and remember every visit.", tone: "bg-gradient-to-br from-sky-500 to-indigo-600",
+    text: "Customers book from your link. You see who is coming, what they bought before and what they still owe.",
+    points: ["A booking page with your services and opening hours", "Charge a booking straight from the calendar", "WhatsApp reminders and receipts that ask for a review"],
+    art: <Phone src="/shots/booking.png" alt="Online booking page" className="mx-auto w-56" /> },
+  { id: "reports", name: "Reports", title: "Know what sold and what is left.", tone: "bg-gradient-to-br from-emerald-500 to-teal-600",
+    text: "Sales, expenses and estimated profit by day, with best sellers and low stock on the same page.",
+    points: ["Takings by payment method and by staff member", "Stock that goes down with each sale", "Download your sales as a spreadsheet file"],
+    art: <Tablet src="/shots/reports.png" alt="Feedbaq sales report" /> },
+];
+
+const TYPES = [
+  { name: "Café and food", tone: "bg-indigo-600", text: "Keep a table's order open, then take payment when they leave.", uses: ["Saved orders", "Service charge and tax", "Best sellers"] },
+  { name: "Salon and wellness", tone: "bg-fuchsia-700", text: "Let clients pick a time, and know who served them.", uses: ["Online booking", "Sales by staff", "Visit history"] },
+  { name: "Shop and retail", tone: "bg-sky-700", text: "Scan, sell and see what needs restocking.", uses: ["Barcode", "Stock levels", "Cash drawer"] },
+  { name: "Services", tone: "bg-teal-700", text: "Laundry, repair or studio: record the job and the unpaid balance.", uses: ["Pay later", "Part payments", "WhatsApp follow-up"] },
 ];
 
 const FOOT = {
@@ -60,73 +74,49 @@ const FOOT = {
 export default function Landing() {
   return (
     <>
-      <div className="mesh">
-        <SiteHeader />
-        <main>
-          <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-12 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
-            <div>
-              <Link href="/#pricing" className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 p-1 pr-4 text-sm shadow-sm">
-                <span className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand">Free to start</span>
-                <span className="text-muted">200 decisions every month →</span>
-              </Link>
-              <h1 className="mt-6 text-[clamp(2.9rem,7vw,5.4rem)] font-bold leading-[0.95]">Every review,<br />decided.</h1>
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-                Connect your review sources once. Feedbaq pulls new reviews on a schedule, assigns each one a clear action
-                (escalate, reply, thank or ignore) and alerts your team the moment something needs them.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className={primary}>Start free</Link>
-                <Link href="/#decisions" className={ghost}>See how it decides</Link>
-              </div>
-              <p className="mt-5 text-sm text-muted">Paid plans from $7 a month. No contract, cancel any time.</p>
-            </div>
-            <div className="relative">
-              <Sticker className="-top-8 left-6 z-20" arrow="down-left">Sorted by priority</Sticker>
-              <div className="rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-white/40 to-sky-200/60 p-3 sm:p-5">
-                <TriageBoard />
-              </div>
-              <Sticker className="-bottom-5 right-6 z-20" arrow="none">Click a row to see why</Sticker>
-            </div>
-          </section>
-        </main>
+      <div className="hero-band text-white">
+        <div className="text-foreground"><SiteHeader /></div>
+        <main><HeroSlides /></main>
       </div>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <Reveal className="grid gap-4 md:grid-cols-[1fr_2.4fr] md:items-center md:gap-10">
-          <div>
-            <div className={eyebrow}>Why teams upgrade</div>
-            <h2 className="mt-2 text-2xl font-bold leading-tight">Answer the right customer first.</h2>
-            <p className="mt-2 text-muted">Start free. Upgrade when your reviews grow and you want hourly sync and more reply drafts.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {STATS.map((s) => (
-              <div key={s.n} className={`rounded-3xl bg-gradient-to-br ${s.g} p-6 text-white shadow-xl shadow-indigo-900/10`}>
-                <div className="font-display text-5xl font-bold">{s.n}</div>
-                <p className="mt-2 text-sm leading-snug text-white/85">{s.l}</p>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-      </section>
+      <div className="border-b border-line bg-white">
+        <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-8 gap-y-2 px-6 py-5 text-sm font-semibold text-muted">
+          {["Cash and QRIS", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
+        </ul>
+      </div>
 
-      <section id="business" className="mx-auto max-w-6xl px-6 py-16">
-        <Reveal>
-          <div className={eyebrow}>For shops, salons and cafés</div>
-          <h2 className={h2}>The till that brings customers back.</h2>
-          <p className="mt-3 max-w-2xl text-muted">Take the booking, charge it, send the receipt on WhatsApp with a review link, and see who needs a follow-up. One place, from the free plan up.</p>
+      <div id="business">
+        {ROWS.map((r, i) => (
+          <section key={r.id} id={r.id} className={i % 2 ? "bg-white" : ""}>
+            <Reveal className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 md:py-20 lg:grid-cols-2 lg:gap-16">
+              <div className={`rounded-[2rem] p-6 md:p-10 ${r.tone} ${i % 2 ? "lg:order-2" : ""}`}>{r.art}</div>
+              <div>
+                <div className={eyebrow}>{r.name}</div>
+                <h2 className={h2}>{r.title}</h2>
+                <p className="mt-4 max-w-md text-muted">{r.text}</p>
+                <ul className="mt-6 max-w-md divide-y divide-line border-y border-line">
+                  {r.points.map((t) => <li key={t} className="flex gap-3 py-3 text-[15px]"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden="true" />{t}</li>)}
+                </ul>
+                <Link href="/signup" className="mt-6 inline-flex min-h-11 items-center gap-1 font-semibold text-brand hover:underline">Try it free →</Link>
+              </div>
+            </Reveal>
+          </section>
+        ))}
+      </div>
+
+      <section className="mx-auto max-w-6xl px-6 py-20">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>For every kind of business</div>
+          <h2 className={h2}>Set up around how you sell.</h2>
         </Reveal>
-        <Reveal>
-          <div className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[["Cashier", "Cash, QRIS, transfer, card and pay-later. Barcode scanning, saved orders, tax and service charge."],
-              ["Cash drawer", "Open a shift, note money in and out, count at closing and see at once if it matches."],
-              ["Customers and credit", "Purchase history per customer, unpaid balances and part payments."],
-              ["Bookings", "Customers book from your link within your opening hours. Charge the booking in one tap."],
-              ["Reports", "Sales, expenses, estimated profit, best sellers, low stock and sales by staff member."],
-              ["Reviews after every visit", "Each receipt invites a review. Unhappy ones surface first, so you can make it right."]].map(([t, d]) => (
-              <div key={t} className="border-l-2 border-brand pl-4"><h3 className="font-bold">{t}</h3><p className="mt-1 text-sm text-muted">{d}</p></div>
-            ))}
-          </div>
-          <div className="mt-8"><Link href="/signup" className={primary}>Start free</Link></div>
+        <Reveal className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {TYPES.map((t) => (
+            <div key={t.name} className={`flex flex-col rounded-3xl p-6 text-white ${t.tone}`}>
+              <h3 className="text-xl font-bold">{t.name}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-white/90">{t.text}</p>
+              <ul className="mt-5 space-y-1 border-t border-white/25 pt-4 text-sm font-semibold">{t.uses.map((u) => <li key={u}>{u}</li>)}</ul>
+            </div>
+          ))}
         </Reveal>
       </section>
 
@@ -289,21 +279,22 @@ export default function Landing() {
           </Reveal>
 
           <Reveal className="mt-20">
-            <h3 className="text-2xl font-bold">Why Feedbaq costs less</h3>
-            <p className="mt-2 max-w-2xl text-[15px] text-muted">Most review platforms bill per location or per seat, so costs rise as your team grows. Feedbaq focuses on one outcome, a clear decision for every review, and prices per workspace.</p>
-            <div className="mt-5 overflow-x-auto rounded-3xl bg-white p-4 md:p-6">
+            <h3 className="text-2xl font-bold">Pay for your business, not for every seat</h3>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">Bring your whole team and keep the same bill. Your money goes into serving customers, not into counting logins.</p>
+            <div className="mt-5 overflow-x-auto rounded-3xl bg-white p-4 shadow-xl shadow-indigo-900/5 md:p-6">
               <table className="w-full min-w-[560px] text-left text-[15px]">
-                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Platform</th><th className="pr-4 font-medium">How they charge</th><th className="font-medium">Public list price</th></tr></thead>
+                <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium"><span className="sr-only">Topic</span></th><th className="pr-4 font-medium">Typical review platforms</th><th className="rounded-t-xl bg-brand-soft px-4 font-bold text-brand">Feedbaq</th></tr></thead>
                 <tbody>
-                  {COMPARE.map((r) => (
-                    <tr key={r[0]} className={`border-b border-line last:border-0 ${r[0] === "Feedbaq" ? "font-semibold text-brand" : ""}`}>
-                      <td className="py-3 pr-4">{r[0]}</td><td className="pr-4 text-muted">{r[1]}</td><td>{r[2]}</td>
+                  {COMPARE.map(([topic, them, us]) => (
+                    <tr key={topic} className="border-b border-line last:border-0">
+                      <th scope="row" className="py-3 pr-4 font-semibold">{topic}</th><td className="pr-4 text-muted">{them}</td><td className="bg-brand-soft px-4 font-semibold text-brand">{us}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 max-w-2xl text-xs text-muted">Podium, Birdeye and ReviewTrackers are as shown on their own pricing pages in December 2026. The others are public list prices reported by third-party sources and may have changed. Their products also include features Feedbaq does not, such as listings management.</p>
+            <p className="mt-3 max-w-2xl text-xs text-muted">Based on public price information for several review platforms, checked in December 2026. Plans and prices vary and may have changed. Some of them include features Feedbaq does not, such as listings management.</p>
+            <div className="mt-5"><Link href="/signup" className={primary}>Start free</Link></div>
           </Reveal>
         </div>
       </section>
