@@ -70,7 +70,8 @@ export default function Bookings() {
               <div className="text-sm">{b.customer ?? "No name"}{b.service && ` · ${b.service}`}{b.staff && ` · with ${b.staff}`}</div>
               {b.note && <div className="text-xs text-muted">{b.note}</div>}
             </div>
-            {b.phone && <a className={quiet} target="_blank" rel="noopener noreferrer" href={waLink(b.phone, `Hi ${b.customer}, a reminder of your booking at ${data.settings.business_name}: ${when(b.starts_at, data.settings.timezone)}.`, data.settings.timezone)}>Remind on WhatsApp</a>}
+            {b.phone && <a className={quiet} target="_blank" rel="noopener noreferrer" href={waLink(b.phone, data.settings.currency === "IDR" ? `Halo ${b.customer}, mengingatkan jadwal Anda di ${data.settings.business_name}: ${when(b.starts_at, data.settings.timezone)}.` : `Hi ${b.customer}, a reminder of your booking at ${data.settings.business_name}: ${when(b.starts_at, data.settings.timezone)}.`, data.settings.timezone)}>Remind on WhatsApp</a>}
+            {canEdit && b.status === "booked" && <Link className={primary} href={`/pos?booking=${b.id}`}>Charge</Link>}
             {canEdit && <select aria-label="Status" className={`${input} !w-auto`} value={b.status} onChange={(e) => act({ action: "booking.status", id: b.id, status: e.target.value })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}
           </li>
         ))}

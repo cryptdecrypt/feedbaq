@@ -31,37 +31,39 @@ export async function POST(req: Request, ctx: Ctx) {
   const s = await settingsByPublicId((await ctx.params).slug);
   if (!s || s.plan === "suspended") return fail("Not found", 404);
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return fail("Please check the form.");
+  if (!p.success) return fail(s.currency === "IDR" ? "Periksa kembali isian Anda." : "Please check the form.");
   const b = p.data;
-  if (rateLimited(`public|${b.action}|${s.workspace_id}|${req.headers.get("x-forwarded-for") ?? "local"}`)) return fail("Too many attempts. Please try again later.", 429);
+  // Customers of a rupiah business read Indonesian.
+  const say = (en: string, id: string) => (s.currency === "IDR" ? id : en);
+  if (rateLimited(`public|${b.action}|${s.workspace_id}|${req.headers.get("x-forwarded-for") ?? "local"}`)) return fail(say("Too many attempts. Please try again later.", "Terlalu banyak percobaan. Coba lagi nanti."), 429);
 
   if (b.action === "review") {
     // Cap per business so a flood from many addresses cannot use up the monthly review allowance.
     const [n] = (await db.execute(sql`SELECT count(*)::int AS today FROM feedback WHERE workspace_id=${s.workspace_id} AND source='form' AND created_at > now() - interval '1 day'`)).rows as { today: number }[];
     const limit = monthlyLimit(s.plan);
     const [m] = (await db.execute(sql`SELECT count(*)::int AS n FROM feedback WHERE workspace_id=${s.workspace_id} AND source='form' AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`)).rows as { n: number }[];
-    if (n.today >= 50 || (limit != null && m.n >= Math.floor(limit / 2))) return fail("This business has received many reviews today. Please try again tomorrow.", 429);
+    if (n.today >= 50 || (limit != null && m.n >= Math.floor(limit / 2))) return fail(say("This business has received many reviews today. Please try again tomorrow.", "Ulasan hari ini sudah penuh. Silakan coba lagi besok."), 429);
     await insertRows(s.workspace_id, "form", [{ text: b.text, rating: b.rating, createdAt: new Date() }]);
     // Decide it in the background so the customer is not kept waiting.
     void classifyPending(s.workspace_id, s.plan, 5).catch((e) => console.error("public review:", (e as Error).message));
     return NextResponse.json({ ok: true });
   }
 
-  if (!s.booking_open) return fail("Online booking is closed.", 403);
+  if (!s.booking_open) return fail(say("Online booking is closed.", "Pemesanan online sedang ditutup."), 403);
   const item = (await db.execute(sql`SELECT id, coalesce(duration_min,60) AS duration FROM biz_item WHERE id=${b.itemId} AND workspace_id=${s.workspace_id} AND kind='service' AND active`)).rows[0] as { id: number; duration: number } | undefined;
-  if (!item) return fail("That service is not available.", 404);
+  if (!item) return fail(say("That service is not available.", "Layanan itu tidak tersedia."), 404);
   const cap = bizLimit(s.plan, "bookings");
   const [used] = (await db.execute(sql`SELECT count(*)::int AS n FROM biz_booking WHERE workspace_id=${s.workspace_id} AND source='online' AND status <> 'cancelled'
     AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`)).rows as { n: number }[];
-  if (cap != null && used.n >= cap) return fail("This business cannot take online bookings right now. Please contact them directly.", 429);
+  if (cap != null && used.n >= cap) return fail(say("This business cannot take online bookings right now. Please contact them directly.", "Pemesanan online sedang tidak bisa. Silakan hubungi langsung."), 429);
   const from = b.starts.slice(11), minutes = Number(from.slice(0, 2)) * 60 + Number(from.slice(3)) + item.duration;
   const closes = Number(s.close_time.slice(0, 2)) * 60 + Number(s.close_time.slice(3));
-  if (from < s.open_time || minutes > closes) return fail(`Choose a time between ${s.open_time} and ${s.close_time}, so the service ends before closing.`);
+  if (from < s.open_time || minutes > closes) return fail(say(`Choose a time between ${s.open_time} and ${s.close_time}, so the service ends before closing.`, `Pilih jam antara ${s.open_time} dan ${s.close_time}, supaya layanan selesai sebelum tutup.`));
   const starts = sql`(${b.starts}::timestamp AT TIME ZONE ${s.timezone})`;
   const [w] = (await db.execute(sql`SELECT (${starts} > now() AND ${starts} < now() + interval '90 days') AS ok,
     (SELECT count(*)::int FROM biz_booking WHERE workspace_id=${s.workspace_id} AND source='online' AND created_at > now() - interval '1 day') AS today`)).rows as { ok: boolean; today: number }[];
-  if (!w.ok) return fail("Choose a time in the next 90 days.");
-  if (w.today >= 100) return fail("This business cannot take more online bookings today. Please call them.", 429);
+  if (!w.ok) return fail(say("Choose a time in the next 90 days.", "Pilih waktu dalam 90 hari ke depan."));
+  if (w.today >= 100) return fail(say("This business cannot take more online bookings today. Please call them.", "Pemesanan online hari ini sudah penuh. Silakan telepon."), 429);
   const free = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(7422, ${s.workspace_id})`);
     if (await slotTaken(tx, s.workspace_id, starts, item.duration, null, s.capacity)) return false;
@@ -70,6 +72,6 @@ export async function POST(req: Request, ctx: Ctx) {
     await tx.execute(sql`INSERT INTO biz_booking (workspace_id, customer_id, item_id, starts_at, duration_min, note, source) VALUES (${s.workspace_id}, ${c.id}, ${item.id}, ${starts}, ${item.duration}, ${b.note || null}, 'online')`);
     return true;
   });
-  if (!free) return fail("That time is already taken. Please choose another.", 409);
+  if (!free) return fail(say("That time is already taken. Please choose another.", "Jam itu sudah terisi. Pilih jam lain."), 409);
   return NextResponse.json({ ok: true });
 }

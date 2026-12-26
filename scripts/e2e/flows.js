@@ -94,6 +94,64 @@ async page => {
 
   ok('bad source link is refused, not crashed', (await page.request.post(B + '/api/sources', { data: { type: 'feed_url', url: '', every: 'daily' }, headers: H })).status() === 400);
 
+  // cash drawer, tax, pay-later, saved orders, charging a booking
+  const st = o => api({ action: 'settings.save', businessName: 'Salon Final', currency: 'IDR', timezone: 'Asia/Jakarta', bookingOpen: true, capacity: 5, openTime: '09:00', closeTime: '21:00', ...o });
+  await st({ taxPct: 10, servicePct: 5 });
+  await api({ action: 'item.save', name: 'Kopi', kind: 'product', price: 20000, sku: '899123' });
+  const kopi = (await get('items')).items.find(i => i.name === 'Kopi');
+  ok('barcode stored', kopi.sku === '899123');
+  ok('shift opens once', (await api({ action: 'shift.open', cash: 100000 })).s === 200 && (await api({ action: 'shift.open', cash: 1 })).s === 409);
+  const line = { lines: [{ itemId: kopi.id, qty: 1 }] };
+  const taxed = await api({ action: 'sale.create', ref: 'money-ref-1', method: 'cash', paid: 50000, expected: 23100, staff: 'Sari', ...line });
+  ok('service then tax', taxed.s === 200 && taxed.j.sale.total === 23100, JSON.stringify(taxed.j));
+  ok('pay later needs a customer', (await api({ action: 'sale.create', ref: 'money-ref-2', method: 'debt', paid: 0, ...line })).s === 409);
+  const debtor = (await api({ action: 'customer.save', name: 'Bon Andi', phone: '0813' })).j.id;
+  ok('down payment must be partial', (await api({ action: 'sale.create', ref: 'money-ref-3', method: 'debt', paid: 23100, customerId: debtor, ...line })).s === 409);
+  const debt = (await api({ action: 'sale.create', ref: 'money-ref-4', method: 'debt', paid: 3100, customerId: debtor, ...line })).j.sale;
+  const owed = async () => (await get('receipt?id=' + debt.id)).sale.owed;
+  ok('owes the rest', (await owed()) === 20000);
+  const pays = await Promise.all([1, 2].map(_ => api({ action: 'payment.add', ref: 'pay-ref-000' + _, saleId: debt.id, amount: 15000, method: 'cash' })));
+  ok('cannot overpay, even at once', pays.map(x => x.s).sort().join() === '200,409' && (await owed()) === 5000, pays.map(x => x.s).join());
+  for (let i = 0; i < 2; i++) await api({ action: 'cash.move', ref: 'cash-ref-001', amount: -5000, label: 'beli es' });
+  // 100000 float + 23100 cash sale + 3100 down payment + 15000 repayment - 5000 out
+  const expected = (await get('shift')).open.expected;
+  ok('drawer expected', expected === 136200, String(expected));
+  await api({ action: 'sale.void', id: taxed.j.sale.id });
+  const closed = await api({ action: 'shift.close', counted: 113100 });
+  ok('close after void matches', closed.s === 200 && closed.j.expected === 113100, JSON.stringify(closed.j));
+  ok('report shows debt', (await get('report?days=7')).owed === 5000);
+  ok('debtor cannot be deleted', (await api({ action: 'customer.delete', id: debtor })).s === 409);
+  // cash taken in a closed shift is handed back from the next one
+  const old = (await api({ action: 'sale.create', ref: 'money-ref-6', method: 'cash', paid: 30000, ...line })).j.sale;   // 23100 with service and tax
+  await api({ action: 'shift.open', cash: 50000 });
+  await api({ action: 'sale.void', id: old.id });
+  const after = (await get('shift')).open.expected;
+  ok('refund leaves today drawer', after === 50000 - 23100, String(after));
+  await api({ action: 'shift.close', counted: after });
+  await api({ action: 'hold.save', name: 'Meja 9', discount: 1000, staff: 'Sari', lines: [{ itemId: kopi.id, qty: 1 }] });
+  const h9 = (await get('holds')).holds[0];
+  ok('order keeps discount and staff', h9.discount === 1000 && h9.staff === 'Sari');
+  const twice = await Promise.all([7, 8].map(n => api({ action: 'sale.create', ref: 'money-ref-' + n, method: 'qris', paid: 0, holdId: h9.id, ...line })));
+  ok('saved order paid once', twice.map(x => x.s).sort().join() === '200,409', twice.map(x => x.s).join());
+  await api({ action: 'hold.save', name: 'Meja 3', lines: [{ itemId: kopi.id, qty: 2 }] });
+  const hold = (await get('holds')).holds[0];
+  ok('order saved', hold.name === 'Meja 3' && hold.lines[0].qty === 2);
+  await api({ action: 'hold.delete', id: hold.id });
+  await api({ action: 'booking.create', starts: '2027-03-01T10:00', duration: 30, itemId: svc.id, customerId: debtor });
+  const bk = (await get('bookings?day=2027-03-01')).bookings[0];
+  await api({ action: 'sale.create', ref: 'money-ref-5', method: 'qris', paid: 0, bookingId: bk.id, customerId: debtor, lines: [{ itemId: svc.id, qty: 1 }] });
+  ok('charged booking is done', (await get('booking?id=' + bk.id)).booking.status === 'done');
+  ok('booking charged once', (await api({ action: 'sale.create', ref: 'money-ref-9', method: 'qris', paid: 0, bookingId: bk.id, lines: [{ itemId: svc.id, qty: 1 }] })).s === 409);
+  // the till screen itself: scan, save for later, resume, pay
+  await st({ taxPct: 0, servicePct: 0 });
+  await page.goto(B + '/pos');
+  await page.getByLabel('Search items').fill('899123');
+  await page.getByLabel('Search items').press('Enter');
+  await page.getByRole('button', { name: 'Complete sale' }).waitFor();
+  await page.getByRole('button', { name: 'Complete sale' }).click();
+  await page.getByRole('link', { name: /Send by WhatsApp/ }).waitFor();
+  ok('scan and sell on screen', /Terima|struk/.test(decodeURIComponent(await page.getByRole('link', { name: /Send by WhatsApp/ }).getAttribute('href'))));
+
   // customers, history, exports
   const c = await api({ action: 'customer.save', name: '=HYPERLINK("x")', phone: '0812' });
   const csv = await (await page.request.get(B + '/api/biz/export?kind=customers')).text();
@@ -101,7 +159,7 @@ async page => {
   ok('sales csv', (await (await page.request.get(B + '/api/biz/export?kind=sales')).text()).includes('Sampo'));
   ok('history', Array.isArray((await get('history?id=' + c.j.id)).sales));
   const home = await get('home');
-  ok('overview numbers', home.sales === 1 && home.revenue === 1500000, `${home.sales}/${home.revenue}`);
+  ok('overview numbers', home.sales === 5 && home.revenue === 1500000 + 23100 + 23100 + 57750 + 20000, `${home.sales}/${home.revenue}`);
 
   // member removal
   const email = `staf-${stamp}@example.com`, password = pw();

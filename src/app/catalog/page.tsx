@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
 
-type Item = { id: number; name: string; kind: "product" | "service"; price: number; cost: number; stock: number | null; duration_min: number | null; active: boolean };
-const empty = { id: 0, name: "", kind: "product" as "product" | "service", price: "", cost: "", stock: "", duration: "", active: true };
+type Item = { id: number; name: string; sku: string | null; kind: "product" | "service"; price: number; cost: number; stock: number | null; duration_min: number | null; active: boolean };
+const empty = { id: 0, name: "", sku: "", kind: "product" as "product" | "service", price: "", cost: "", stock: "", duration: "", active: true };
 
 export default function Catalog() {
   const { data, error, busy, act } = useBiz<{ items: Item[] }>("items");
@@ -13,7 +13,7 @@ export default function Catalog() {
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const ok = await act({ action: "item.save", id: f.id || undefined, name: f.name, kind: f.kind, price: Number(f.price), cost: Number(f.cost) || 0, stock: num(f.stock), stockWas: f.id ? stockWas : undefined, duration: num(f.duration), active: f.active });
+    const ok = await act({ action: "item.save", id: f.id || undefined, name: f.name, sku: f.sku, kind: f.kind, price: Number(f.price), cost: Number(f.cost) || 0, stock: num(f.stock), stockWas: f.id ? stockWas : undefined, duration: num(f.duration), active: f.active });
     if (ok) setF(empty);
   }
   const digits = (v: string) => amount(v, data?.settings.currency);
@@ -22,6 +22,7 @@ export default function Catalog() {
       {admin && (
         <form onSubmit={save} className={`${card} grid gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
           <label className="text-xs text-muted sm:col-span-2">Name<input required maxLength={80} className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label className="text-xs text-muted">Barcode or code<input maxLength={40} className={input} value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} /></label>
           <label className="text-xs text-muted">Type<select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as "product" | "service" })}><option value="product">Product</option><option value="service">Service</option></select></label>
           <label className="text-xs text-muted">Price<input required inputMode="numeric" className={input} value={f.price} onChange={(e) => setF({ ...f, price: digits(e.target.value) })} /></label>
           <label className="text-xs text-muted">Cost (for profit)<input inputMode="numeric" className={input} value={f.cost} onChange={(e) => setF({ ...f, cost: digits(e.target.value) })} /></label>
@@ -37,7 +38,7 @@ export default function Catalog() {
         {data?.items.map((i) => (
           <li key={i.id} className={`${card} flex items-center gap-3 ${i.active ? "" : "opacity-50"}`}>
             <div className="grow"><div className="font-semibold">{i.name}</div><div className="text-sm text-muted">{money(i.price, data.settings.currency)} · {i.kind}{i.stock != null && <span className={i.stock <= 5 ? "font-semibold text-red-700" : ""}> · {i.stock} in stock</span>}{i.duration_min ? ` · ${i.duration_min} min` : ""}{!i.active && " · hidden"}</div></div>
-            {admin && <button className={quiet} onClick={() => { setStockWas(i.stock); setF({ id: i.id, name: i.name, kind: i.kind, price: String(i.price), cost: String(i.cost), stock: i.stock == null ? "" : String(i.stock), duration: i.duration_min ? String(i.duration_min) : "", active: i.active }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>}
+            {admin && <button className={quiet} onClick={() => { setStockWas(i.stock); setF({ id: i.id, name: i.name, sku: i.sku ?? "", kind: i.kind, price: String(i.price), cost: String(i.cost), stock: i.stock == null ? "" : String(i.stock), duration: i.duration_min ? String(i.duration_min) : "", active: i.active }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>}
           </li>
         ))}
       </ul>

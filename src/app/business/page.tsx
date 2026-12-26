@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { BizPage, card, input, primary, quiet, useBiz, type Settings } from "@/components/biz";
 
 function Form({ s, busy, save }: { s: Settings; busy: boolean; save: (body: object) => Promise<unknown> }) {
-  const [f, setF] = useState({ businessName: s.business_name, currency: s.currency, timezone: s.timezone, phone: s.phone ?? "", address: s.address ?? "", bookingOpen: s.booking_open, capacity: String(s.capacity), openTime: s.open_time, closeTime: s.close_time });
+  const [f, setF] = useState({ businessName: s.business_name, currency: s.currency, timezone: s.timezone, phone: s.phone ?? "", address: s.address ?? "", bookingOpen: s.booking_open, capacity: String(s.capacity), taxPct: String(s.tax_pct), servicePct: String(s.service_pct), openTime: s.open_time, closeTime: s.close_time });
   const [saved, setSaved] = useState(false);
   return (
-    <form onSubmit={async (e) => { e.preventDefault(); setSaved(false); if (await save({ action: "settings.save", ...f, capacity: Number(f.capacity) || 1 })) setSaved(true); }} className={`${card} grid gap-3 sm:grid-cols-2`}>
+    <form onSubmit={async (e) => { e.preventDefault(); setSaved(false); if (await save({ action: "settings.save", ...f, capacity: Number(f.capacity) || 1, taxPct: Number(f.taxPct) || 0, servicePct: Number(f.servicePct) || 0 })) setSaved(true); }} className={`${card} grid gap-3 sm:grid-cols-2`}>
       <label className="text-xs text-muted">Business name<input required maxLength={80} className={input} value={f.businessName} onChange={(e) => setF({ ...f, businessName: e.target.value })} /></label>
       <label className="text-xs text-muted">Phone<input maxLength={30} className={input} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
       <label className="text-xs text-muted">Currency<select className={input} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{["IDR", "USD", "MYR", "SGD", "EUR"].map((c) => <option key={c}>{c}</option>)}</select></label>
@@ -17,6 +17,8 @@ function Form({ s, busy, save }: { s: Settings; busy: boolean; save: (body: obje
       <label className="text-xs text-muted">Opens<input required type="time" className={input} value={f.openTime} onChange={(e) => setF({ ...f, openTime: e.target.value })} /></label>
       <label className="text-xs text-muted">Closes<input required type="time" className={input} value={f.closeTime} onChange={(e) => setF({ ...f, closeTime: e.target.value })} /></label>
       <label className="text-xs text-muted sm:col-span-2">Customers you can serve at the same time (staff or chairs)<input required inputMode="numeric" className={input} value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value.replace(/\D/g, "") })} /></label>
+      <label className="text-xs text-muted">Tax added at the till (%, 0 = none)<input inputMode="decimal" className={input} value={f.taxPct} onChange={(e) => setF({ ...f, taxPct: e.target.value.replace(",", ".").replace(/[^\d.]/g, "") })} /></label>
+      <label className="text-xs text-muted">Service charge (%, 0 = none)<input inputMode="decimal" className={input} value={f.servicePct} onChange={(e) => setF({ ...f, servicePct: e.target.value.replace(",", ".").replace(/[^\d.]/g, "") })} /></label>
       <div className="flex items-center gap-3"><button className={primary} disabled={busy}>Save</button>{saved && <span role="status" className="text-sm text-green-700">Saved</span>}</div>
     </form>
   );

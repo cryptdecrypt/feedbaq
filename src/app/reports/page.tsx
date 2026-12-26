@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
 
-type R = { sales: number; revenue: number; cost: number; expenses: number; daily: { day: string; revenue: number }[]; top: { name: string; qty: number; amount: number }[]; low: { name: string; stock: number }[]; byMethod: { method: string; n: number; amount: number }[]; expenseList: { id: number; label: string; amount: number; date: string }[] };
+type R = { sales: number; revenue: number; cost: number; expenses: number; tax: number; service: number; owed: number; byStaff: { staff: string; n: number; amount: number }[]; shifts: { id: number; opened_at: string; closed_at: string; counted: number; expected: number; by: string | null }[]; daily: { day: string; revenue: number }[]; top: { name: string; qty: number; amount: number }[]; low: { name: string; stock: number }[]; byMethod: { method: string; n: number; amount: number }[]; expenseList: { id: number; label: string; amount: number; date: string }[] };
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export default function Reports() {
@@ -22,19 +22,22 @@ export default function Reports() {
       {data && (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[["Revenue", fmt(data.revenue)], ["Sales", String(data.sales)], ["Expenses", fmt(data.expenses)], ["Estimated profit", fmt(data.revenue - data.cost - data.expenses)]].map(([l, v]) => (
+            {[["Revenue", fmt(data.revenue)], ["Sales", String(data.sales)], ["Expenses", fmt(data.expenses)], ["Estimated profit", fmt(data.revenue - data.tax - data.cost - data.expenses)]].map(([l, v]) => (
               <div key={l} className={card}><div className="text-xs text-muted">{l}</div><div className="mt-1 font-display text-2xl font-bold break-words">{v}</div></div>
             ))}
           </section>
-          <p className="text-xs text-muted">Estimated profit is revenue minus the cost of items sold minus recorded expenses. It is not an accounting statement.</p>
+          <p className="text-xs text-muted">Estimated profit is revenue minus tax, the cost of items sold and recorded expenses. It is not an accounting statement.</p>
+          {(data.tax > 0 || data.service > 0 || data.owed > 0) && (
+            <p className="flex flex-wrap gap-4 text-sm">{data.tax > 0 && <span>Tax collected <b>{fmt(data.tax)}</b></span>}{data.service > 0 && <span>Service charges <b>{fmt(data.service)}</b></span>}{data.owed > 0 && <Link href="/customers" className="text-red-700">Customers still owe <b>{fmt(data.owed)}</b></Link>}</p>
+          )}
           {data.sales === 0 && (
             <section className={`${card} p-6`}><h2 className="font-bold">No sales in this period yet</h2><p className="mt-1 text-sm text-muted">Sales recorded at the till appear here with a daily chart and payment totals.</p><Link href="/pos" className={`${primary} mt-3`}>Record a sale</Link></section>
           )}
           {data.byMethod.length > 0 && (
             <section className={card}>
               <h2 className="font-bold">Money by payment method</h2>
-              <p className="text-xs text-muted">Choose Today and compare the cash line with your drawer at closing.</p>
-              <ul className="mt-2 divide-y divide-line text-sm">{data.byMethod.map((m) => <li key={m.method} className="flex justify-between gap-2 py-2"><span>{({ cash: "Cash", qris: "QRIS", transfer: "Transfer", card: "Card" } as Record<string, string>)[m.method] ?? m.method} · {m.n} {m.n === 1 ? "sale" : "sales"}</span><b>{fmt(m.amount)}</b></li>)}</ul>
+              <p className="text-xs text-muted">Sales by how they were paid. For the drawer itself, use the shift on the Point of sale page.</p>
+              <ul className="mt-2 divide-y divide-line text-sm">{data.byMethod.map((m) => <li key={m.method} className="flex justify-between gap-2 py-2"><span>{({ cash: "Cash", qris: "QRIS", transfer: "Transfer", card: "Card", debt: "Pay later" } as Record<string, string>)[m.method] ?? m.method} · {m.n} {m.n === 1 ? "sale" : "sales"}</span><b>{fmt(m.amount)}</b></li>)}</ul>
             </section>
           )}
           {data.daily.length > 0 && (
@@ -50,6 +53,12 @@ export default function Reports() {
             <section className={card}><h2 className="font-bold">Best sellers</h2>{data.top.length === 0 ? <p className="mt-2 text-sm text-muted">No sales in this period.</p> : <ul className="mt-2 space-y-1 text-sm">{data.top.map((t) => <li key={t.name} className="flex justify-between gap-2"><span>{t.name} × {t.qty}</span><b>{fmt(t.amount)}</b></li>)}</ul>}</section>
             <section className={card}><h2 className="font-bold">Low stock</h2>{data.low.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing is running low.</p> : <ul className="mt-2 space-y-1 text-sm">{data.low.map((t) => <li key={t.name} className="flex justify-between gap-2"><span>{t.name}</span><b className="text-red-700">{t.stock} left</b></li>)}</ul>}</section>
           </div>
+          {(data.byStaff.length > 0 || data.shifts.length > 0) && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {data.byStaff.length > 0 && <section className={card}><h2 className="font-bold">Sales by staff</h2><ul className="mt-2 space-y-1 text-sm">{data.byStaff.map((x) => <li key={x.staff} className="flex justify-between gap-2"><span>{x.staff} · {x.n}</span><b>{fmt(x.amount)}</b></li>)}</ul></section>}
+              {data.shifts.length > 0 && <section className={card}><h2 className="font-bold">Closed shifts</h2><ul className="mt-2 divide-y divide-line text-sm">{data.shifts.map((x) => { const d = x.counted - x.expected; return <li key={x.id} className="flex justify-between gap-2 py-1"><span>{new Date(x.closed_at).toLocaleDateString("en-GB", { timeZone: data.settings.timezone, day: "numeric", month: "short" })}{x.by ? ` · ${x.by}` : ""} · counted {fmt(x.counted)}</span><b className={d === 0 ? "text-green-700" : "text-red-700"}>{d === 0 ? "matches" : `${d > 0 ? "over" : "short"} ${fmt(Math.abs(d))}`}</b></li>; })}</ul></section>}
+            </div>
+          )}
           <section className={card}>
             <h2 className="font-bold">Expenses</h2>
             {data.role === "admin" && (

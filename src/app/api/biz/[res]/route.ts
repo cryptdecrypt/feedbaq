@@ -5,7 +5,8 @@ import { db } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { csvResponse } from "@/lib/csv";
 import { bizLimit, bizUsage } from "@/lib/plans";
-import { BOOKING_STATUS, METHODS, ensureBiz, settingsFor, slotTaken } from "@/lib/biz";
+import { BOOKING_STATUS, METHODS, OWED, SALE_METHODS, drawerCash, ensureBiz, settingsFor, slotTaken } from "@/lib/biz";
+import { totals } from "@/lib/totals";
 
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ res: string }> };
@@ -17,16 +18,22 @@ const id = z.coerce.number().int().positive();
 const local = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true) }),
+  z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), sku: opt(40), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true) }),
   z.object({ action: z.literal("customer.save"), id: id.optional(), name: text(80).min(1), phone: opt(30), email: opt(120), notes: opt(1000) }),
   z.object({ action: z.literal("customer.delete"), id }),
-  z.object({ action: z.literal("sale.create"), ref: text(64).min(8), customerId: id.nullable().default(null), discount: money.default(0), method: z.enum(METHODS), paid: money, expected: money.optional(), lines: z.array(z.object({ itemId: id, qty: z.number().int().min(1).max(10_000) })).min(1).max(100) }),
+  z.object({ action: z.literal("sale.create"), ref: text(64).min(8), customerId: id.nullable().default(null), discount: money.default(0), method: z.enum(SALE_METHODS), paid: money, expected: money.optional(), staff: opt(60), bookingId: id.nullable().default(null), holdId: id.nullable().default(null), lines: z.array(z.object({ itemId: id, qty: z.number().int().min(1).max(10_000) })).min(1).max(100) }),
   z.object({ action: z.literal("sale.void"), id }),
+  z.object({ action: z.literal("payment.add"), ref: text(64).min(8), saleId: id, amount: money.positive(), method: z.enum(METHODS) }),
+  z.object({ action: z.literal("shift.open"), cash: money }),
+  z.object({ action: z.literal("shift.close"), counted: money, note: opt(200) }),
+  z.object({ action: z.literal("cash.move"), ref: text(64).min(8), amount: z.number().min(-999_999_999_999).max(999_999_999_999).refine((n) => n !== 0), label: text(80).min(1) }),
+  z.object({ action: z.literal("hold.save"), id: id.nullable().default(null), discount: money.default(0), staff: opt(60), bookingId: id.nullable().default(null), name: text(60).min(1), customerId: id.nullable().default(null), lines: z.array(z.object({ itemId: id, qty: z.number().int().min(1).max(10_000) })).min(1).max(100) }),
+  z.object({ action: z.literal("hold.delete"), id }),
   z.object({ action: z.literal("booking.create"), customerId: id.nullable().default(null), itemId: id.nullable().default(null), staff: opt(60), starts: local, duration: z.number().int().min(5).max(1440), note: opt(500), force: z.boolean().default(false) }),
   z.object({ action: z.literal("booking.status"), id, status: z.enum(BOOKING_STATUS) }),
   z.object({ action: z.literal("expense.add"), label: text(80).min(1), amount: money, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   z.object({ action: z.literal("expense.delete"), id }),
-  z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["IDR", "USD", "MYR", "SGD", "EUR"]), timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Kuala_Lumpur", "Asia/Singapore", "UTC"]), phone: opt(30), address: opt(200), bookingOpen: z.boolean(), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
+  z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["IDR", "USD", "MYR", "SGD", "EUR"]), timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Kuala_Lumpur", "Asia/Singapore", "UTC"]), phone: opt(30), address: opt(200), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
 const ADMIN = new Set(["item.save", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -41,18 +48,41 @@ export async function GET(req: Request, ctx: Ctx) {
   const base = { settings: s, role: g.user.role };
   switch ((await ctx.params).res) {
     case "items":
-      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
+      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
     case "customers": {
       const like = `%${(q.get("q") ?? "").slice(0, 60).replace(/[%_\\]/g, "\\$&")}%`;
       return NextResponse.json({ ...base, customers: await rows(sql`SELECT c.id, c.name, c.phone, c.email, c.notes,
           (SELECT coalesce(sum(total),0)::float8 FROM biz_sale x WHERE x.customer_id = c.id AND x.voided_at IS NULL) AS spent,
           (SELECT count(*)::int FROM biz_sale x WHERE x.customer_id = c.id AND x.voided_at IS NULL) AS visits,
+          (SELECT coalesce(sum(${OWED}),0)::float8 FROM biz_sale x WHERE x.customer_id = c.id) AS owed,
           (SELECT max(starts_at) FROM biz_booking b WHERE b.customer_id = c.id) AS last_booking
         FROM biz_customer c WHERE c.workspace_id = ${ws} AND (c.name ILIKE ${like} OR coalesce(c.phone,'') ILIKE ${like}) ORDER BY c.name LIMIT 500`) });
     }
     case "sales":
-      return NextResponse.json({ ...base, sales: await rows(sql`SELECT x.id, x.number, x.total::float8 AS total, x.method, x.voided_at, x.created_at, c.name AS customer
+      return NextResponse.json({ ...base, sales: await rows(sql`SELECT x.id, x.number, x.total::float8 AS total, x.method, x.voided_at, x.created_at, c.name AS customer, ${OWED} AS owed
         FROM biz_sale x LEFT JOIN biz_customer c ON c.id = x.customer_id WHERE x.workspace_id = ${ws} ORDER BY x.id DESC LIMIT 20`) });
+    case "receipt": {
+      const sid = Number(q.get("id")) || 0;
+      const [sale] = await rows(sql`SELECT x.id, x.number, x.total::float8 AS total, x.paid::float8 AS paid, x.discount::float8 AS discount, x.tax::float8 AS tax,
+        x.service::float8 AS service, x.method, x.staff, x.created_at, c.phone, ${OWED} AS owed
+        FROM biz_sale x LEFT JOIN biz_customer c ON c.id = x.customer_id WHERE x.id = ${sid} AND x.workspace_id = ${ws}`);
+      if (!sale) return fail("Not found", 404);
+      return NextResponse.json({ ...base, sale, lines: await rows(sql`SELECT name, qty, price::float8 AS price FROM biz_sale_line WHERE sale_id = ${sid} ORDER BY id`) });
+    }
+    case "holds":
+      return NextResponse.json({ ...base, holds: await rows(sql`SELECT h.id, h.name, h.lines, h.created_at, h.customer_id, h.discount::float8 AS discount, h.staff, h.booking_id, c.name AS customer, c.phone
+        FROM biz_hold h LEFT JOIN biz_customer c ON c.id = h.customer_id WHERE h.workspace_id = ${ws} ORDER BY h.id DESC LIMIT 100`) });
+    case "shift": {
+      const [open] = await rows(sql`SELECT s.id, s.opened_at, s.open_cash::float8 AS open_cash, u.name AS by FROM biz_shift s LEFT JOIN app_user u ON u.id = s.user_id
+        WHERE s.workspace_id = ${ws} AND s.closed_at IS NULL`) as { id: number }[];
+      return NextResponse.json({ ...base,
+        open: open ? { ...open, expected: await drawerCash(db, open.id), moves: await rows(sql`SELECT id, amount::float8 AS amount, label FROM biz_cash WHERE shift_id = ${open.id} ORDER BY id DESC LIMIT 20`) } : null });
+    }
+    case "booking": {
+      const [b] = await rows(sql`SELECT b.id, b.item_id, b.customer_id, b.staff, b.status, c.name AS customer, c.phone
+        FROM biz_booking b LEFT JOIN biz_customer c ON c.id = b.customer_id WHERE b.id = ${Number(q.get("id")) || 0} AND b.workspace_id = ${ws}`);
+      return b ? NextResponse.json({ ...base, booking: b }) : fail("Not found", 404);
+    }
     case "bookings": {
       const day = /^\d{4}-\d{2}-\d{2}$/.test(q.get("day") ?? "") ? q.get("day")! : null;
       return NextResponse.json({ ...base, bookings: await rows(sql`SELECT b.id, b.starts_at, b.duration_min, b.status, b.staff, b.note, b.source, c.name AS customer, c.phone, i.name AS service
@@ -64,7 +94,7 @@ export async function GET(req: Request, ctx: Ctx) {
       const days = Math.min(Math.max(Number(q.get("days")) || 30, 1), 366);
       const from = sql`((now() AT TIME ZONE ${s.timezone})::date - ${days - 1}::int)`;
       const sold = sql`x.workspace_id = ${ws} AND x.voided_at IS NULL AND (x.created_at AT TIME ZONE ${s.timezone})::date >= ${from}`;
-      const [sum] = await rows(sql`SELECT count(*)::int AS sales, coalesce(sum(total),0)::float8 AS revenue, coalesce(sum(cost_total),0)::float8 AS cost FROM biz_sale x WHERE ${sold}`);
+      const [sum] = await rows(sql`SELECT count(*)::int AS sales, coalesce(sum(total),0)::float8 AS revenue, coalesce(sum(cost_total),0)::float8 AS cost, coalesce(sum(tax),0)::float8 AS tax, coalesce(sum(service),0)::float8 AS service FROM biz_sale x WHERE ${sold}`);
       const [exp] = await rows(sql`SELECT coalesce(sum(amount),0)::float8 AS expenses FROM biz_expense WHERE workspace_id = ${ws} AND spent_on >= ${from}`);
       return NextResponse.json({
         ...base, ...sum, ...exp,
@@ -72,6 +102,10 @@ export async function GET(req: Request, ctx: Ctx) {
         daily: await rows(sql`SELECT to_char((x.created_at AT TIME ZONE ${s.timezone})::date, 'YYYY-MM-DD') AS day, sum(total)::float8 AS revenue FROM biz_sale x WHERE ${sold} GROUP BY 1 ORDER BY 1`),
         top: await rows(sql`SELECT l.name, sum(l.qty)::int AS qty, sum(l.qty * l.price)::float8 AS amount FROM biz_sale_line l JOIN biz_sale x ON x.id = l.sale_id WHERE ${sold} GROUP BY l.name ORDER BY amount DESC LIMIT 5`),
         low: await rows(sql`SELECT name, stock FROM biz_item WHERE workspace_id = ${ws} AND active AND stock IS NOT NULL AND stock <= 5 ORDER BY stock LIMIT 10`),
+        owed: (await rows(sql`SELECT coalesce(sum(${OWED}),0)::float8 AS n FROM biz_sale x WHERE x.workspace_id = ${ws}`))[0].n,
+        byStaff: await rows(sql`SELECT x.staff, count(*)::int AS n, sum(total)::float8 AS amount FROM biz_sale x WHERE ${sold} AND x.staff IS NOT NULL GROUP BY x.staff ORDER BY amount DESC LIMIT 20`),
+        shifts: await rows(sql`SELECT s.id, s.opened_at, s.closed_at, s.counted_cash::float8 AS counted, s.expected_cash::float8 AS expected, s.note, u.name AS by
+          FROM biz_shift s LEFT JOIN app_user u ON u.id = s.user_id WHERE s.workspace_id = ${ws} AND s.closed_at IS NOT NULL AND (s.closed_at AT TIME ZONE ${s.timezone})::date >= ${from} ORDER BY s.id DESC LIMIT 30`),
         expenseList: await rows(sql`SELECT id, label, amount::float8 AS amount, to_char(spent_on, 'YYYY-MM-DD') AS date FROM biz_expense WHERE workspace_id = ${ws} AND spent_on >= ${from} ORDER BY spent_on DESC, id DESC LIMIT 50`),
       });
     }
@@ -98,9 +132,9 @@ export async function GET(req: Request, ctx: Ctx) {
     case "history": {
       const cid = Number(q.get("id")) || 0;
       return NextResponse.json({ ...base,
-        sales: await rows(sql`SELECT x.id, x.number, x.total::float8 AS total, x.created_at, x.voided_at,
+        sales: await rows(sql`SELECT x.id, x.number, x.total::float8 AS total, x.created_at, x.voided_at, ${OWED} AS owed,
           (SELECT string_agg(qty || ' x ' || name, ', ') FROM biz_sale_line l WHERE l.sale_id = x.id) AS items
-          FROM biz_sale x WHERE x.workspace_id=${ws} AND x.customer_id=${cid} ORDER BY x.id DESC LIMIT 20`),
+          FROM biz_sale x WHERE x.workspace_id=${ws} AND x.customer_id=${cid} ORDER BY (${OWED} > 0) DESC, x.id DESC LIMIT 30`),
         bookings: await rows(sql`SELECT b.id, b.starts_at, b.status, i.name AS service FROM biz_booking b LEFT JOIN biz_item i ON i.id=b.item_id
           WHERE b.workspace_id=${ws} AND b.customer_id=${cid} ORDER BY b.starts_at DESC LIMIT 20`) });
     }
@@ -112,10 +146,10 @@ export async function GET(req: Request, ctx: Ctx) {
         return csvResponse("customers.csv", ["name", "phone", "email", "notes", "added"], list.map((x) => [x.name, x.phone, x.email, x.notes, x.added]));
       }
       const list = await rows(sql`SELECT x.number, to_char(x.created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD HH24:MI') AS at, c.name AS customer, x.method,
-        (SELECT string_agg(qty || ' x ' || name, '; ') FROM biz_sale_line l WHERE l.sale_id=x.id) AS items, x.subtotal, x.discount, x.total,
+        (SELECT string_agg(qty || ' x ' || name, '; ') FROM biz_sale_line l WHERE l.sale_id=x.id) AS items, x.subtotal, x.discount, x.service, x.tax, x.total, x.staff,
         CASE WHEN x.voided_at IS NULL THEN '' ELSE 'cancelled' END AS status
         FROM biz_sale x LEFT JOIN biz_customer c ON c.id=x.customer_id WHERE x.workspace_id=${ws} ORDER BY x.number`);
-      return csvResponse("sales.csv", ["number", "date", "customer", "payment", "items", "subtotal", "discount", "total", "status"], list.map((x) => [x.number, x.at, x.customer, x.method, x.items, x.subtotal, x.discount, x.total, x.status]));
+      return csvResponse("sales.csv", ["number", "date", "customer", "payment", "items", "subtotal", "discount", "service", "tax", "total", "served_by", "status"], list.map((x) => [x.number, x.at, x.customer, x.method, x.items, x.subtotal, x.discount, x.service, x.tax, x.total, x.staff, x.status]));
     }
     default:
       return fail("Not found", 404);
@@ -148,8 +182,8 @@ export async function POST(req: Request) {
       if (!b.id && (await full("items"))) return upgrade("products and services");
       const stock = b.kind === "service" ? null : b.stock;
       const r = b.id
-        ? await db.execute(sql`UPDATE biz_item SET name=${b.name}, kind=${b.kind}, price=${b.price}, cost=${b.cost}, stock=${b.stockWas !== undefined && b.stockWas === b.stock && b.kind === "product" ? sql`stock` : sql`${stock}`}, duration_min=${b.duration}, active=${b.active} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
-        : await db.execute(sql`INSERT INTO biz_item (workspace_id, name, kind, price, cost, stock, duration_min, active) VALUES (${ws}, ${b.name}, ${b.kind}, ${b.price}, ${b.cost}, ${stock}, ${b.duration}, ${b.active}) RETURNING id`);
+        ? await db.execute(sql`UPDATE biz_item SET name=${b.name}, sku=${b.sku}, kind=${b.kind}, price=${b.price}, cost=${b.cost}, stock=${b.stockWas !== undefined && b.stockWas === b.stock && b.kind === "product" ? sql`stock` : sql`${stock}`}, duration_min=${b.duration}, active=${b.active} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
+        : await db.execute(sql`INSERT INTO biz_item (workspace_id, name, sku, kind, price, cost, stock, duration_min, active) VALUES (${ws}, ${b.name}, ${b.sku}, ${b.kind}, ${b.price}, ${b.cost}, ${stock}, ${b.duration}, ${b.active}) RETURNING id`);
       return r.rows.length ? NextResponse.json({ ok: true }) : fail("Not found", 404);
     }
     case "customer.save": {
@@ -159,10 +193,13 @@ export async function POST(req: Request) {
         : await db.execute(sql`INSERT INTO biz_customer (workspace_id, name, phone, email, notes) VALUES (${ws}, ${b.name}, ${b.phone}, ${b.email}, ${b.notes}) RETURNING id`);
       return r.rows.length ? NextResponse.json({ ok: true, id: (r.rows[0] as { id: number }).id }) : fail("Not found", 404);
     }
-    case "customer.delete":
+    case "customer.delete": {
+      const [d] = (await db.execute(sql`SELECT coalesce(sum(${OWED}),0)::float8 AS n FROM biz_sale x WHERE x.customer_id=${b.id} AND x.workspace_id=${ws}`)).rows as { n: number }[];
+      if (d.n > 0) return fail("This customer still owes money. Record the payment first.", 409);
       await db.execute(sql`DELETE FROM biz_customer WHERE id=${b.id} AND workspace_id=${ws}`);
       await audit(g.user.id, "customer.deleted", String(b.id));
       return NextResponse.json({ ok: true });
+    }
     case "sale.create": {
       if (!(await owns("biz_customer", b.customerId))) return fail("Customer not found", 404);
       const out = await db.transaction(async (tx) => {
@@ -185,25 +222,43 @@ export async function POST(req: Request) {
         const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
         const cost = lines.reduce((a, l) => a + l.cost * l.qty, 0);
         if (b.discount > subtotal) return { error: "The discount is larger than the subtotal." };
-        const total = Math.round((subtotal - b.discount) * 100) / 100;
+        const { service, tax, total } = totals(subtotal, b.discount, s.service_pct, s.tax_pct, s.currency);
         if (b.expected != null && Math.abs(b.expected - total) > 0.01) return { error: "A price changed. The till is now updated; check the total and complete the sale again." };
-        const paid = b.method === "cash" ? b.paid : total;
-        if (paid < total) return { error: "The cash received is less than the total." };
-        const sale = (await tx.execute(sql`INSERT INTO biz_sale (workspace_id, number, client_ref, customer_id, user_id, subtotal, discount, total, cost_total, method, paid)
-          VALUES (${ws}, (SELECT coalesce(max(number),0)+1 FROM biz_sale WHERE workspace_id=${ws}), ${b.ref}, ${b.customerId}, ${g.user.id}, ${subtotal}, ${b.discount}, ${total}, ${cost}, ${b.method}, ${paid})
+        const paid = b.method === "cash" || b.method === "debt" ? b.paid : total;
+        if (b.method === "debt") {
+          if (b.customerId == null) return { error: "Choose a saved customer for a pay-later sale." };
+          if (paid >= total) return { error: "The down payment covers the total. Choose a normal payment method." };
+        } else if (paid < total) return { error: "The cash received is less than the total." };
+        // Claimed before the sale is written, so two tills cannot charge one booking or one saved order.
+        if (b.bookingId && !(await tx.execute(sql`SELECT 1 FROM biz_booking WHERE id=${b.bookingId} AND workspace_id=${ws} AND status='booked' FOR UPDATE`)).rows.length)
+          return { error: "This booking was already charged or cancelled." };
+        if (b.holdId && !(await tx.execute(sql`DELETE FROM biz_hold WHERE id=${b.holdId} AND workspace_id=${ws} RETURNING id`)).rows.length)
+          return { error: "This saved order was already paid or removed at another till." };
+        const sale = (await tx.execute(sql`INSERT INTO biz_sale (workspace_id, number, client_ref, customer_id, user_id, subtotal, discount, total, cost_total, method, paid, tax, service, staff, shift_id)
+          VALUES (${ws}, (SELECT coalesce(max(number),0)+1 FROM biz_sale WHERE workspace_id=${ws}), ${b.ref}, ${b.customerId}, ${g.user.id}, ${subtotal}, ${b.discount}, ${total}, ${cost}, ${b.method}, ${paid}, ${tax}, ${service}, ${b.staff},
+            (SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL))
           RETURNING id, number, total::float8 AS total, paid::float8 AS paid`)).rows[0] as { id: number };
         for (const l of lines) {
           await tx.execute(sql`INSERT INTO biz_sale_line (sale_id, item_id, name, qty, price, cost, tracked) VALUES (${sale.id}, ${l.itemId}, ${l.name}, ${l.qty}, ${l.price}, ${l.cost}, ${l.tracked})`);
           if (l.tracked) await tx.execute(sql`UPDATE biz_item SET stock = stock - ${l.qty} WHERE id=${l.itemId}`);
         }
+        if (b.bookingId) await tx.execute(sql`UPDATE biz_booking SET status='done' WHERE id=${b.bookingId} AND workspace_id=${ws} AND status='booked'`);
         return { sale };
       });
       return "error" in out ? NextResponse.json({ error: out.error, saved: "saved" in out }, { status: 409 }) : NextResponse.json({ ok: true, sale: out.sale });
     }
     case "sale.void": {
       const voided = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);
         const r = await tx.execute(sql`UPDATE biz_sale SET voided_at=now() WHERE id=${b.id} AND workspace_id=${ws} AND voided_at IS NULL RETURNING id`);
         if (!r.rows.length) return false;
+        // Money handed back now comes out of the open drawer, even if it was taken in an earlier shift.
+        await tx.execute(sql`INSERT INTO biz_cash (shift_id, amount, label)
+          SELECT s.id, -t.n, 'Refund for cancelled sale #' || t.number FROM biz_shift s, (SELECT x.number,
+              (CASE WHEN x.shift_id IS DISTINCT FROM o.id THEN CASE x.method WHEN 'cash' THEN x.total WHEN 'debt' THEN x.paid ELSE 0 END ELSE 0 END)
+              + coalesce((SELECT sum(amount) FROM biz_payment p WHERE p.sale_id = x.id AND p.method = 'cash' AND p.shift_id IS DISTINCT FROM o.id), 0) AS n
+            FROM biz_sale x, (SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL) o WHERE x.id=${b.id}) t
+          WHERE s.workspace_id=${ws} AND s.closed_at IS NULL AND t.n > 0`);
         await tx.execute(sql`UPDATE biz_item i SET stock = i.stock + l.qty FROM (SELECT item_id, sum(qty) AS qty FROM biz_sale_line WHERE sale_id=${b.id} AND tracked GROUP BY item_id) l WHERE i.id = l.item_id AND i.stock IS NOT NULL`);
         return true;
       });
@@ -211,6 +266,59 @@ export async function POST(req: Request) {
       await audit(g.user.id, "sale.voided", String(b.id));
       return NextResponse.json({ ok: true });
     }
+    case "payment.add": {
+      const out = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);
+        if ((await tx.execute(sql`SELECT 1 FROM biz_payment p JOIN biz_sale x ON x.id=p.sale_id WHERE p.sale_id=${b.saleId} AND p.ref=${b.ref} AND x.workspace_id=${ws}`)).rows.length) return null;
+        const [r] = (await tx.execute(sql`SELECT ${OWED} AS owed FROM biz_sale x WHERE x.id = ${b.saleId} AND x.workspace_id = ${ws}`)).rows as { owed: number }[];
+        if (!r) return "Not found";
+        if (b.amount > r.owed + 0.001) return r.owed > 0 ? "That is more than what is still owed." : "Nothing is owed on this sale.";
+        await tx.execute(sql`INSERT INTO biz_payment (sale_id, ref, amount, method, user_id, shift_id) VALUES (${b.saleId}, ${b.ref}, ${b.amount}, ${b.method}, ${g.user.id},
+          (SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL))`);
+        return null;
+      });
+      return out ? fail(out, 409) : NextResponse.json({ ok: true });
+    }
+    case "shift.open": {
+      const r = await db.execute(sql`INSERT INTO biz_shift (workspace_id, user_id, open_cash) VALUES (${ws}, ${g.user.id}, ${b.cash}) ON CONFLICT DO NOTHING RETURNING id`);
+      return r.rows.length ? NextResponse.json({ ok: true }) : fail("A shift is already open.", 409);
+    }
+    case "shift.close": {
+      const out = await db.transaction(async (tx) => {
+        // Same lock as sales, so no sale can slip in between counting and closing.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);
+        const [open] = (await tx.execute(sql`SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL`)).rows as { id: number }[];
+        if (!open) return null;
+        const expected = await drawerCash(tx, open.id);
+        await tx.execute(sql`UPDATE biz_shift SET closed_at=now(), counted_cash=${b.counted}, expected_cash=${expected}, note=${b.note} WHERE id=${open.id}`);
+        return { expected };
+      });
+      if (!out) return fail("No shift is open.", 409);
+      await audit(g.user.id, "shift.closed", `${b.counted - out.expected}`);
+      return NextResponse.json({ ok: true, expected: out.expected });
+    }
+    case "cash.move": {
+      const ok = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);
+        const [open] = (await tx.execute(sql`SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL`)).rows as { id: number }[];
+        if (!open) return false;
+        await tx.execute(sql`INSERT INTO biz_cash (shift_id, ref, amount, label) VALUES (${open.id}, ${b.ref}, ${b.amount}, ${b.label}) ON CONFLICT (shift_id, ref) DO NOTHING`);
+        return true;
+      });
+      return ok ? NextResponse.json({ ok: true }) : fail("Open a shift first.", 409);
+    }
+    case "hold.save": {
+      if (!(await owns("biz_customer", b.customerId))) return fail("Customer not found", 404);
+      // Saving a resumed order again replaces it.
+      const r = b.id
+        ? await db.execute(sql`UPDATE biz_hold SET name=${b.name}, customer_id=${b.customerId}, lines=${JSON.stringify(b.lines)}::jsonb, discount=${b.discount}, staff=${b.staff}, booking_id=${b.bookingId} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
+        : await db.execute(sql`INSERT INTO biz_hold (workspace_id, name, customer_id, lines, discount, staff, booking_id) SELECT ${ws}, ${b.name}, ${b.customerId}, ${JSON.stringify(b.lines)}::jsonb, ${b.discount}, ${b.staff}, ${b.bookingId}
+            WHERE (SELECT count(*) FROM biz_hold WHERE workspace_id=${ws}) < 100 RETURNING id`);
+      return r.rows.length ? NextResponse.json({ ok: true }) : fail(b.id ? "This saved order was already paid or removed." : "Too many saved orders. Finish or remove some first.", 409);
+    }
+    case "hold.delete":
+      await db.execute(sql`DELETE FROM biz_hold WHERE id=${b.id} AND workspace_id=${ws}`);
+      return NextResponse.json({ ok: true });
     case "booking.create": {
       if (!(await owns("biz_customer", b.customerId)) || !(await owns("biz_item", b.itemId))) return fail("Not found", 404);
       if (await full("bookings")) return upgrade("bookings this month");
@@ -237,7 +345,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     case "settings.save":
       if (b.closeTime <= b.openTime) return fail("Closing time must be after opening time.");
-      await db.execute(sql`UPDATE biz_settings SET business_name=${b.businessName}, currency=${b.currency}, timezone=${b.timezone}, phone=${b.phone}, address=${b.address}, booking_open=${b.bookingOpen}, capacity=${b.capacity}, open_time=${b.openTime}, close_time=${b.closeTime} WHERE workspace_id=${ws}`);
+      await db.execute(sql`UPDATE biz_settings SET business_name=${b.businessName}, currency=${b.currency}, timezone=${b.timezone}, phone=${b.phone}, address=${b.address}, booking_open=${b.bookingOpen}, capacity=${b.capacity}, tax_pct=${b.taxPct}, service_pct=${b.servicePct}, open_time=${b.openTime}, close_time=${b.closeTime} WHERE workspace_id=${ws}`);
       return NextResponse.json({ ok: true });
   }
 }

@@ -52,7 +52,7 @@ const STATS = [
 ];
 
 const FOOT = {
-  Product: [["Products", "/#products"], ["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
+  Product: [["For your shop", "/#business"], ["Products", "/#products"], ["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
   Resources: [["FAQ", "/#faq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
@@ -106,6 +106,27 @@ export default function Landing() {
               </div>
             ))}
           </div>
+        </Reveal>
+      </section>
+
+      <section id="business" className="mx-auto max-w-6xl px-6 py-16">
+        <Reveal>
+          <div className={eyebrow}>For shops, salons and cafés</div>
+          <h2 className={h2}>The till that brings customers back.</h2>
+          <p className="mt-3 max-w-2xl text-muted">Take the booking, charge it, send the receipt on WhatsApp with a review link, and see who needs a follow-up. One place, from the free plan up.</p>
+        </Reveal>
+        <Reveal>
+          <div className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[["Cashier", "Cash, QRIS, transfer, card and pay-later. Barcode scanning, saved orders, tax and service charge."],
+              ["Cash drawer", "Open a shift, note money in and out, count at closing and see at once if it matches."],
+              ["Customers and credit", "Purchase history per customer, unpaid balances and part payments."],
+              ["Bookings", "Customers book from your link within your opening hours. Charge the booking in one tap."],
+              ["Reports", "Sales, expenses, estimated profit, best sellers, low stock and sales by staff member."],
+              ["Reviews after every visit", "Each receipt invites a review. Unhappy ones surface first, so you can make it right."]].map(([t, d]) => (
+              <div key={t} className="border-l-2 border-brand pl-4"><h3 className="font-bold">{t}</h3><p className="mt-1 text-sm text-muted">{d}</p></div>
+            ))}
+          </div>
+          <div className="mt-8"><Link href="/signup" className={primary}>Start free</Link></div>
         </Reveal>
       </section>
 
