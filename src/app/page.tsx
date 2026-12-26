@@ -1,4 +1,4 @@
-import { BIZ_LABEL, BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
+import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind } from "@/lib/plan-limits";
 import Link from "next/link";
 import { Phone, Tablet } from "@/components/Devices";
 import { FlowDiagram } from "@/components/FlowDiagram";
@@ -28,15 +28,15 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 ];
 
 const PLANS = [
-  { n: "Free", p: "$0", vol: "200", best: "Trying it on your own reviews", more: "2 sources, daily sync, 10 AI reply drafts. No card needed." },
-  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members" },
+  { n: "Free", p: "$0", vol: "100", best: "Trying it on your own business", more: "1 source, daily sync, 10 AI reply drafts, 2 team members, 7 days of sales reports. No card needed." },
+  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members, pay later and full sales history" },
   { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "1,000 AI reply drafts a month in 7+ languages" },
   { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "5,000 AI reply drafts, priority support, guided onboarding" },
 ];
 
 const COMPARE = [
   ["What you pay for", "Each location or each seat", "One flat price per workspace"],
-  ["Adding a teammate", "Often costs extra", "Free, as many as you like"],
+  ["Adding a teammate", "Often costs extra", "Unlimited on paid plans, at no extra cost"],
   ["Seeing the price", "Often after a sales call", "On this page"],
   ["Monthly entry price", "From $25 a seat to $399, on published examples", "From $7, with a free plan"],
   ["Cashier, bookings and customers", "Usually a separate tool", "Included in every plan"],
@@ -46,7 +46,7 @@ const COMPARE = [
 const ROWS = [
   { id: "cashier", name: "Point of sale", title: "Sell, take payment and close the day.", tone: "bg-gradient-to-br from-indigo-600 to-violet-600",
     text: "Tap the items, choose how the customer pays and send the receipt. Open a shift in the morning and count the drawer at night.",
-    points: ["Cash, card, bank transfer, QR and pay later", "Barcode scanning, saved orders, tax and service charge", "See at once whether the drawer is over or short"],
+    points: ["Cash, card, bank transfer and QR, plus pay later on paid plans", "Barcode scanning, saved orders, tax and service charge", "See at once whether the drawer is over or short"],
     art: <Tablet src="/shots/pos.png" alt="Feedbaq cashier screen" /> },
   { id: "bookings", name: "Bookings and customers", title: "Fill the calendar and remember every visit.", tone: "bg-gradient-to-br from-sky-500 to-indigo-600",
     text: "Customers book from your link. You see who is coming, what they bought before and what they still owe.",
@@ -237,7 +237,7 @@ export default function Landing() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <div className={eyebrow}>Pricing</div>
             <h2 className={h2}>Enterprise-grade decisions. Startup-friendly pricing.</h2>
-            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
+            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members on paid plans. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
           </Reveal>
           <Reveal className="mt-12 overflow-x-auto rounded-3xl bg-white p-4 shadow-xl shadow-indigo-900/5 md:p-8">
             <table className="w-full min-w-[640px] text-left">
@@ -258,7 +258,7 @@ export default function Landing() {
           <p className="mt-6 text-center text-sm text-muted">Pay yearly and save 20%: Starter $67, Pro $163, Business $451 per year.</p>
           <div className="mt-4 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
           <h3 className="mt-10 text-xl font-bold">Cashier, bookings and customers, included in every plan</h3>
-          <p className="mt-1 text-sm text-muted">Monthly numbers reset on the 1st. Your records stay readable and nothing expires.</p>
+          <p className="mt-1 text-sm text-muted">Monthly numbers reset on the 1st. Nothing you record is deleted, and the till never stops selling.</p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[32rem] text-left text-sm">
               <thead><tr className="border-b border-line text-xs text-muted"><th className="py-2 pr-4">Limit</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="pr-4">{h}</th>)}</tr></thead>
@@ -266,12 +266,15 @@ export default function Landing() {
                 {(Object.keys(BIZ_LABEL) as BizKind[]).map((kind) => (
                   <tr key={kind} className="border-b border-line last:border-0"><td className="py-3 pr-4 font-semibold">{BIZ_LABEL[kind]}</td>{(["trial", "starter", "pro", "business"] as const).map((p) => <td key={p} className="pr-4">{BIZ_LIMITS[p][kind].toLocaleString("en-US")}</td>)}</tr>
                 ))}
+                {PAID_ROWS.map(([label, ...cells]) => (
+                  <tr key={label} className="border-b border-line last:border-0"><td className="py-3 pr-4 font-semibold">{label}</td>{cells.map((c, i) => <td key={i} className="pr-4">{c}</td>)}</tr>
+                ))}
               </tbody>
             </table>
           </div>
 
           <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
-            {[["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
+            {[["Start free, stay free", "100 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
               ["Launch offer: LAUNCH500", "500 bonus decisions for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
               ["Refer and earn", "When a colleague classifies their first review, you both receive 200 bonus decisions, for up to 10 referrals."]].map(([t, d]) => (
               <div key={t} className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5"><h3 className="text-lg font-semibold">{t}</h3><p className="mt-2 text-[15px] text-muted">{d}</p></div>
@@ -323,7 +326,7 @@ export default function Landing() {
       <section className="px-4 pb-16 sm:px-6">
         <Reveal className="mesh mx-auto max-w-6xl rounded-[2rem] border border-white px-6 py-16 shadow-xl shadow-indigo-900/5 text-center md:py-20">
           <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Turn your reviews into decisions today.</h2>
-          <p className="mx-auto mt-4 max-w-md text-muted">Start with 200 free decisions every month. No card, no contract.</p>
+          <p className="mx-auto mt-4 max-w-md text-muted">Start with 100 free decisions every month. No card, no contract.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See how it decides</Link></div>
         </Reveal>
       </section>

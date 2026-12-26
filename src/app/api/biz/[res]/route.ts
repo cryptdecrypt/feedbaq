@@ -4,7 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { csvResponse } from "@/lib/csv";
-import { bizLimit, bizUsage } from "@/lib/plans";
+import { FREE_REPORT_DAYS } from "@/lib/plan-limits";
+import { HOSTED, bizLimit, bizUsage } from "@/lib/plans";
 import { BOOKING_STATUS, METHODS, OWED, SALE_METHODS, drawerCash, ensureBiz, settingsFor, slotTaken } from "@/lib/biz";
 import { totals } from "@/lib/totals";
 
@@ -45,7 +46,9 @@ export async function GET(req: Request, ctx: Ctx) {
   const s = await settingsFor(ws);
   const q = new URL(req.url).searchParams;
   const rows = async (query: ReturnType<typeof sql>) => (await db.execute(query)).rows;
-  const base = { settings: s, role: g.user.role };
+  // Self-hosted installs have no plans, so nothing is held back.
+  const free = HOSTED && g.user.plan === "trial";
+  const base = { settings: s, role: g.user.role, free };
   switch ((await ctx.params).res) {
     case "items":
       return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
@@ -91,7 +94,7 @@ export async function GET(req: Request, ctx: Ctx) {
         ORDER BY b.starts_at LIMIT 200`) });
     }
     case "report": {
-      const days = Math.min(Math.max(Number(q.get("days")) || 30, 1), 366);
+      const days = Math.min(Math.max(Number(q.get("days")) || 30, 1), free ? FREE_REPORT_DAYS : 366);
       const from = sql`((now() AT TIME ZONE ${s.timezone})::date - ${days - 1}::int)`;
       const sold = sql`x.workspace_id = ${ws} AND x.voided_at IS NULL AND (x.created_at AT TIME ZONE ${s.timezone})::date >= ${from}`;
       const [sum] = await rows(sql`SELECT count(*)::int AS sales, coalesce(sum(total),0)::float8 AS revenue, coalesce(sum(cost_total),0)::float8 AS cost, coalesce(sum(tax),0)::float8 AS tax, coalesce(sum(service),0)::float8 AS service FROM biz_sale x WHERE ${sold}`);
@@ -145,6 +148,7 @@ export async function GET(req: Request, ctx: Ctx) {
         const list = await rows(sql`SELECT name, phone, email, notes, to_char(created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD') AS added FROM biz_customer WHERE workspace_id=${ws} ORDER BY name`);
         return csvResponse("customers.csv", ["name", "phone", "email", "notes", "added"], list.map((x) => [x.name, x.phone, x.email, x.notes, x.added]));
       }
+      if (free) return fail("Downloading sales is part of the paid plans.", 402);
       const list = await rows(sql`SELECT x.number, to_char(x.created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD HH24:MI') AS at, c.name AS customer, x.method,
         (SELECT string_agg(qty || ' x ' || name, '; ') FROM biz_sale_line l WHERE l.sale_id=x.id) AS items, x.subtotal, x.discount, x.service, x.tax, x.total, x.staff,
         CASE WHEN x.voided_at IS NULL THEN '' ELSE 'cancelled' END AS status
@@ -176,6 +180,8 @@ export async function POST(req: Request) {
     return cap != null && (await bizUsage(ws))[kind] >= Math.floor(cap * grace);
   };
   const upgrade = (what: string) => fail(`Your plan's limit for ${what} is used up. Upgrade on the Billing page.`, 402);
+
+  if (HOSTED && g.user.plan === "trial" && b.action === "sale.create" && b.method === "debt") return fail("Pay later is part of the paid plans.", 402);
 
   switch (b.action) {
     case "item.save": {

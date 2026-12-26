@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, ensureSchema } from "@/db";
 import { audit, guard } from "@/lib/auth";
+import { isFree } from "@/lib/plan-limits";
 import { HOSTED } from "@/lib/plans";
 import { SCHEDULES, fetchSource } from "@/lib/sources";
 import { connectorAccess } from "@/lib/connectors";
@@ -10,8 +11,8 @@ import { seal, secretsConfigured } from "@/lib/secrets";
 
 export const runtime = "nodejs";
 
-const maxSources = (plan: string) => (!HOSTED || plan !== "trial" ? 10 : 2);
-const allowed = (plan: string, every: number) => !HOSTED || plan !== "trial" || every >= SCHEDULES.daily;
+const maxSources = (plan: string) => (!HOSTED || !isFree(plan) ? 10 : plan === "legacy" ? 2 : 1);
+const allowed = (plan: string, every: number) => !HOSTED || !isFree(plan) || every >= SCHEDULES.daily;
 
 export async function GET() {
   const g = await guard("viewer");
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
   const ws = g.user.workspaceId, every = SCHEDULES[p.data.every];
   if (!allowed(g.user.plan, every)) return NextResponse.json({ error: "Hourly sync is part of the paid plans. Pick daily or weekly." }, { status: 402 });
   const n = ((await db.execute(sql`SELECT count(*)::int AS n FROM source_conn WHERE workspace_id = ${ws}`)).rows[0] as { n: number }).n;
-  if (n >= maxSources(g.user.plan)) return NextResponse.json({ error: `Your plan allows ${maxSources(g.user.plan)} sources. Upgrade to add more.` }, { status: 402 });
+  if (n >= maxSources(g.user.plan)) return NextResponse.json({ error: `Your plan allows ${maxSources(g.user.plan)} source(s). Upgrade to add more.` }, { status: 402 });
 
   const d = p.data;
   let name: string, config: Record<string, string>, secret: string | null = null;

@@ -1,4 +1,5 @@
 "use client";
+import { isFree } from "@/lib/plan-limits";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
@@ -57,7 +58,7 @@ export default function SourcesPage() {
 
   const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
   const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
-  const paid = d ? !d.hosted || d.plan !== "trial" : true;
+  const paid = d ? !d.hosted || !isFree(d.plan) : true;
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
       <AppHeader active="sources" />

@@ -94,6 +94,15 @@ async page => {
 
   ok('bad source link is refused, not crashed', (await page.request.post(B + '/api/sources', { data: { type: 'feed_url', url: '', every: 'daily' }, headers: H })).status() === 400);
 
+  // Free plan limits, then back to Pro for the paid features
+  const deny = await api({ action: 'sale.create', ref: 'free-ref-01', method: 'debt', paid: 0, lines: [{ itemId: item.id, qty: 1 }] });
+  ok('free: no pay later', deny.s === 402, JSON.stringify(deny));
+  ok('free: no sales csv', (await page.request.get(B + '/api/biz/export?kind=sales')).status() === 402);
+  ok('free: report capped', (await get('report?days=365')).free === true);
+  const add = n => page.request.post(B + '/api/users', { data: { name: 'T' + n, email: `t${n}-${stamp}@example.com`, password: pw(), role: 'viewer' }, headers: H }).then(r => r.status());
+  ok('free: two members', (await add(1)) === 200 && (await add(2)) === 402);
+  ok('paid again', (await hook({ workspace_id: String(ws), sig: bill.workspaceSig }, 'active', 'sub_e2e2', 4000)).applied === true && (await plan()) === 'pro');
+
   // cash drawer, tax, pay-later, saved orders, charging a booking
   const st = o => api({ action: 'settings.save', businessName: 'Salon Final', currency: 'IDR', timezone: 'Asia/Jakarta', bookingOpen: true, capacity: 5, openTime: '09:00', closeTime: '21:00', ...o });
   await st({ taxPct: 10, servicePct: 5 });

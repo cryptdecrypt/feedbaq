@@ -180,10 +180,11 @@ export default function Pos() {
                 {method === "cash" && <input className={input} inputMode="numeric" placeholder="Cash received" aria-label="Cash received" value={cash} onChange={(e) => setCash(amount(e.target.value, cur))} />}
                 {method === "cash" && cash && <div className={`text-sm ${change < 0 ? "text-red-700" : "text-muted"}`}>{change < 0 ? `Short by ${fmt(-change)}` : `Change ${fmt(change)}`}</div>}
                 {method === "debt" && <input className={input} inputMode="numeric" placeholder="Down payment in cash (optional)" aria-label="Down payment" value={cash} onChange={(e) => setCash(amount(e.target.value, cur))} />}
+                {method === "debt" && items.data?.free && <div className="text-sm text-red-700">Pay later is part of the paid plans. <Link href="/billing" className="font-semibold underline">See plans</Link></div>}
                 {needsCustomer && <div className="text-sm text-red-700">Choose a saved customer to sell on credit.</div>}
                 {(service > 0 || tax > 0) && <div className="space-y-0.5 text-sm text-muted"><div className="flex justify-between"><span>Subtotal</span><span>{fmt(subtotal - off)}</span></div>{service > 0 && <div className="flex justify-between"><span>Service</span><span>{fmt(service)}</span></div>}{tax > 0 && <div className="flex justify-between"><span>Tax</span><span>{fmt(tax)}</span></div>}</div>}
                 <div className="flex justify-between border-t border-line pt-2 text-xl font-bold"><span>Total</span><span>{fmt(total)}</span></div>
-                <button className={`${primary} w-full`} disabled={items.busy || short || needsCustomer} onClick={pay}>{items.busy ? "Saving…" : "Complete sale"}</button>
+                <button className={`${primary} w-full`} disabled={items.busy || short || needsCustomer || (method === "debt" && items.data?.free)} onClick={pay}>{items.busy ? "Saving…" : "Complete sale"}</button>
                 <div className="flex gap-2"><button className={`${quiet} grow`} disabled={holds.busy} onClick={hold}>{held ? `Save "${held.name}"` : "Save for later"}</button><button className={quiet} onClick={clear}>Clear</button>{held && <button className={quiet} onClick={drop}>Remove</button>}</div>
               </>
             )}

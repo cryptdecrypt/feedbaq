@@ -7,6 +7,7 @@ import { db, ensureSchema } from "@/db";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
+import { planKey } from "@/lib/plans";
 export type Role = "admin" | "editor" | "viewer";
 export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plan: string };
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, admin: 3 };
@@ -48,7 +49,7 @@ export async function currentUser(): Promise<User | null> {
   await ensureSchema();
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", w.plan FROM session s JOIN app_user u ON u.id = s.user_id
+  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", ${planKey} AS plan FROM session s JOIN app_user u ON u.id = s.user_id
     JOIN workspace w ON w.id = u.workspace_id WHERE s.token_hash = ${sha(t)} AND s.expires_at > now()`);
   return (r.rows[0] as User | undefined) ?? null;
 }

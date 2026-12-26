@@ -35,7 +35,7 @@ export default function Signup() {
       : (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight">Create your workspace</h1>
-          <p className="text-sm text-muted">Free to start: 200 decisions a month, no card needed.</p>
+          <p className="text-sm text-muted">Free to start: 100 decisions a month, no card needed.</p>
           {google && (
             <>
               <a href={`/api/auth/google/start?${new URLSearchParams({ ...(ref ? { ref } : {}), ...(f.promo ? { promo: f.promo } : {}) })}`}

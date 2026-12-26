@@ -9,7 +9,7 @@ export const FAQ: [string, string][] = [
 
 FAQ.push(["How can I pay?", "With a credit or debit card, Apple Pay or PayPal, billed in US dollars and renewed monthly. Payments are handled by Paddle, our payment provider, which also issues the invoice and handles sales tax. You can cancel at any time."]);
 FAQ.unshift(
-  ["Is there a free trial?", "The Free plan does not expire. Every hosted workspace receives 200 free decisions each month, with no credit card required. Paid plans add volume, hourly sync, and more AI reply drafts; Business also gets priority support."],
+  ["Is there a free trial?", "The Free plan does not expire. Every hosted workspace receives 100 free decisions each month, with no credit card required. Paid plans add volume, hourly sync, more AI reply drafts, unlimited team members, pay later and full sales history; Business also gets priority support."],
   ["What exactly is a “decision”?", "One recommended action per review: Escalate now, Reply, Log idea, Thank, No action or Ignore. It is derived from scores for sentiment, urgency, churn risk, whether a reply is needed, and whether the review is praise, a suggestion or spam. You can see and export every score behind it."],
   ["Why pay for Feedbaq instead of using a chatbot?", "A chatbot waits for you to paste reviews one by one. Feedbaq collects them on schedule, gives each one a clear next step, alerts your team about urgent ones and keeps track of who handled what. Upgrade when you need hourly sync and more volume."],
 );
