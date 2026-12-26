@@ -12,6 +12,7 @@ export async function POST(req: Request) {
   if ("res" in g) return g.res;
   await ensureSchema();
   let dateCol: string | undefined;
+  if (Number(req.headers.get("content-length")) > 5_200_000) return NextResponse.json({ error: "Max 5MB" }, { status: 413 });
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "A CSV file is required" }, { status: 400 });

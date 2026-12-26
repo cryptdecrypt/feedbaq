@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone", // small Docker image for the VPS
+  async redirects() {
+    return [{ source: "/benchmark", destination: "/", permanent: true }];
+  },
   async headers() {
     const csp = [
       "default-src 'self'", "img-src 'self' data: https://*.paddle.com", "style-src 'self' 'unsafe-inline' https://cdn.paddle.com",

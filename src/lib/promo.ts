@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { TransactionRollbackError, sql } from "drizzle-orm";
 import { db } from "@/db";
 
 /** Bonus decisions are a one-time balance on top of the monthly plan limit. They are spent only after the monthly limit is used. */
@@ -26,19 +26,19 @@ export async function takeBonus(ws: number, n = 1): Promise<boolean> {
 export async function redeemPromo(ws: number, raw: string): Promise<{ ok: true; bonus: number; proDays: number } | { ok: false }> {
   const code = normCode(raw);
   if (!code) return { ok: false };
-  const claim = await db.execute(sql`INSERT INTO promo_redemption (workspace_id, code) VALUES (${ws}, ${code}) ON CONFLICT DO NOTHING RETURNING code`);
-  if (claim.rows.length === 0) return { ok: false };
-  const p = one(await db.execute(sql`UPDATE promo SET uses = uses + 1 WHERE code = ${code}
-    AND (max_uses IS NULL OR uses < max_uses) AND (expires_at IS NULL OR expires_at > now()) RETURNING bonus, pro_days`));
-  if (!p) {
-    await db.execute(sql`DELETE FROM promo_redemption WHERE workspace_id = ${ws} AND code = ${code}`);
-    return { ok: false };
-  }
-  const bonus = Number(p.bonus), proDays = Number(p.pro_days ?? 0);
-  if (bonus > 0) await addBonus(ws, bonus);
-  // A Pro trial never replaces a paid subscription; it ends by itself (see runDueSources).
-  if (proDays > 0) await db.execute(sql`UPDATE workspace SET plan = 'pro', pro_until = now() + (${proDays} || ' days')::interval WHERE id = ${ws} AND paddle_sub_id IS NULL AND plan = 'trial'`);
-  return { ok: true, bonus, proDays };
+  // One transaction: a failure part-way must not use up the code without giving the reward.
+  return db.transaction(async (tx) => {
+    const claim = await tx.execute(sql`INSERT INTO promo_redemption (workspace_id, code) VALUES (${ws}, ${code}) ON CONFLICT DO NOTHING RETURNING code`);
+    if (claim.rows.length === 0) return { ok: false as const };
+    const p = one(await tx.execute(sql`UPDATE promo SET uses = uses + 1 WHERE code = ${code}
+      AND (max_uses IS NULL OR uses < max_uses) AND (expires_at IS NULL OR expires_at > now()) RETURNING bonus, pro_days`));
+    const bonus = Number(p?.bonus ?? 0), proDays = Number(p?.pro_days ?? 0);
+    // A Pro trial never replaces a paid plan; it ends by itself (see runDueSources).
+    const pro = proDays > 0 ? (await tx.execute(sql`UPDATE workspace SET plan = 'pro', pro_until = now() + (${proDays} || ' days')::interval WHERE id = ${ws} AND paddle_sub_id IS NULL AND plan = 'trial' RETURNING id`)).rows.length > 0 : false;
+    if (!p || (bonus <= 0 && !pro)) tx.rollback();
+    if (bonus > 0) await tx.execute(sql`UPDATE workspace SET bonus_credits = bonus_credits + ${bonus} WHERE id = ${ws}`);
+    return { ok: true as const, bonus, proDays: pro ? proDays : 0 };
+  }).catch((e) => { if (e instanceof TransactionRollbackError) return { ok: false as const }; throw e; });
 }
 
 /** The workspace's invite code, created on first use. */

@@ -1,15 +1,21 @@
 "use client";
+import { BIZ_LABEL, BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { MidtransPlans } from "@/components/MidtransPlans";
+import { ReferralShare } from "@/components/ReferralShare";
 import { api, jsonInit } from "@/lib/client";
 
-type Cfg = { bonus?: number; hosted: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null;
-  workspaceId: number; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
+type Paid = { waiting: number; granted: number; inviteeBonus: number; referrerBonus: number; holdDays: number; yearMax: number };
+type Ref = { code: string; rewarded: number; max: number; bonusEach: number; paid?: Paid };
+const bizRow = (kind: BizKind) => [BIZ_LABEL[kind], ...(["trial", "starter", "pro", "business"] as const).map((p) => BIZ_LIMITS[p][kind].toLocaleString("en-US"))];
+type Cfg = { bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
+  workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 const PLANS = [
   { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "100 AI reply drafts/month", "Hourly source sync", "Unlimited team members"] },
-  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "1,000 AI reply drafts/month", "Everything in Starter", "Escalation alerts and API"] },
+  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "1,000 AI reply drafts/month", "Everything in Starter"] },
   { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "5,000 AI reply drafts/month", "Priority support", "Guided onboarding"] },
 ];
 
@@ -28,15 +34,15 @@ function loadPaddle(): Promise<PaddleJs> {
 export default function Billing() {
   const [cfg, setCfg] = useState<Cfg | null>(null); const [msg, setMsg] = useState("");
   const [yearly, setYearly] = useState(false); const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
-  const [ref, setRef] = useState<{ code: string; rewarded: number; max: number; bonusEach: number } | null>(null);
+  const [ref, setRef] = useState<Ref | null>(null);
   useEffect(() => {
     const pr = new URLSearchParams(window.location.search).get("promo"); if (pr) Promise.resolve().then(() => { setCode(pr); setDisc(pr); });
-    api<{ code: string; rewarded: number; max: number; bonusEach: number }>("/api/referral").then((r) => { if (r.ok) setRef(r.data); });
+    api<Ref>("/api/referral").then((r) => { if (r.ok) setRef(r.data); });
   }, []);
   async function redeem() {
     setMsg("");
-    const r = await api<{ bonus?: number; balance?: number; error?: string }>("/api/promo/redeem", jsonInit("POST", { code }));
-    if (r.ok) { setMsg(`Added ${r.data.bonus} bonus decisions. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>("/api/billing").then((x) => x.ok && setCfg(x.data)); }
+    const r = await api<{ bonus?: number; proDays?: number; balance?: number; error?: string }>("/api/promo/redeem", jsonInit("POST", { code }));
+    if (r.ok) { setMsg(r.data.proDays ? `Pro is active for ${r.data.proDays} days.` : `Added ${r.data.bonus} bonus decisions. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>("/api/billing").then((x) => x.ok && setCfg(x.data)); }
     else setMsg(r.data.error ?? "Could not redeem the code");
   }
   useEffect(() => {
@@ -59,7 +65,7 @@ export default function Billing() {
       p.Initialize({ token: cfg.clientToken });
       p.Checkout.open({
         items: [{ priceId: (yearly && cfg.yearlyPrices ? cfg.yearlyPrices : cfg.prices)[key], quantity: 1 }],
-        customData: { workspace_id: String(cfg.workspaceId) },
+        customData: { workspace_id: String(cfg.workspaceId), sig: cfg.workspaceSig },
         customer: { email: cfg.email },
         ...(disc.trim() ? { discountCode: disc.trim() } : {}),
         settings: { displayMode: "overlay", successUrl: `${window.location.origin}/billing?paid=1` },
@@ -95,6 +101,14 @@ export default function Billing() {
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${cfg.used / cfg.limit > 0.9 ? "bg-red-500" : "bg-brand"}`} style={{ width: `${Math.min(100, (cfg.used / cfg.limit) * 100)}%` }} /></div>
               </div>
             )}
+            {cfg.hosted && cfg.plan !== "suspended" && (
+              <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {cfg.business.map((u) => (
+                  <div key={u.kind}><dt className="text-xs text-muted">{BIZ_LABEL[u.kind]}</dt>
+                    <dd className={`text-sm font-semibold ${u.limit != null && u.used >= u.limit * 0.8 ? "text-red-700" : ""}`}>{u.used.toLocaleString()} of {u.limit?.toLocaleString()}</dd></div>
+                ))}
+              </dl>
+            )}
             {!cfg.hosted && <div className="mt-1 text-muted">This is a self-hosted install: there are no limits and nothing to pay.</div>}
           </section>
           {cfg.hosted && (
@@ -108,11 +122,13 @@ export default function Billing() {
                 <p className="mt-2 text-xs text-muted">Adds bonus decisions on top of your monthly limit.</p>
               </div>
               {ref && (
-                <div className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
+                <div id="referral" ref={(el) => { if (el && window.location.hash === "#referral") el.scrollIntoView(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
                   <div className="font-semibold">Invite a friend, you both get +{ref.bonusEach} decisions</div>
-                  <input readOnly value={`${typeof window !== "undefined" ? window.location.origin : ""}/signup?ref=${ref.code}`} onFocus={(e) => e.currentTarget.select()}
-                    className="mt-2 w-full rounded-lg border border-line bg-slate-50 px-3 py-1.5 text-xs" />
+                  <ReferralShare url={`${typeof window !== "undefined" ? window.location.origin : ""}/signup?ref=${ref.code}`} />
                   <p className="mt-2 text-xs text-muted">Credited when your friend classifies their first review. {ref.rewarded} of {ref.max} invites rewarded.</p>
+                  {ref.paid && (cfg.enabled || cfg.midtrans) && (
+                    <p className="mt-2 text-xs text-muted">When their workspace buys its first plan, they get +{ref.paid.inviteeBonus} and you get +{ref.paid.referrerBonus.toLocaleString()} after {ref.paid.holdDays} days, if the payment was not refunded (up to {ref.paid.yearMax} per year). {ref.paid.waiting} waiting, {ref.paid.granted} rewarded.</p>
+                  )}
                 </div>
               )}
             </section>
@@ -127,6 +143,11 @@ export default function Billing() {
                   </div>
                 </div>
               )}
+              <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+                <label className="text-muted" htmlFor="disc">Discount code (optional)</label>
+                <input id="disc" value={disc} onChange={(e) => setDisc(e.target.value)} maxLength={40} className="w-44 rounded-lg border border-line bg-white px-3 py-1.5 outline-none focus:border-brand" />
+                <p className="w-full text-center text-xs text-muted">Type the code, then press a Choose button below. The discount is applied and shown in the payment window.</p>
+              </div>
               <section className="grid gap-4 sm:grid-cols-3">
                 {PLANS.map((p) => {
                   const ann = yearly && !!cfg.yearlyPrices;
@@ -150,20 +171,15 @@ export default function Billing() {
                   <tbody>
                     {([["Reviews decided per month", "200", "2,000", "15,000", "50,000"], ["AI reply drafts per month", "10", "100", "1,000", "5,000"], ["Connected sources", "2", "10", "10", "10"],
                       ["Source sync", "Daily or weekly", "Hourly", "Hourly", "Hourly"], ["One action per review", "✓", "✓", "✓", "✓"], ["Topics, rules, team members", "✓", "✓", "✓", "✓"],
-                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
+                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["Cashier, bookings, customers, reports", "✓", "✓", "✓", "✓"], bizRow("sales"), bizRow("bookings"), bizRow("items"), bizRow("customers"), ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
                       <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c || "–"}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>
               </section>
             </>
-          ) : <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
-          {cfg.enabled && (
-            <div className="flex items-center gap-2 text-sm">
-              <label className="text-muted" htmlFor="disc">Discount code for checkout</label>
-              <input id="disc" value={disc} onChange={(e) => setDisc(e.target.value)} maxLength={40} className="w-44 rounded-lg border border-line px-3 py-1.5 outline-none focus:border-brand" />
-            </div>
-          )}
+          ) : !cfg.midtrans && <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
+          {cfg.midtrans && <MidtransPlans />}
           {cfg.enabled && cfg.env === "sandbox" && <p className="text-xs text-muted">Test mode: payments here are simulated and no money is charged.</p>}
         </>
       )}

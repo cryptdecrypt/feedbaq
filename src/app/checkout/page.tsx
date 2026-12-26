@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { api } from "@/lib/client";
 
-type Cfg = { enabled: boolean; env: "sandbox" | "production"; workspaceId: number; email: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
+type Cfg = { enabled: boolean; env: "sandbox" | "production"; workspaceId: number; workspaceSig: string; email: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 function loadPaddle(): Promise<PaddleJs> {
@@ -41,7 +41,7 @@ export default function Checkout() {
         p.Initialize({ token: c.clientToken, eventCallback: (e: { name?: string }) => { if (e.name === "checkout.closed") window.location.assign(`${dash}/billing`); } });
         p.Checkout.open({
           items: [{ priceId: price, quantity: 1 }],
-          customData: { workspace_id: String(c.workspaceId) },
+          customData: { workspace_id: String(c.workspaceId), sig: c.workspaceSig },
           customer: { email: c.email },
           ...(promo ? { discountCode: promo } : {}),
           settings: { displayMode: "overlay", successUrl: `${dash}/billing?paid=1` },

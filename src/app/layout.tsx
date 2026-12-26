@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Feedbaq", title: TITLE, url: "/", description: "One clear action for every customer review: escalate, reply, thank or ignore." },
   twitter: { card: "summary_large_image", title: TITLE, description: "One clear action for every customer review: escalate, reply, thank or ignore." },
   description:
-    "Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore. Plans from $7/month. Free to self-host.",
+    "Feedbaq reads every customer review and assigns one clear action: escalate, reply, thank or ignore. Plans from $7/month. Start free.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

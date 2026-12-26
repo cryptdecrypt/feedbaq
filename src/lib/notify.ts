@@ -4,9 +4,9 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 function privateIp(ip: string) {
-  if (ip.includes(":")) return /^(::1|fc|fd|fe80|::ffff:(10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168))/i.test(ip) || ip === "::";
+  if (ip.includes(":")) return !/^[23][0-9a-f]{3}:/i.test(ip) || /^2002:/i.test(ip); // only public IPv6; blocks loopback, local and IPv4-mapped forms
   const [a, b] = ip.split(".").map(Number);
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+  return a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
 }
 
 /** Only public https endpoints may be used as a webhook (no internal network targets). */

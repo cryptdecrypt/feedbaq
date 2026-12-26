@@ -7,8 +7,35 @@ type U = { id: number; email: string; name: string; role: string };
 type A = { id: number; action: string; target: string | null; detail: Record<string, unknown> | null; created_at: string; user_name: string | null };
 
 const ACTION: Record<string, string> = {
-  "setup.admin_created": "First admin created", "auth.login": "Signed in", "user.created": "User created", "user.role_changed": "Role changed",
-  "feedback.workflow": "Review status changed", "feedback.assignee": "Owner changed", "note.added": "Note added",
+  "setup.admin_created": "First admin created",
+  "signup.created": "Signed up",
+  "auth.login": "Signed in",
+  "login.google": "Signed in with Google",
+  "auth.email_verified": "Email confirmed",
+  "auth.password_reset": "Password reset",
+  "password.changed": "Password changed",
+  "user.created": "Member added",
+  "user.removed": "Member removed",
+  "user.role_changed": "Role changed",
+  "workspace.renamed": "Workspace renamed",
+  "feedback.workflow": "Review status changed",
+  "feedback.assignee": "Owner changed",
+  "note.added": "Note added",
+  "reply.drafted": "Reply drafted",
+  "rule.created": "Rule created",
+  "rule.deleted": "Rule deleted",
+  "source.created": "Source connected",
+  "source.deleted": "Source removed",
+  "apikey.created": "API key created",
+  "apikey.revoked": "API key revoked",
+  "items.exported": "Reviews exported",
+  "data.reviews_deleted": "All reviews deleted",
+  "promo.redeemed": "Promo code used",
+  "bug.reported": "Bug reported",
+  "ops.order_checked": "Order checked",
+  "customer.deleted": "Customer deleted",
+  "sale.voided": "Sale cancelled",
+  "business.exported": "Business data exported",
 };
 
 export default function Team() {
@@ -42,31 +69,34 @@ export default function Team() {
     reload();
   }
 
+  async function remove(u: U) {
+    if (!confirm(`Remove ${u.name} (${u.email})? They lose access immediately.`)) return;
+    const r = await api<{ error?: string }>(`/api/users?id=${u.id}`, { method: "DELETE" });
+    setMsg(r.ok ? "Member removed." : r.data.error ?? "Failed");
+    reload();
+  }
+
   const admin = me?.role === "admin";
   const input = "rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
       <AppHeader active="team" />
-      <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
+      <div><h1 className="text-3xl font-bold">Team</h1><p className="text-sm text-muted">Who can use this workspace, and what they did.</p></div>
 
-      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-line text-left text-muted"><th className="px-4 py-2">Name</th><th className="px-2">Email</th><th className="px-2">Role</th></tr></thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id} className="border-b border-line last:border-0">
-                <td className="px-4 py-2 font-medium">{u.name}</td><td className="px-2 text-muted">{u.email}</td>
-                <td className="px-2">
-                  {admin && u.id !== me?.id
-                    ? <select className="rounded-lg border border-line px-2 py-1" value={u.role} onChange={(e) => setRole(u.id, e.target.value)}>
-                        {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                    : ROLE_LABEL[u.role] ?? u.role}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-white shadow-sm">
+        {users.map((u) => (
+          <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+            <div className="min-w-0 grow"><div className="font-medium">{u.name}{u.id === me?.id && <span className="ml-2 text-xs text-muted">you</span>}</div><div className="truncate text-muted">{u.email}</div></div>
+            {admin && u.id !== me?.id ? (
+              <>
+                <select aria-label={`Role of ${u.name}`} className="min-h-11 rounded-lg border border-line px-2" value={u.role} onChange={(e) => setRole(u.id, e.target.value)}>
+                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <button className="min-h-11 px-2 text-xs text-red-700" onClick={() => remove(u)}>Remove</button>
+              </>
+            ) : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{ROLE_LABEL[u.role] ?? u.role}</span>}
+          </li>
+        ))}
+      </ul>
 
       {admin && (
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
@@ -79,7 +109,7 @@ export default function Team() {
             <button className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Add</button>
           </form>
           <p className="mt-2 text-xs text-muted">Viewers can only look. Editors import, classify and manage reviews. Admins also manage topics and users. Share passwords through a secure channel.</p>
-          {msg && <p className="mt-2 text-sm text-muted">{msg}</p>}
+          {msg && <p role="status" className="mt-2 text-sm text-muted">{msg}</p>}
         </section>
       )}
 
@@ -88,10 +118,10 @@ export default function Team() {
           <h2 className="mb-3 font-semibold">Audit log (last 100)</h2>
           <ul className="max-h-80 space-y-1 overflow-y-auto text-sm">
             {log.map((a) => (
-              <li key={a.id} className="flex gap-3 border-b border-line py-1 last:border-0">
+              <li key={a.id} className="flex flex-wrap gap-x-3 border-b border-line py-1 last:border-0">
                 <span className="w-36 shrink-0 text-muted">{new Date(a.created_at).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" })}</span>
-                <span className="w-32 shrink-0 font-medium">{a.user_name ?? "-"}</span>
-                <span>{ACTION[a.action] ?? a.action}{a.target ? ` · ${a.target}` : ""}</span>
+                <span className="shrink-0 font-medium sm:w-32">{a.user_name ?? "-"}</span>
+                <span className="min-w-0 break-words">{ACTION[a.action] ?? a.action}{a.target ? ` · ${a.target}` : ""}</span>
               </li>
             ))}
           </ul>

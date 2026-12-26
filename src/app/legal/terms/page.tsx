@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of Service" };
 export default function Terms() {
   return (
     <LegalPage title="Terms of Service">
-      <p>By creating an account or using the hosted Feedbaq service you agree to these terms. The source code is separately available under the AGPL-3.0 licence; these terms cover the hosted service only.</p>
+      <p>By creating an account or using the hosted Feedbaq service you agree to these terms.</p>
       <div><h2>The service</h2>
         <p>Feedbaq classifies customer reviews by sentiment, topic and urgency and helps your team work through them. Results are produced by AI and can be wrong. Treat them as decision support, and review AI-written reply drafts before you send them.</p></div>
       <div><h2>Your account and content</h2><ul>
@@ -20,9 +20,17 @@ export default function Terms() {
         <li>No reselling or sharing access outside your workspace.</li>
       </ul></div>
       <div><h2>Plans and limits</h2>
-        <p>Each plan includes a monthly number of classified reviews. When you reach the limit, classification pauses until the next month or until you upgrade. Prices and limits are shown on our pricing page and may change with notice. Fees are charged in advance each month. Refunds are covered by our <a className="text-brand" href="/legal/refunds">Refund Policy</a>.</p></div>
+        <p>Each plan includes a monthly number of classified reviews. When you reach the limit, classification pauses until the next month or until you upgrade. Plans also set how many sales and bookings you can record each month, and how many products and customers you can save; at a limit, adding new records of that kind stops while existing records stay available, except sales: the cashier keeps recording past the limit and asks you to upgrade. Online bookings are counted separately, up to the same number. Reviews from your public review page can use at most half of the monthly review allowance. A sales limit has a 10% margin so a till does not stop mid-queue. Prices and limits are shown on our pricing page and may change with notice. Subscription fees are charged in advance for each billing period. Refunds are covered by our <a className="text-brand" href="/legal/refunds">Refund Policy</a>.</p></div>
       <div><h2>Promotional plans</h2>
-        <p>A promotional plan, such as a free Pro period, lasts for the period shown when you redeem it and is never charged automatically. When it ends, your workspace is paused (your data is kept and stays viewable) until you choose a plan. A workspace can use a promotional code once.</p></div>
+        <p>A promotional plan, such as a free Pro period, lasts for the period shown when you redeem it and is never charged automatically. When it ends, your workspace moves to the Free plan and your data is kept. A workspace can use a promotional code once.</p></div>
+      <div><h2>Payments in rupiah</h2>
+        <p>Where one-time payment in rupiah is offered, it covers the period shown at checkout and does not renew. When the period ends, your workspace returns to the Free plan. If you buy a higher plan before then, the remaining days are converted by price.</p></div>
+      <div><h2>Bug reports and invite rewards</h2><ul>
+        <li>You may look for bugs using your own account and data, within the rules on the Report a bug page. Do not access other people&apos;s data, disrupt the service or publish a security problem before it is fixed.</li>
+        <li>Rewards are bonus decisions for your workspace. They have no cash value and cannot be transferred. We decide whether a report is valid and how severe it is.</li>
+        <li>Invite rewards are for real, separate customers. We may cancel rewards from refunded payments or from inviting yourself.</li>
+        <li>No reward depends on the text, rating or number of any review.</li>
+      </ul></div>
       <div><h2>Availability and changes</h2>
         <p>We work to keep the service available but do not guarantee uninterrupted operation. We may update or discontinue features, and will give reasonable notice of changes that significantly affect you.</p></div>
       <div><h2>Liability</h2>

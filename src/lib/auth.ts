@@ -64,8 +64,8 @@ export async function guard(min: Role, req?: Request): Promise<{ user: User } | 
   }
   const user = await currentUser();
   if (!user) return { res: NextResponse.json({ error: "Not signed in" }, { status: 401 }) };
-  // A workspace whose free Pro period ended is suspended until it picks a plan: read-only apart from billing, account and data export/deletion.
-  if (user.plan === "suspended" && req && !["GET", "HEAD"].includes(req.method) && !/^\/api\/(billing|auth|data|promo|paddle|account)/.test(new URL(req.url).pathname))
+  // A workspace whose free Pro period ended is suspended until it picks a plan: read-only apart from billing, account, bug reports, the operator panel and data export/deletion.
+  if (user.plan === "suspended" && req && !["GET", "HEAD"].includes(req.method) && !/^\/api\/(billing|auth|data|promo|paddle|account|bugs|ops)/.test(new URL(req.url).pathname))
     return { res: NextResponse.json({ error: "Your free Pro period has ended. Choose a plan on the Billing page to continue." }, { status: 402 }) };
   if (RANK[user.role] < RANK[min]) return { res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { user };
@@ -80,6 +80,7 @@ export async function audit(userId: number | null, action: string, target?: stri
 const tries = new Map<string, { n: number; reset: number }>();
 export function rateLimited(key: string) {
   const now = Date.now();
+  if (tries.size > 10_000) for (const [k, v] of tries) if (v.reset < now) tries.delete(k);
   const e = tries.get(key);
   if (!e || e.reset < now) { tries.set(key, { n: 1, reset: now + 600_000 }); return false; }
   e.n++;

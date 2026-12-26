@@ -128,6 +128,27 @@ export function ensureSchema() {
         workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, code TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (workspace_id, code)
       );
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS prepaid_plan TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS prepaid_until TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS payment_order (
+        id TEXT PRIMARY KEY, workspace_id INTEGER REFERENCES workspace(id) ON DELETE SET NULL, user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL,
+        plan TEXT NOT NULL, cycle TEXT NOT NULL, days INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', pay_type TEXT,
+        hold_reason TEXT, applied_plan TEXT, applied_days INTEGER, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), paid_at TIMESTAMPTZ, fulfilled_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS payment_order_ws_idx ON payment_order(workspace_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS referral_reward (
+        id SERIAL PRIMARY KEY, invitee_ws INTEGER UNIQUE REFERENCES workspace(id) ON DELETE SET NULL, referrer_ws INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+        source TEXT NOT NULL, order_id TEXT, status TEXT NOT NULL DEFAULT 'waiting', invitee_bonus INTEGER NOT NULL DEFAULT 0, referrer_bonus INTEGER NOT NULL DEFAULT 0,
+        eligible_at TIMESTAMPTZ NOT NULL, granted_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS referral_reward_referrer_idx ON referral_reward(referrer_ws);
+      CREATE TABLE IF NOT EXISTS bug_report (
+        id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL,
+        category TEXT NOT NULL, title TEXT NOT NULL, page TEXT NOT NULL DEFAULT '', steps TEXT NOT NULL, expected TEXT NOT NULL, actual TEXT NOT NULL,
+        impact TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '', file BYTEA, mime TEXT, status TEXT NOT NULL DEFAULT 'new', severity TEXT,
+        note TEXT NOT NULL DEFAULT '', reward INTEGER NOT NULL DEFAULT 0, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS bug_report_ws_idx ON bug_report(workspace_id, created_at);
       INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;
       INSERT INTO promo (code, bonus, max_uses, pro_days) VALUES ('PRO30', 0, 500, 30) ON CONFLICT (code) DO NOTHING;`,
     )

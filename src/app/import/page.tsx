@@ -72,14 +72,14 @@ export default function ImportPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <AppHeader active="sources" />
+      <AppHeader active="import" />
       <div><h1 className="font-display text-3xl font-bold">Upload a file</h1>
         <p className="mt-1 text-sm text-muted">One-off upload. For reviews that keep coming, <Link href="/connectors" className="text-brand underline">connect a source</Link> instead and Feedbaq pulls them for you.</p></div>
       <ol className="flex items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
-          <li key={s} className="flex flex-1 items-center gap-2">
+          <li key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs ${i < step || result ? "bg-brand text-white" : i === step ? "bg-brand-soft font-semibold text-brand ring-1 ring-brand" : "bg-white text-muted ring-1 ring-line"}`}>{i < step || result ? "✓" : i + 1}</span>
-            <span className={i === step && !result ? "font-medium" : "text-muted"}>{s}</span>
+            <span className={i === step && !result ? "font-medium" : "text-muted max-sm:sr-only"}>{s}</span>
             {i < STEPS.length - 1 && <span className="h-px flex-1 bg-line" />}
           </li>
         ))}

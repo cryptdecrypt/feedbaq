@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
 
 /** HOSTED=true turns on plan limits. Self-hosted installs are unlimited. */
 export const HOSTED = process.env.HOSTED === "true";
@@ -30,4 +31,15 @@ export async function usedThisMonth(ws: number): Promise<number> {
 export async function addUsage(ws: number, n = 1) {
   await db.execute(sql`INSERT INTO usage (workspace_id, month, classified) VALUES (${ws}, ${monthKey()}, ${n})
     ON CONFLICT (workspace_id, month) DO UPDATE SET classified = usage.classified + ${n}`);
+}
+
+/** null = unlimited (self-hosted). Unknown and suspended plans get the Free numbers; suspended is already read-only in guard(). */
+export const bizLimit = (plan: string, kind: BizKind): number | null => (HOSTED ? (BIZ_LIMITS[plan as keyof typeof BIZ_LIMITS] ?? BIZ_LIMITS.trial)[kind] : null);
+export async function bizUsage(ws: number): Promise<Record<BizKind, number>> {
+  const month = sql`(date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`;
+  return (await db.execute(sql`SELECT
+    (SELECT count(*)::int FROM biz_sale WHERE workspace_id = ${ws} AND created_at >= ${month}) AS sales,
+    (SELECT count(*)::int FROM biz_booking WHERE workspace_id = ${ws} AND source = 'app' AND created_at >= ${month}) AS bookings,
+    (SELECT count(*)::int FROM biz_item WHERE workspace_id = ${ws}) AS items,
+    (SELECT count(*)::int FROM biz_customer WHERE workspace_id = ${ws} AND source = 'app') AS customers`)).rows[0] as Record<BizKind, number>;
 }

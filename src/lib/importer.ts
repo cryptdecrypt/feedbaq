@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { db } from "@/db";
 import { feedback } from "@/db/schema";
 
-export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "api"] as const;
+export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "api", "form"] as const;
 export type Source = (typeof SOURCES)[number];
 
 const TEXT_COLS = ["text", "review", "content", "body", "comment", "feedback", "message", "review text", "review content", "review body", "ulasan"];
@@ -33,7 +33,8 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
     .map((r) => ({
       workspaceId,
       text: r.text,
-      textHash: createHash("sha256").update(r.text).digest("hex"),
+      // Two customers may write the same words in the public form; both count.
+      textHash: createHash("sha256").update(source === "form" ? `${r.text}|${r.createdAt?.toISOString()}` : r.text).digest("hex"),
       source,
       ...(r.createdAt ? { createdAt: r.createdAt } : {}),
       rating: r.rating != null && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null,

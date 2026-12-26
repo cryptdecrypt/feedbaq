@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
@@ -43,11 +43,12 @@ export default function IntegrationsPage() {
   const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
   const input = "w-full rounded-lg border border-line px-3 py-2 text-sm";
   const btn = "rounded-full border border-line bg-white px-4 py-2 text-sm hover:border-brand disabled:opacity-40";
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://your-feedbaq";
+  // Read after mount: the server renders the placeholder, so the first client render must match it.
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "https://your-feedbaq");
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
-      <AppHeader active="connectors" />
+      <AppHeader active="integrations" />
       <div>
         <Link href="/connectors" className="text-sm text-brand hover:underline">← Connectors</Link>
         <h1 className="mt-1 font-display text-3xl font-bold">Alerts and API</h1>
@@ -60,7 +61,7 @@ export default function IntegrationsPage() {
         <p className="mt-1 text-sm text-muted">When a review is decided as <b>Escalate now</b>, a message with the review text is posted to this URL. Create an incoming webhook in Slack or Discord and paste it here. HTTPS only.</p>
         <p className="mt-3 text-sm">Current: {saved ? <code className="rounded bg-slate-100 px-1.5 py-0.5">{saved}</code> : <span className="text-muted">not set</span>}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://hooks.slack.com/services/…" className={`${input} flex-1`} />
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://hooks.slack.com/services/…" className={`${input} !w-full sm:!w-auto sm:flex-1`} />
           <button disabled={!url.trim()} onClick={() => saveHook()} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-40">Save</button>
           <button disabled={!saved} onClick={testHook} className={btn}>Send test</button>
           <button disabled={!saved} onClick={() => saveHook(true)} className={btn}>Remove</button>

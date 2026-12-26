@@ -112,7 +112,7 @@ export default function Settings() {
 
       <p className="px-1 text-xs text-muted">
         <Link href="/legal/privacy" className="underline">Privacy</Link> · <Link href="/legal/terms" className="underline">Terms</Link> · <Link href="/legal/refunds" className="underline">Refunds</Link> ·{" "}
-        <a href="https://feedbaq.my.id/benchmark" target="_blank" rel="noopener" className="underline">Accuracy report</a> · <a href="mailto:support@feedbaq.my.id" className="underline">support@feedbaq.my.id</a>
+        <a href="mailto:support@feedbaq.my.id" className="underline">support@feedbaq.my.id</a>
       </p>
 
       {admin && (

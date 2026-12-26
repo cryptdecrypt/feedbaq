@@ -49,6 +49,7 @@ export async function POST(req: Request) {
   if (d.type !== "feed_url") {
     if (!secretsConfigured() || ![...connectorAccess(g.user.email).live, ...connectorAccess(g.user.email).beta].includes(d.type)) return NextResponse.json({ error: "This connector is not available yet." }, { status: 400 });
   }
+  if (d.type === "feed_url" && !URL.canParse(d.url)) return NextResponse.json({ error: "Paste the full link, starting with https://" }, { status: 400 });
   if (d.type === "feed_url") { name = d.name || new URL(d.url).hostname; config = { url: d.url }; }
   else if (d.type === "appstore_connect") { name = d.name || `App Store ${d.appId}`; config = { appId: d.appId, issuerId: d.issuerId, keyId: d.keyId }; secret = JSON.stringify({ issuerId: d.issuerId, keyId: d.keyId, privateKey: d.privateKey }); }
   else if (d.type === "google_play") {

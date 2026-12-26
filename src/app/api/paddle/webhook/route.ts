@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
-import { planForPrice, verifySignature } from "@/lib/paddle";
+import { planForPrice, verifySignature, workspaceSig } from "@/lib/paddle";
+import { rewardFirstPayment } from "@/lib/referral-paid";
 
 export const runtime = "nodejs";
 
-type Sub = { id: string; status: string; customer_id?: string; custom_data?: { workspace_id?: string | number } | null; items?: { price?: { id?: string } }[] };
+type Sub = { id: string; status: string; customer_id?: string; custom_data?: { workspace_id?: string | number; sig?: string } | null; items?: { price?: { id?: string } }[] };
 type Evt = { event_id?: string; event_type: string; occurred_at: string; data: Sub };
 
 /** Paddle -> Feedbaq. Public endpoint, authenticated only by the signature. Idempotent and order-safe. */
@@ -28,6 +29,11 @@ export async function POST(req: Request) {
   const at = new Date(evt.occurred_at);
   if (isNaN(at.getTime())) return NextResponse.json({ error: "Bad date" }, { status: 400 });
 
+  // The id in custom_data comes from the buyer's browser: trust it only with our signature, or for a subscription we already linked.
+  // An ending subscription may only end the one that is linked.
+  const linked = (await db.execute(sql`SELECT paddle_sub_id AS s FROM workspace WHERE id = ${ws}`)).rows[0] as { s: string | null } | undefined;
+  const same = linked?.s === sub.id;
+  if (!same && (!live || sub.custom_data?.sig !== workspaceSig(ws))) return NextResponse.json({ ok: true, ignored: "not verified" });
   // Only apply events newer than the last one we applied (Paddle may deliver out of order).
   const r = await db.execute(sql`UPDATE workspace SET plan = ${plan}, paddle_sub_id = ${sub.id}, paddle_customer_id = ${sub.customer_id ?? null},
       pro_until = NULL, paddle_status = ${sub.status}, paddle_updated_at = ${at.toISOString()}
@@ -36,5 +42,8 @@ export async function POST(req: Request) {
     await db.execute(sql`INSERT INTO audit_log (user_id, workspace_id, action, target, detail)
       VALUES (NULL, ${ws}, 'billing.plan', ${plan}, ${JSON.stringify({ event: evt.event_type, status: sub.status })}::jsonb)`);
   }
+  // First payment of an invited workspace (once per workspace). A failure here must not fail the plan update.
+  if (["subscription.created", "subscription.activated"].includes(evt.event_type) && sub.status === "active")
+    await db.transaction((tx) => rewardFirstPayment(tx, ws, "paddle", null)).catch((e) => console.error(`[paddle] referral bonus failed: ${(e as Error).message}`));
   return NextResponse.json({ ok: true, applied: r.rows.length > 0 });
 }

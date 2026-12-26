@@ -1,7 +1,9 @@
+import { BIZ_LABEL, BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
 import Link from "next/link";
 import { FlowDiagram } from "@/components/FlowDiagram";
 import { Logo } from "@/components/Logo";
 import { InsightsPanel, ProductPreviews, ReviewFan } from "@/components/ProductPreviews";
+import { ProductShowcase } from "@/components/ProductShowcase";
 import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Sticker } from "@/components/Sticker";
@@ -30,7 +32,6 @@ const PLANS = [
   { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members" },
   { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "1,000 AI reply drafts a month in 7+ languages" },
   { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "5,000 AI reply drafts, priority support, guided onboarding" },
-  { n: "Self-host", p: "Free", vol: "Unlimited", best: "Teams that want full control", more: "Run it yourself with Docker. Open source." },
 ];
 
 const COMPARE = [
@@ -45,14 +46,14 @@ const COMPARE = [
 
 
 const STATS = [
-  { n: "98%", l: "of the time positive feedback ranks above negative", g: "from-indigo-500 to-violet-600" },
-  { n: "7", l: "languages benchmarked, from English to Indonesian", g: "from-sky-500 to-indigo-600" },
+  { n: "6", l: "clear actions, so your team knows what to do with every review", g: "from-indigo-500 to-violet-600" },
+  { n: "7+", l: "languages for your customers, including Indonesian and English", g: "from-sky-500 to-indigo-600" },
   { n: "200", l: "free decisions every month, with no card and no expiry", g: "from-emerald-500 to-teal-600" },
 ];
 
 const FOOT = {
-  Product: [["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Benchmark", "/benchmark"], ["Sign in", "/login"]],
-  Resources: [["FAQ", "/#faq"], ["Self-hosting on GitHub", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
+  Product: [["Products", "/#products"], ["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
+  Resources: [["FAQ", "/#faq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
 
@@ -77,7 +78,7 @@ export default function Landing() {
                 <Link href="/signup" className={primary}>Start free</Link>
                 <Link href="/#decisions" className={ghost}>See how it decides</Link>
               </div>
-              <p className="mt-5 text-sm text-muted">Paid plans from $7. No contract. Self-host for free.</p>
+              <p className="mt-5 text-sm text-muted">Paid plans from $7 a month. No contract, cancel any time.</p>
             </div>
             <div className="relative">
               <Sticker className="-top-8 left-6 z-20" arrow="down-left">Sorted by priority</Sticker>
@@ -93,9 +94,9 @@ export default function Landing() {
       <section className="mx-auto max-w-6xl px-6 py-16">
         <Reveal className="grid gap-4 md:grid-cols-[1fr_2.4fr] md:items-center md:gap-10">
           <div>
-            <div className={eyebrow}>Proof in numbers</div>
-            <h2 className="mt-2 text-2xl font-bold leading-tight">Measured, not promised.</h2>
-            <p className="mt-2 text-muted">Results from our public benchmark of 525 labeled reviews. <Link href="/benchmark" className="link text-foreground">Read the method</Link>.</p>
+            <div className={eyebrow}>Why teams upgrade</div>
+            <h2 className="mt-2 text-2xl font-bold leading-tight">Answer the right customer first.</h2>
+            <p className="mt-2 text-muted">Start free. Upgrade when your reviews grow and you want hourly sync and more reply drafts.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             {STATS.map((s) => (
@@ -106,6 +107,15 @@ export default function Landing() {
             ))}
           </div>
         </Reveal>
+      </section>
+
+      <section id="products" className="mx-auto max-w-6xl px-6 py-16">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>Products</div>
+          <h2 className={h2}>One workspace for every review.</h2>
+          <p className="mt-3 text-muted">Pick a product to see what it does.</p>
+        </Reveal>
+        <Reveal className="mt-10"><ProductShowcase /></Reveal>
       </section>
 
       <section id="how" className="mx-auto max-w-6xl px-6 py-12">
@@ -164,15 +174,15 @@ export default function Landing() {
       <section className="dark-glow text-white">
         <div className="mx-auto max-w-6xl px-6 py-24">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <div className="text-sm font-semibold text-cyan-300">Purpose-built for classification</div>
-            <h2 className="mt-2 text-4xl font-bold leading-[1.1] md:text-5xl">Consistent, efficient and auditable.</h2>
+            <div className="text-sm font-semibold text-cyan-300">Built to save your team time</div>
+            <h2 className="mt-2 text-4xl font-bold leading-[1.1] md:text-5xl">Less sorting. More customers kept.</h2>
             <p className="mt-3 text-white/70">Every decision traces back to visible scores, so you can trust it, filter it and export it.</p>
-            <p className="mx-auto mt-5 max-w-xl rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm text-white/80">Decisions are scored by <b>Jev AI</b>, a typed classifier built for scoring text. Reply drafts are written by <b>Qwen</b>, an open-weights language model that runs on our own servers.</p>
+            <p className="mx-auto mt-5 max-w-xl rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm text-white/80">Upgrade to Pro for 15,000 decisions and 1,000 AI reply drafts a month, so unhappy customers hear from you while there is still time to win them back. <Link href="/#pricing" className="font-semibold text-white underline">See plans</Link></p>
           </Reveal>
           <Reveal className="mt-12"><InsightsPanel /></Reveal>
           <Reveal className="mx-auto mt-14 grid max-w-5xl gap-8 md:grid-cols-3">
-            {[["Consistent", "The same review always produces the same scores. Sentiment, urgency and churn risk are measured values, not free-form text that varies from run to run."],
-              ["Efficient at scale", "Engineered for volume, so results stay fast as your review count grows. Pricing is flat per workspace, with no per-seat or per-location fees."],
+            {[["Consistent", "The same review always produces the same scores. Your whole team sees the same priority, so nobody argues about what comes first."],
+              ["Grows with you", "Move up a plan as your reviews grow. Pricing is flat per workspace, with no per-seat or per-location fees."],
               ["Auditable", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."]].map(([t, d]) => (
               <div key={t}><h3 className="text-xl font-semibold">{t}</h3><p className="mt-2 text-[15px] leading-relaxed text-white/70">{d}</p></div>
             ))}
@@ -236,6 +246,18 @@ export default function Landing() {
           </Reveal>
           <p className="mt-6 text-center text-sm text-muted">Pay yearly and save 20%: Starter $67, Pro $163, Business $451 per year.</p>
           <div className="mt-4 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
+          <h3 className="mt-10 text-xl font-bold">Cashier, bookings and customers, included in every plan</h3>
+          <p className="mt-1 text-sm text-muted">Monthly numbers reset on the 1st. Your records stay readable and nothing expires.</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead><tr className="border-b border-line text-xs text-muted"><th className="py-2 pr-4">Limit</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="pr-4">{h}</th>)}</tr></thead>
+              <tbody>
+                {(Object.keys(BIZ_LABEL) as BizKind[]).map((kind) => (
+                  <tr key={kind} className="border-b border-line last:border-0"><td className="py-3 pr-4 font-semibold">{BIZ_LABEL[kind]}</td>{(["trial", "starter", "pro", "business"] as const).map((p) => <td key={p} className="pr-4">{BIZ_LIMITS[p][kind].toLocaleString("en-US")}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
             {[["Start free, stay free", "200 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
@@ -260,7 +282,7 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 max-w-2xl text-xs text-muted">Podium, Birdeye and ReviewTrackers are as shown on their own pricing pages in December 2026. The others are public list prices reported by third-party sources and may have changed. Their products also include features Feedbaq does not, such as review requests and listings management.</p>
+            <p className="mt-3 max-w-2xl text-xs text-muted">Podium, Birdeye and ReviewTrackers are as shown on their own pricing pages in December 2026. The others are public list prices reported by third-party sources and may have changed. Their products also include features Feedbaq does not, such as listings management.</p>
           </Reveal>
         </div>
       </section>
@@ -302,7 +324,7 @@ export default function Landing() {
               <ul className="mt-3 space-y-2 text-sm">{items.map(([t, u]) => <li key={t}>{u.startsWith("http") || u.startsWith("mailto") ? <a href={u} className="hover:text-white">{t}</a> : <Link href={u} className="hover:text-white">{t}</Link>}</li>)}</ul></div>
           ))}
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Feedbaq. Open source under AGPL-3.0.</div>
+        <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Feedbaq. All rights reserved.</div>
       </footer>
     </>
   );

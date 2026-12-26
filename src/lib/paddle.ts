@@ -17,6 +17,9 @@ export function planForPrice(priceId: string | undefined): string | null {
   return [...Object.entries(PRICES), ...Object.entries(YEARLY_PRICES)].find(([, id]) => id === priceId)?.[0] ?? null;
 }
 
+/** Signs the workspace id sent to checkout, so a buyer cannot attach a subscription to someone else's workspace. */
+export const workspaceSig = (ws: number) => createHmac("sha256", process.env.PADDLE_WEBHOOK_SECRET ?? "").update(`ws:${ws}`).digest("hex");
+
 /** Header format: "ts=1671552777;h1=<hex hmac sha256 of `${ts}:${rawBody}`>". Rejects anything older than 5 minutes. */
 export function verifySignature(raw: string, header: string | null, secret: string, now = Date.now()): boolean {
   if (!header || !secret) return false;

@@ -23,12 +23,12 @@ export default function ProOffer() {
             Connect your reviews once. Feedbaq pulls new ones automatically, decides what to do with each, and alerts your team when something is urgent. No card, no contract.
           </p>
           <ul className="mt-6 space-y-2 text-[15px]">
-            {["Up to 15,000 reviews decided per month", "Automatic scheduled pulls from Google Forms and Sheets, plus the API", "Escalations to Slack or Discord in seconds", "AI-drafted replies in the customer's language", "After 30 days your workspace pauses until you choose a plan. Nothing is charged automatically."].map((t) => (
+            {["Up to 15,000 reviews decided per month", "Automatic scheduled pulls from Google Forms and Sheets, plus the API", "Escalations to Slack or Discord in seconds", "AI-drafted replies in the customer's language", "After 30 days your workspace moves to the Free plan. Nothing is charged automatically."].map((t) => (
               <li key={t} className="flex gap-2"><span className="text-green-600">✓</span><span>{t}</span></li>
             ))}
           </ul>
           <div className="mt-8"><ProCta className={primary}>Claim free Pro</ProCta></div>
-          <p className="mt-4 text-sm text-muted">No card needed. After 30 days your workspace pauses until you choose a plan. Limited to the first 500 workspaces. <Link href="/" className="underline">See how it works</Link></p>
+          <p className="mt-4 text-sm text-muted">No card needed. After 30 days your workspace moves to the Free plan. Limited to the first 500 workspaces. <Link href="/" className="underline">See how it works</Link></p>
         </div>
         <div className="relative">
           <Sticker className="-top-8 left-6 z-20" arrow="down-left">Decided for you</Sticker>

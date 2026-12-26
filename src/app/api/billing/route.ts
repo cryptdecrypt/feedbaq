@@ -2,9 +2,12 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
-import { HOSTED, monthlyLimit, usedThisMonth } from "@/lib/plans";
+import { ensureBiz } from "@/lib/biz";
+import { BIZ_LIMITS } from "@/lib/plan-limits";
+import { HOSTED, bizLimit, bizUsage, monthlyLimit, usedThisMonth } from "@/lib/plans";
 import { getBonus } from "@/lib/promo";
-import { PRICES, YEARLY_PRICES, billingEnabled, paddleEnv, yearlyEnabled } from "@/lib/paddle";
+import { PRICES, YEARLY_PRICES, billingEnabled, paddleEnv, yearlyEnabled, workspaceSig } from "@/lib/paddle";
+import { midtransReady } from "@/lib/midtrans";
 
 export const runtime = "nodejs";
 
@@ -16,9 +19,10 @@ export async function GET() {
   const w = (await db.execute(sql`SELECT plan, paddle_status FROM workspace WHERE id = ${g.user.workspaceId}`)).rows[0] as { plan: string; paddle_status: string | null };
   const enabled = billingEnabled();
   return NextResponse.json({
-    hosted: HOSTED, enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
+    hosted: HOSTED, midtrans: midtransReady(), enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
     used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.plan), bonus: await getBonus(g.user.workspaceId),
-    workspaceId: g.user.workspaceId, email: g.user.email,
+    business: await ensureBiz().then(async () => { const used = await bizUsage(g.user.workspaceId); return (Object.keys(BIZ_LIMITS.trial) as (keyof typeof used)[]).map((kind) => ({ kind, used: used[kind], limit: bizLimit(w.plan, kind) })); }),
+    workspaceId: g.user.workspaceId, workspaceSig: workspaceSig(g.user.workspaceId), email: g.user.email,
     // Checkout runs on the approved public domain; the dashboard (app subdomain) hands over to it.
     checkoutOrigin: process.env.MARKETING_HOST ? `https://${process.env.MARKETING_HOST}` : "", dashboardUrl: process.env.DASHBOARD_URL ?? "",
     ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),

@@ -16,9 +16,15 @@ export async function safeGet(url: string, maxBytes = 5_000_000): Promise<{ ok: 
       continue;
     }
     if (!r.ok) return { ok: false, error: `The link answered with status ${r.status}. Is it public?` };
-    const buf = await r.arrayBuffer();
-    if (buf.byteLength > maxBytes) return { ok: false, error: "The file is larger than 5 MB." };
-    return { ok: true, text: new TextDecoder().decode(buf) };
+    // Stop reading at the limit instead of loading a huge file into memory first.
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of (r.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+      size += chunk.byteLength;
+      if (size > maxBytes) return { ok: false, error: "The file is larger than 5 MB." };
+      parts.push(chunk);
+    }
+    return { ok: true, text: new TextDecoder().decode(Buffer.concat(parts)) };
   }
   return { ok: false, error: "Too many redirects." };
 }

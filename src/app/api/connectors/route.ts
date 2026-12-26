@@ -32,6 +32,7 @@ export async function GET() {
     for (const k of [...a.live, ...a.beta]) tiles.push({ key: k, ...defs[k], group: "Review sources", href: `/sources?add=${k}`, action: "Connect", connected: counts.get(k) ?? 0, beta: a.beta.includes(k) || betaLabel.includes(k) });
   }
   tiles.push(
+    { key: "form", name: "Review page and QR", desc: "Customers scan a QR or open your link and their review lands in the Inbox.", group: "Review sources", href: "/business", action: "Get the link", connected: null },
     { key: "csv", name: "CSV upload", desc: "Upload a file once: exports from Trustpilot, Google Play, the App Store or any spreadsheet.", group: "Review sources", href: "/import", action: "Upload", connected: null },
     { key: "alerts", name: "Slack and Discord", desc: "Send escalations to a channel the moment a review needs a person.", group: "Alerts", href: "/integrations", action: hook ? "Manage" : "Set up", connected: hook ? 1 : 0 },
     { key: "api", name: "REST API", desc: "Push reviews from your booking tool, store or website with an API key.", group: "Developers", href: "/integrations", action: keys ? "Manage" : "Create key", connected: keys },

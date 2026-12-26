@@ -10,7 +10,14 @@ import { applyRules } from "@/lib/rules";
 import { notifyEscalation } from "@/lib/notify";
 
 /** Classifies up to `batch` pending reviews of a workspace: decision, rules, escalation alert. Shared by the inbox button and the scheduler. */
-export async function classifyPending(ws: number, plan: string, batch = 25) {
+const running = new Map<number, Promise<unknown>>();
+export function classifyPending(ws: number, plan: string, batch = 25) {
+  const next = (running.get(ws) ?? Promise.resolve()).then(() => run(ws, plan, batch));
+  running.set(ws, next.catch(() => {}));
+  return next;
+}
+
+async function run(ws: number, plan: string, batch: number) {
   if (plan === "suspended") return { done: 0, failed: 0, remaining: 0, stopped: "Your free Pro period has ended. Choose a plan on the Billing page to continue." };
   const clf = getClassifier();
   const topics = await getTopics(ws);

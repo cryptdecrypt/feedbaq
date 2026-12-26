@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ error: "Use a password of at least 10 characters" }, { status: 400 });
   const uid = await consumeToken(p.data.token, "reset");
   if (!uid) return NextResponse.json({ error: "This link is invalid or has expired" }, { status: 400 });
-  await db.execute(sql`UPDATE app_user SET password_hash = ${await hashPassword(p.data.password)} WHERE id = ${uid}`);
+  await db.execute(sql`UPDATE app_user SET password_hash = ${await hashPassword(p.data.password)}, email_verified = true WHERE id = ${uid}`);
   await db.execute(sql`DELETE FROM session WHERE user_id = ${uid}`); // sign out everywhere
   await audit(uid, "auth.password_reset");
   return NextResponse.json({ ok: true });

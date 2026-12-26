@@ -64,7 +64,7 @@ export async function runSource(s: Src): Promise<{ added: number; error?: string
 
 /** Claims and runs every source whose time has come (max 5 per tick). Also ends expired Pro trials. */
 export async function runDueSources() {
-  await db.execute(sql`UPDATE workspace SET plan = 'suspended', pro_until = NULL WHERE pro_until IS NOT NULL AND pro_until < now() AND paddle_sub_id IS NULL`);
+  await db.execute(sql`UPDATE workspace SET plan = 'trial', pro_until = NULL WHERE (pro_until < now() OR plan = 'suspended') AND paddle_sub_id IS NULL`);
   const due = await db.execute(sql`UPDATE source_conn SET next_run_at = now() + (every_minutes || ' minutes')::interval
     WHERE id IN (SELECT id FROM source_conn WHERE enabled AND next_run_at <= now() AND workspace_id NOT IN (SELECT id FROM workspace WHERE plan = 'suspended') ORDER BY next_run_at LIMIT 5 FOR UPDATE SKIP LOCKED)
     RETURNING id, workspace_id, type, config, secret, every_minutes, fail_count`);

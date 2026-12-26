@@ -46,3 +46,15 @@ export async function PATCH(req: Request) {
   await audit(g.user.id, "user.role_changed", String(p.data.id), { role: p.data.role });
   return NextResponse.json({ ok: true });
 }
+
+export async function DELETE(req: Request) {
+  const g = await guard("admin", req);
+  if ("res" in g) return g.res;
+  const id = Number(new URL(req.url).searchParams.get("id"));
+  if (!Number.isInteger(id) || id === g.user.id) return NextResponse.json({ error: "You cannot remove yourself" }, { status: 400 });
+  // Sessions go with the account; notes, sales and the audit log stay without the name.
+  const r = await db.execute(sql`DELETE FROM app_user WHERE id = ${id} AND workspace_id = ${g.user.workspaceId} RETURNING email`);
+  if (!r.rows[0]) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  await audit(g.user.id, "user.removed", (r.rows[0] as { email: string }).email);
+  return NextResponse.json({ ok: true });
+}

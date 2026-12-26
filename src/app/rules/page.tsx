@@ -77,7 +77,7 @@ export default function Rules() {
     api<{ rules: Rule[] }>("/api/rules").then((r) => {
       if (!live) return;
       setLoaded(true);
-      if (r.ok) { setRules(r.data.rules); setGuide((g) => g ?? r.data.rules.length === 0); } else setDenied(true);
+      if (r.ok) { setRules(r.data.rules); setGuide((g) => g ?? false); } else setDenied(true);
     });
     return () => { live = false; };
   }, [tick]);

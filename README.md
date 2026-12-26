@@ -1,13 +1,15 @@
 # Feedbaq
 
-Classify customer reviews by sentiment, topic and urgency, then work them through a simple team workflow
-(new → in review → replied → resolved). Classification is done by [Jev (TypeSafe)](https://typesafe.ai).
+Turn customer reviews into clear next steps, and run the front desk with the same tool: cashier, bookings,
+customers, stock and reports.
 
-Free to self-host. Licensed under AGPL-3.0.
+**Prefer not to run a server?** The hosted plans at [feedbaq.my.id](https://feedbaq.my.id) are ready in minutes, with a free tier and paid plans from $7 a month.
+
+Self-hosting is available under AGPL-3.0.
 
 ## Self-host
 
-Requirements: Docker with Compose, and a Jev API key.
+Requirements: Docker with Compose, and an API key for the classification service (see `.env.example`).
 
 ```bash
 cp .env.example .env     # set POSTGRES_PASSWORD and JEV_API_KEY (optionally APP_PORT)
@@ -19,15 +21,16 @@ then open the site and create the first admin account (the setup page is only av
 
 ## Optional features
 
-- **AI reply drafts (local model):** set `COMPOSE_PROFILES=ai` in `.env`, run `docker compose up -d`, then `docker compose exec ollama ollama pull qwen2.5:7b-instruct`. Needs about 8 GB of RAM (Apache-2.0 licensed model). Drafts are written on your server.
+- **AI reply drafts:** set `COMPOSE_PROFILES=ai` in `.env` to draft replies on your own server. Needs about 8 GB of RAM; see `docker-compose.yml`.
 - **Hosted mode:** `HOSTED=true` turns on plan limits and trial workspaces, `ALLOW_SIGNUP=true` opens public sign-up. Set `RESEND_API_KEY` and `MAIL_FROM` for email confirmation and password reset emails (without them, reset links are written to the server log).
 - **Backups:** `scripts/backup.sh` writes a compressed dump and prunes old ones. Add it to cron (see the comment in the script).
 - **Health check:** `GET /api/health`.
 
 ## How it works
 
+- Cashier, bookings, customers, stock, expenses and reports, plus public review and booking pages with QR codes.
 - Import reviews from CSV (`review` column, optional `rating`). See `sample.csv`.
-- Each review is redacted (emails, URLs, phone numbers, card and token patterns) and truncated before it is sent to Jev.
+- Each review is redacted (emails, URLs, phone numbers, card and token patterns) and truncated before it is sent to the classification service.
 - Topics are configurable per workspace (presets for services, software and restaurants, or your own list).
 - Workspaces keep each team's data separate. Roles: admin, editor, viewer. Actions are recorded in an audit log.
 - Automation rules assign or update new reviews by urgency, sentiment, category or need for a reply.
@@ -40,7 +43,7 @@ npm run dev      # needs DATABASE_URL and JEV_API_KEY, see .env.example
 npm run lint && npx tsc --noEmit
 ```
 
-Note: reviews leave your server for classification (Jev is hosted in the US). Do not import data you are not allowed to share.
+Note: reviews leave your server for classification (the service is hosted in the US). Do not import data you are not allowed to share.
 
 ## Moving to another server
 

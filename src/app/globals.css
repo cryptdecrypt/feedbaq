@@ -53,7 +53,10 @@ a.link { text-decoration: underline; text-underline-offset: 3px; text-decoration
 .reveal.in { opacity: 1; transform: none; }
 @keyframes floaty { 0%,100% { transform: translateY(0) rotate(var(--r,0deg)); } 50% { transform: translateY(-8px) rotate(var(--r,0deg)); } }
 .floaty { animation: floaty 7s ease-in-out infinite; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.pop { animation: pop 260ms ease-out both; }
 @media (prefers-reduced-motion: reduce) {
+  .pop { animation: none !important; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   .floaty { animation: none !important; }
