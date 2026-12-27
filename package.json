@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "test": "node --test scripts/test/*.test.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -26,11 +27,9 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "license": "AGPL-3.0-only"

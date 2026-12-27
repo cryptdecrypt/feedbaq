@@ -77,7 +77,7 @@ export function parseDate(v: string | undefined, fmt: string): Date | null {
       const day = fmt === "dmy" ? a : b, mon = (fmt === "dmy" ? b : a) - 1;
       d = new Date(Date.UTC(y, mon, day, Number(m[4] ?? 0), Number(m[5] ?? 0), Number(m[6] ?? 0)));
     }
-  } else d = new Date(t);
+  } else d = /^(1[3-9]|2\d|3[01])[./-]\d{1,2}[./-]/.test(t) ? parseDate(t, "dmy") : new Date(t); // 25/12/2026 can only be day first
   if (!d || Number.isNaN(d.getTime()) || d.getFullYear() < 2000 || d.getTime() > Date.now() + 86_400_000) return null;
   return d;
 }

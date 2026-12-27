@@ -12,6 +12,7 @@ export const runtime = "nodejs";
 const hits = new Map<string, { n: number; reset: number }>();
 function limited(k: string) {
   const now = Date.now();
+  if (hits.size > 10_000) for (const [key, v] of hits) if (v.reset < now) hits.delete(key); // made-up keys must not pile up
   const e = hits.get(k);
   if (!e || e.reset < now) { hits.set(k, { n: 1, reset: now + 60_000 }); return false; }
   return ++e.n > 60;
@@ -35,8 +36,6 @@ export async function POST(req: Request) {
   const r = await db.execute(sql`UPDATE api_key SET last_used_at = now() WHERE key_hash = ${hash} RETURNING workspace_id`);
   const ws = (r.rows[0] as { workspace_id: number } | undefined)?.workspace_id;
   if (!ws) return NextResponse.json({ error: "Missing or invalid API key." }, { status: 401 });
-  const pl = (await db.execute(sql`SELECT plan FROM workspace WHERE id = ${ws}`)).rows[0] as { plan: string } | undefined;
-  if (pl?.plan === "suspended") return NextResponse.json({ error: "This workspace is suspended. Choose a plan in Billing to continue." }, { status: 402 });
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Body must be {\"reviews\":[{\"text\":\"...\",\"rating\":1-5,\"date\":\"ISO date\"}]} with 1-500 items." }, { status: 400 });
   const out = await insertRows(ws, "api", p.data.reviews.map((x) => ({ text: x.text, rating: x.rating ?? null, createdAt: parseDate(x.date, "auto") })), true);

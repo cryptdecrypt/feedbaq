@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
 import { planForPrice, verifySignature, workspaceSig } from "@/lib/paddle";
+import { notifyOwner } from "@/lib/ops";
 import { rewardFirstPayment } from "@/lib/referral-paid";
 
 export const runtime = "nodejs";
@@ -16,6 +17,13 @@ export async function POST(req: Request) {
   if (!verifySignature(raw, req.headers.get("paddle-signature"), secret)) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   let evt: Evt;
   try { evt = JSON.parse(raw) as Evt; } catch { return NextResponse.json({ error: "Bad JSON" }, { status: 400 }); }
+  // A refund or chargeback does not end the subscription by itself: tell the owner.
+  if (evt.event_type === "adjustment.created") {
+    const a = evt.data as unknown as { id: string; action?: string; subscription_id?: string | null };
+    if (["refund", "chargeback", "chargeback_warning"].includes(a.action ?? ""))
+      await notifyOwner(`Paddle ${a.action}`, `Adjustment ${a.id}, subscription ${a.subscription_id ?? "unknown"}. Check it in Paddle and cancel the subscription if access should end.`);
+    return NextResponse.json({ ok: true });
+  }
   if (!evt.event_type?.startsWith("subscription.")) return NextResponse.json({ ok: true, ignored: true });
 
   await ensureSchema();

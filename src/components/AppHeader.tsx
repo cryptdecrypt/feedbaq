@@ -46,8 +46,6 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
   }
-  const suspended = me?.plan === "suspended";
-  useEffect(() => { if (suspended && !["billing", "settings", "bugs", "ops"].includes(active)) window.location.assign("/billing"); }, [suspended, active]);
   const admin = me?.role === "admin";
   const items: { key: string; href: string; label: string; icon: string; show: boolean; group?: string }[] = [
     { key: "home", href: "/home", label: "Overview", icon: I.shop, show: true },

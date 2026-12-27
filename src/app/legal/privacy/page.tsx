@@ -18,7 +18,8 @@ export default function Privacy() {
         <li>Technical data: session cookies needed to keep you signed in, and server logs used for security and debugging.</li>
       </ul></div>
       <div><h2>How review text is processed</h2>
-        <p>Before a review is classified, we remove email addresses, URLs, phone numbers, card numbers and token-like strings, and we shorten very long text. The cleaned text is sent to a third-party AI classification service hosted in the United States. Reply drafts are produced on our own systems, and the text does not leave them. Redaction reduces personal data but cannot guarantee perfect anonymization, so please do not import reviews that contain sensitive personal data.</p></div>
+        <p>Before a review is classified, we remove email addresses, URLs, phone numbers, card numbers and token-like strings, and we shorten very long text. The cleaned text is sent to a third-party AI classification service hosted in the United States. Reply drafts are produced on our own systems, and the text does not leave them. Redaction reduces personal data but cannot guarantee perfect anonymization, so please do not import reviews that contain sensitive personal data.</p>  <p>Questions typed into the help chat on this site are cleaned the same way and sent to the same provider, only to pick the matching answer. We do not store them.</p>
+      </div>
       <div><h2>Why we process it</h2><ul>
         <li>To provide the service: classify reviews, prioritise them, and run your workflow.</li>
         <li>To keep the service secure, prevent abuse and fix problems.</li>

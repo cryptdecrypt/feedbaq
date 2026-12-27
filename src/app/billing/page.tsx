@@ -1,5 +1,5 @@
 "use client";
-import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind, USD_PLANS } from "@/lib/plan-limits";
+import { BIZ_LABEL, BIZ_LIMITS, DRAFT_LIMITS, PAID_ROWS, REVIEW_LIMITS, type BizKind, USD_PLANS } from "@/lib/plan-limits";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { MidtransPlans } from "@/components/MidtransPlans";
@@ -13,6 +13,8 @@ type Cfg = { subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boo
   workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
+
+const limitRow = (limits: Record<string, number>) => ["trial", "starter", "pro", "business"].map((k) => limits[k].toLocaleString("en-US"));
 
 function loadPaddle(): Promise<PaddleJs> {
   const w = window as unknown as { Paddle?: PaddleJs };
@@ -43,10 +45,6 @@ export default function Billing() {
   useEffect(() => {
     api<Cfg>("/api/billing").then((r) => { if (r.ok) setCfg(r.data); else setMsg("Only admins can manage billing."); });
   }, []);
-  async function continueFree() {
-    const r = await api<{ error?: string }>("/api/billing", jsonInit("POST", {}));
-    if (r.ok) window.location.assign("/inbox"); else setMsg(r.data.error ?? "Could not switch plan");
-  }
   async function manage() {
     setMsg("");
     const r = await api<{ url?: string; error?: string }>("/api/billing/portal", jsonInit("POST", {}));
@@ -79,19 +77,12 @@ export default function Billing() {
       <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
       {msg && <p className="rounded-xl border border-line bg-white p-3 text-sm text-muted">{msg}</p>}
       {paid && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm text-brand">Thanks! Your plan updates within a minute. Refresh this page to see it.</p>}
-      {cfg?.plan === "suspended" && (
-        <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
-          <div className="font-display text-lg font-bold">Your free Pro period has ended</div>
-          <p className="mt-1">Your workspace is suspended. Your reviews and settings are safe, but sources, new AI analysis and drafts are paused. Choose a plan below to continue.</p>
-          <button onClick={continueFree} className="mt-3 rounded-full border border-amber-400 bg-white px-4 py-1.5 font-semibold hover:bg-amber-100">Continue on the Free plan</button>
-        </section>
-      )}
       {cfg && (
         <>
           <section className="rounded-2xl border border-line bg-white p-5 shadow-sm text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan === "suspended" ? "No active plan" : cfg.plan}</span>
-                {cfg.plan !== "suspended" && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>}
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>
                 {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
               {!!cfg.bonus && <span className="text-xs text-muted">Bonus reviews: <b>{cfg.bonus.toLocaleString()}</b></span>}
             </div>
@@ -101,7 +92,7 @@ export default function Billing() {
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${cfg.used / cfg.limit > 0.9 ? "bg-red-500" : "bg-brand"}`} style={{ width: `${Math.min(100, (cfg.used / cfg.limit) * 100)}%` }} /></div>
               </div>
             )}
-            {cfg.hosted && cfg.plan !== "suspended" && (
+            {cfg.hosted && (
               <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {cfg.business.map((u) => (
                   <div key={u.kind}><dt className="text-xs text-muted">{BIZ_LABEL[u.kind]}</dt>
@@ -177,7 +168,7 @@ export default function Billing() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare plans</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
                   <tbody>
-                    {([["Reviews decided per month", "100", "2,000", "15,000", "50,000"], ["AI reply drafts per month", "10", "100", "1,000", "5,000"], ["Connected sources", "1", "10", "10", "10"],
+                    {([["Reviews decided per month", ...limitRow(REVIEW_LIMITS)], ["AI reply drafts per month", ...limitRow(DRAFT_LIMITS)], ["Connected sources", "1", "10", "10", "10"],
                       ["Source sync", "Daily or weekly", "Hourly", "Hourly", "Hourly"], ["One action per review", "✓", "✓", "✓", "✓"], ["Topics and rules", "✓", "✓", "✓", "✓"],
                       ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["Cashier, bookings, customers, reports", "✓", "✓", "✓", "✓"], ...PAID_ROWS, bizRow("sales"), bizRow("bookings"), bizRow("items"), bizRow("customers"), ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
                       <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c || "–"}</td>)}</tr>

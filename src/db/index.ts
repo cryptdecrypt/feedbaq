@@ -168,6 +168,7 @@ export function ensureSchema() {
       CREATE TABLE IF NOT EXISTS ops_note (
         workspace_id INTEGER PRIMARY KEY REFERENCES workspace(id) ON DELETE CASCADE, note TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
+      UPDATE workspace SET plan = 'trial', pro_until = NULL WHERE plan = 'suspended'; -- the state no longer exists
       INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;
       INSERT INTO promo (code, bonus, max_uses, pro_days) VALUES ('PRO30', 0, 500, 30) ON CONFLICT (code) DO NOTHING;`,
     )

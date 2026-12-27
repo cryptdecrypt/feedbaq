@@ -61,7 +61,7 @@ const TYPES = [
 
 const FOOT = {
   Product: [["For your shop", "/#business"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
-  Resources: [["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Support", "mailto:support@feedbaq.my.id"]],
+  Resources: [["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
 
@@ -304,7 +304,7 @@ export default function Landing() {
               <ul className="mt-3 space-y-2 text-sm">{items.map(([t, u]) => <li key={t}>{u.startsWith("http") || u.startsWith("mailto") ? <a href={u} className="hover:text-white">{t}</a> : <Link href={u} className="hover:text-white">{t}</Link>}</li>)}</ul></div>
           ))}
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Feedbaq. All rights reserved.</div>
+        <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Feedbaq. Open source under AGPL-3.0.</div>
       </footer>
     </>
   );

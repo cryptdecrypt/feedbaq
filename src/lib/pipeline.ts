@@ -21,7 +21,7 @@ export async function classifyNew(ws: number) {
 const retrying = new Set<number>();
 /** Reviews that arrived by themselves and are still waiting (the service refused or the app restarted). Called by the scheduler; does not block it. */
 export async function retryPending() {
-  const r = await db.execute(sql`SELECT w.id, ${planKey} AS plan FROM workspace w WHERE w.plan <> 'suspended' AND EXISTS
+  const r = await db.execute(sql`SELECT w.id, ${planKey} AS plan FROM workspace w WHERE EXISTS
     (SELECT 1 FROM feedback f WHERE f.workspace_id = w.id AND f.status = 'pending' AND f.auto_classify AND f.created_at < now() - interval '2 minutes') ORDER BY random() LIMIT 5`);
   for (const w of r.rows as { id: number; plan: string }[]) {
     if (retrying.has(w.id)) continue;
@@ -37,7 +37,6 @@ export function classifyPending(ws: number, plan: string, batch = 25, onlyAuto =
 }
 
 async function run(ws: number, plan: string, batch: number, onlyAuto: boolean) {
-  if (plan === "suspended") return { done: 0, failed: 0, remaining: 0, stopped: "Your free Pro period has ended. Choose a plan on the Billing page to continue." };
   const clf = getClassifier();
   const topics = await getTopics(ws);
   const limit = monthlyLimit(plan);

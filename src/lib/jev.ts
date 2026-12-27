@@ -15,17 +15,30 @@ type Answer = { noul?: number; score?: number };
 // Shared by every caller in the process: each run makes its own classifier, but the service limit is one.
 let nextAt = 0;
 
+async function throttle() {
+  const at = Math.max(Date.now(), nextAt);
+  nextAt = at + MIN_INTERVAL_MS; // reserved before waiting, so parallel callers queue up
+  if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+}
+
+type ChoiceQuestion = { type: "choice"; instructions: string; criteria: Record<string, string> };
+/** Multiple-choice questions about a short text (the help chat). Redacted like reviews. Null when the service is unavailable. */
+export async function choose(text: string, questions: Record<string, ChoiceQuestion>) {
+  const key = process.env.JEV_API_KEY;
+  if (!key) return null;
+  await throttle();
+  try {
+    const res = await fetch(URL, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "User-Agent": "feedbaq/0.2" }, body: JSON.stringify({ model: MODEL, state: { text: redact(text) }, questions }), signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    return ((await res.json()) as { answers?: Record<string, { choice?: string; confidence?: number }> }).answers ?? null;
+  } catch { return null; }
+}
+
 export class JevClassifier implements Classifier {
   constructor(private apiKey: string) {}
 
-  private async throttle() {
-    const at = Math.max(Date.now(), nextAt);
-    nextAt = at + MIN_INTERVAL_MS; // reserved before waiting, so parallel callers queue up
-    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
-  }
-
   async classify(text: string, questions: Record<string, Question>): Promise<Labels> {
-    await this.throttle();
+    await throttle();
     const res = await fetch(URL, {
       method: "POST",
       headers: {

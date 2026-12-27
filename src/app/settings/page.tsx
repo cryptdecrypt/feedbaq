@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
 type Acc = { user: { name: string; email: string; role: string; hasPassword: boolean }; workspace: { name: string; plan: string; createdAt: string | null } };
-const PLAN: Record<string, string> = { trial: "Free", starter: "Starter", pro: "Pro", business: "Business", suspended: "Paused (choose a plan)" };
+const PLAN: Record<string, string> = { trial: "Free", starter: "Starter", pro: "Pro", business: "Business" };
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
 const btn = "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50";
 

@@ -18,5 +18,6 @@ FAQ.unshift(
   ["Does the AI reply to customers by itself?", "No. It writes a draft. You read it, change what you want and send it yourself."],
   ["Why pay for Feedbaq instead of using a chatbot?", "A chatbot waits for you to paste reviews one by one. Feedbaq collects them on schedule, reads them all, alerts you about the urgent ones and keeps track of who handled what. Upgrade when you need hourly sync and more volume."],
 );
+FAQ.push(["Can I host Feedbaq myself?", "Yes. Feedbaq is open source under AGPL-3.0: run it on your own server with Docker Compose, with no plan limits. You need your own API key for the review analysis service, and you look after updates and backups. The code and guide are on GitHub."]);
 
 export default FAQ;

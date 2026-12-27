@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { REPO } from "@/lib/assistant";
 import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, USD_PLANS, type BizKind } from "@/lib/plan-limits";
 
 const [starter, pro, business] = USD_PLANS;
@@ -57,6 +58,14 @@ export function Pricing() {
         })}
       </div>
       <p className="mt-5 text-center text-sm text-muted">Paid plans start as a free account: sign up, then upgrade in Billing. Prices in US dollars. Cancel anytime. Payments are not refunded, except where the law requires it.</p>
+
+      <div className="mt-6 flex flex-col gap-5 rounded-3xl border border-line bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between">
+        <div>
+          <h3 className="text-xl font-bold">Self-hosted <span className="ml-2 text-base font-semibold text-brand">$0, open source</span></h3>
+          <p className="mt-2 max-w-2xl text-sm text-muted">Rather not use our hosting? Run Feedbaq on your own server with Docker Compose, under the AGPL-3.0 license, with no plan limits. You bring your own API key for the review analysis service, and you look after updates and backups.</p>
+        </div>
+        <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full border border-foreground/20 px-6 text-sm font-semibold hover:border-brand hover:text-brand">Get the code on GitHub</a>
+      </div>
 
       <h3 className="mt-16 text-2xl font-bold">Compare plans</h3>
       <p className="mt-1 text-sm text-muted">At the review limit, AI analysis pauses until the next month or until you upgrade. The cashier keeps selling. Nothing you recorded is deleted.</p>

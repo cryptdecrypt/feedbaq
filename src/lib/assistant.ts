@@ -1,0 +1,126 @@
+/** The help chat's knowledge. Every answer is written here, so it cannot invent a price; numbers come from the plan limits. Safe in the browser. */
+import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, USD_PLANS } from "./plan-limits";
+
+export const REPO = "https://github.com/cryptdecrypt/feedbaq";
+export const SUPPORT = "support@feedbaq.my.id";
+
+export type Lang = "en" | "id";
+type Link = [string, string];
+export type Topic = { about: string; q: [string, string]; a: [string, string]; links?: Link[] };
+
+const n = (x: number) => x.toLocaleString("en-US");
+const R = REVIEW_LIMITS, D = DRAFT_LIMITS;
+const [s, p, b] = USD_PLANS;
+const price = (x: (typeof USD_PLANS)[number]) => `$${x.price}/month or $${x.yearly}/year`;
+const harga = (x: (typeof USD_PLANS)[number]) => `$${x.price}/bulan atau $${x.yearly}/tahun`;
+
+export const TOPICS = {
+  plans: {
+    about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose",
+    q: ["What plans and prices are there?", "Apa saja paket dan harganya?"],
+    a: [`Free: $0, ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month. Starter: ${price(s)}, ${n(R.starter)} reviews and ${n(D.starter)} drafts. Pro: ${price(p)}, ${n(R.pro)} reviews and ${n(D.pro)} drafts. Business: ${price(b)}, ${n(R.business)} reviews, ${n(D.business)} drafts and priority support.`,
+      `Free: $0, ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan. Starter: ${harga(s)}, ${n(R.starter)} ulasan dan ${n(D.starter)} draf. Pro: ${harga(p)}, ${n(R.pro)} ulasan dan ${n(D.pro)} draf. Business: ${harga(b)}, ${n(R.business)} ulasan, ${n(D.business)} draf, dan dukungan prioritas.`],
+    links: [["See pricing", "/#pricing"]],
+  },
+  free_plan: {
+    about: "The free plan, free trial, whether it costs nothing, whether a card is needed, what free leaves out",
+    q: ["Is there a free plan?", "Apakah ada paket gratis?"],
+    a: [`Yes. The Free plan does not expire and needs no card: ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month, 1 source synced daily or weekly, ${FREE_USERS} team members, cashier and bookings (${BIZ_LIMITS.trial.sales} sales and ${BIZ_LIMITS.trial.bookings} staff bookings a month). Sales history goes back ${FREE_REPORT_DAYS} days.`,
+      `Ada. Paket Free tidak kedaluwarsa dan tanpa kartu: ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan, 1 sumber yang disinkron harian atau mingguan, ${FREE_USERS} anggota tim, kasir dan booking (${BIZ_LIMITS.trial.sales} penjualan dan ${BIZ_LIMITS.trial.bookings} booking staf per bulan). Riwayat penjualan ${FREE_REPORT_DAYS} hari ke belakang.`],
+    links: [["Start free", "/signup"]],
+  },
+  self_host: {
+    about: "Self-hosting, running it on your own server, deploying it yourself, Docker, open source, source code, license, not using the hosted service",
+    q: ["Can I host it myself?", "Bisa di-hosting sendiri?"],
+    a: ["Yes. Feedbaq is open source (AGPL-3.0). Run it on your own server with Docker Compose, with no plan limits and nothing to pay us. You need your own API key for the review analysis service (see .env.example), and you look after updates and backups. The hosted plans are for those who would rather not run a server.",
+      "Bisa. Feedbaq open source (AGPL-3.0). Jalankan di server sendiri dengan Docker Compose, tanpa batas paket dan tanpa bayar ke kami. Anda perlu kunci API sendiri untuk layanan analisis ulasan (lihat .env.example), dan Anda yang mengurus pembaruan serta backup. Paket hosted untuk yang tidak ingin mengurus server."],
+    links: [["Source code and guide", REPO]],
+  },
+  features: {
+    about: "What Feedbaq is, what it does, features, what the AI does with reviews, how it works",
+    q: ["What does Feedbaq do?", "Feedbaq bisa apa saja?"],
+    a: ["It reads each customer review, scores mood and urgency, and recommends one next step: escalate, reply, log the idea, thank, or ignore. It alerts you about urgent ones and drafts a reply when you ask. It also has a cashier, bookings, customers, stock, expenses and reports, plus review and booking pages with QR codes.",
+      "Feedbaq membaca tiap ulasan pelanggan, menilai suasana hati dan tingkat urgensinya, lalu menyarankan satu langkah: eskalasi, balas, catat ide, ucapkan terima kasih, atau abaikan. Ulasan mendesak langsung diberi tahu, dan draf balasan dibuat saat Anda minta. Ada juga kasir, booking, pelanggan, stok, pengeluaran, dan laporan, plus halaman ulasan dan booking dengan kode QR."],
+    links: [["How it works", "/#decisions"]],
+  },
+  connect: {
+    about: "Bringing reviews in: connecting sources, Google Sheets, Google Forms, CSV upload, API, importing, sync frequency",
+    q: ["How do I bring in my reviews?", "Bagaimana memasukkan ulasan?"],
+    a: ["Add a Google Form, Sheet or CSV link and Feedbaq pulls new rows on a schedule, upload a CSV file, send reviews through the API, or share your review page and its QR code. The link must be public and have a column named review or text; rating and date are optional.",
+      "Tambahkan tautan Google Form, Sheet, atau CSV agar baris baru ditarik terjadwal, unggah berkas CSV, kirim lewat API, atau bagikan halaman ulasan beserta kode QR-nya. Tautan harus publik dan punya kolom bernama review, text, atau ulasan; rating dan tanggal opsional."],
+    links: [["Connectors", "/connectors"]],
+  },
+  google_reviews: {
+    about: "Google Business Profile, Google Maps reviews, pulling or replying to Google reviews automatically",
+    q: ["Do you pull Google reviews?", "Apakah menarik ulasan Google?"],
+    a: ["Not automatically yet. You can put your Google review link on your review page and receipts, and bring reviews in through a Google Form or Sheet, the API or a CSV upload.",
+      "Belum otomatis. Anda bisa memasang tautan ulasan Google di halaman ulasan dan struk, serta memasukkan ulasan lewat Google Form atau Sheet, API, atau unggah CSV."],
+  },
+  replies_alerts: {
+    about: "Reply drafts, automatic replies, alerts and notifications, webhook, Telegram, assigning reviews, rules",
+    q: ["Does the AI reply by itself?", "Apakah AI membalas sendiri?"],
+    a: ["No. It writes a draft that you read, edit and send yourself. Urgent reviews can alert you on Telegram or a webhook, and rules can assign or tag new reviews automatically.",
+      "Tidak. AI menulis draf yang Anda baca, ubah, dan kirim sendiri. Ulasan mendesak bisa memberi tahu lewat Telegram atau webhook, dan aturan otomatis bisa menugaskan atau menandai ulasan baru."],
+  },
+  payment: {
+    about: "How to pay, payment methods, card, PayPal, currency, rupiah, monthly or yearly billing, invoices, discount codes",
+    q: ["How can I pay?", "Bagaimana cara bayar?"],
+    a: ["By card, Apple Pay or PayPal in US dollars, monthly or yearly (yearly saves 20%), renewed until you cancel. Paddle handles the payment and sends the invoice. Create a free account first, then upgrade in Billing.",
+      "Dengan kartu, Apple Pay, atau PayPal dalam dolar AS, bulanan atau tahunan (tahunan hemat 20%), diperpanjang sampai Anda batalkan. Pembayaran dan tagihan diurus Paddle. Buat akun gratis dulu, lalu upgrade di Billing."],
+    links: [["Billing", "/billing"]],
+  },
+  cancel: {
+    about: "Cancelling a subscription, refunds, money back, switching or downgrading plans, being charged by mistake",
+    q: ["How do I cancel or switch plans?", "Cara batal atau ganti paket?"],
+    a: [`Cancel any time using the link in your Paddle receipt email, or write to ${SUPPORT}, which also helps you switch plans. You keep access until the end of the paid period. Payments are not refunded, except where the law requires it.`,
+      `Batalkan kapan saja lewat tautan di email tanda terima Paddle, atau tulis ke ${SUPPORT}, yang juga membantu ganti paket. Akses tetap berlaku sampai akhir masa yang sudah dibayar. Pembayaran tidak dikembalikan, kecuali diwajibkan hukum.`],
+    links: [["Refund policy", "/legal/refunds"]],
+  },
+  limits: {
+    about: "Reaching the monthly limit or quota, what happens when it runs out, bonus reviews, promo codes, referrals",
+    q: ["What if I reach my limit?", "Kalau kuota habis bagaimana?"],
+    a: ["AI analysis pauses until next month, or resumes right away if you upgrade or use bonus reviews from a promo code or an invitation. Nothing is deleted and the cashier keeps selling.",
+      "Analisis AI berhenti sampai bulan depan, atau langsung jalan lagi jika Anda upgrade atau memakai ulasan bonus dari kode promo atau undangan. Data tidak dihapus dan kasir tetap bisa berjualan."],
+  },
+  account: {
+    about: "Signing in, password reset, confirmation email, Google sign-in, team members and roles, deleting the account",
+    q: ["I cannot sign in", "Saya tidak bisa masuk"],
+    a: [`Use "Forgot password" on the sign-in page; the link arrives by email, so check spam. New accounts must confirm their email first. Team members are added by an admin on the Team page. Still stuck? Write to ${SUPPORT}.`,
+      `Pakai "Forgot password" di halaman masuk; tautannya dikirim ke email, cek juga folder spam. Akun baru harus konfirmasi email dulu. Anggota tim ditambahkan admin di halaman Team. Masih gagal? Tulis ke ${SUPPORT}.`],
+    links: [["Reset password", "/forgot"]],
+  },
+  privacy: {
+    about: "Data safety, privacy, where data is stored, exporting or deleting data, training on customer data",
+    q: ["Is my data safe?", "Apakah data saya aman?"],
+    a: ["Emails, phone numbers, links, card numbers and tokens are removed before a review is analyzed, and your reviews are not used to train our own models. You can export your data and delete it yourself in Settings.",
+      "Email, nomor telepon, tautan, nomor kartu, dan token dihapus sebelum ulasan dianalisis, dan ulasan Anda tidak dipakai melatih model kami. Data bisa Anda ekspor dan hapus sendiri di Settings."],
+    links: [["Privacy policy", "/legal/privacy"]],
+  },
+  cashier: {
+    about: "Cashier, point of sale, receipts, bookings, appointments, stock, customers, expenses, reports",
+    q: ["Is there a cashier and booking?", "Apakah ada kasir dan booking?"],
+    a: ["Yes, in every plan: cashier with cash drawer and receipts, online booking with WhatsApp reminders, customer records, stock, expenses and reports.",
+      "Ada di semua paket: kasir dengan laci kas dan struk, booking online dengan pengingat WhatsApp, data pelanggan, stok, pengeluaran, dan laporan."],
+    links: [["For your shop", "/#business"]],
+  },
+  contact: {
+    about: "Talking to a human, contacting support, reporting a bug or problem, complaints about Feedbaq",
+    q: ["How do I reach a person?", "Bagaimana menghubungi manusia?"],
+    a: [`Write to ${SUPPORT}. Signed-in users can also report a bug in the app, with a reward for valid reports.`,
+      `Tulis ke ${SUPPORT}. Pengguna yang sudah masuk juga bisa melaporkan bug di aplikasi, dengan hadiah untuk laporan yang valid.`],
+    links: [["Email support", `mailto:${SUPPORT}`], ["Report a bug", "/report-bug"]],
+  },
+} satisfies Record<string, Topic>;
+
+export type TopicKey = keyof typeof TOPICS;
+export const QUICK: TopicKey[] = ["plans", "free_plan", "features", "self_host", "cancel", "contact"];
+export const FALLBACK: [string, string] = [
+  `I can only answer questions about Feedbaq: features, plans, billing, self-hosting and your account. Try one of the questions below, or write to ${SUPPORT}.`,
+  `Saya hanya menjawab soal Feedbaq: fitur, paket, pembayaran, self-hosting, dan akun. Coba salah satu pertanyaan di bawah, atau tulis ke ${SUPPORT}.`,
+];
+
+export const reply = (key: string | null, lang: Lang) => {
+  const t: Topic | undefined = key && Object.hasOwn(TOPICS, key) ? TOPICS[key as TopicKey] : undefined;
+  const i = lang === "id" ? 1 : 0;
+  return t ? { answer: t.a[i], links: t.links ?? [] } : { answer: FALLBACK[i], links: [["Email support", `mailto:${SUPPORT}`]] as Link[] };
+};
