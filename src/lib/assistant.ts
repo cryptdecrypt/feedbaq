@@ -31,8 +31,8 @@ export const TOPICS = {
   free_plan: {
     about: "The free plan, free trial, whether it costs nothing, whether a card is needed, what free leaves out",
     q: ["Is there a free plan?", "Apakah ada paket gratis?"],
-    a: [`Yes. The Free plan does not expire and needs no card: ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month, 1 source synced daily or weekly, ${FREE_USERS} team members, cashier and bookings (${BIZ_LIMITS.trial.sales} sales and ${BIZ_LIMITS.trial.bookings} staff bookings a month). Sales history goes back ${FREE_REPORT_DAYS} days.`,
-      `Ada. Paket Free tidak kedaluwarsa dan tanpa kartu: ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan, 1 sumber yang disinkron harian atau mingguan, ${FREE_USERS} anggota tim, kasir dan booking (${BIZ_LIMITS.trial.sales} penjualan dan ${BIZ_LIMITS.trial.bookings} booking staf per bulan). Riwayat penjualan ${FREE_REPORT_DAYS} hari ke belakang.`],
+    a: [`Yes. The Free plan does not expire and needs no card: ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month, 1 source synced daily or weekly, ${FREE_USERS} team members, attendance and leave, cashier and bookings (${BIZ_LIMITS.trial.sales} sales and ${BIZ_LIMITS.trial.bookings} staff bookings a month). Sales and attendance history go back ${FREE_REPORT_DAYS} days. The attendance location check and a logo on receipts are paid.`,
+      `Ada. Paket Free tidak kedaluwarsa dan tanpa kartu: ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan, 1 sumber yang disinkron harian atau mingguan, ${FREE_USERS} anggota tim, absensi dan cuti, kasir dan booking (${BIZ_LIMITS.trial.sales} penjualan dan ${BIZ_LIMITS.trial.bookings} booking staf per bulan). Riwayat penjualan dan absensi ${FREE_REPORT_DAYS} hari ke belakang. Cek lokasi absensi dan logo di struk ada di paket berbayar.`],
     links: [["Start free", "/signup"]],
   },
   self_host: {
@@ -45,7 +45,7 @@ export const TOPICS = {
   features: {
     about: "What Feedbaq is, what it does, features, what the AI does with reviews, how it works, QR codes and posters, review and booking pages, printing",
     q: ["What does Feedbaq do?", "Feedbaq bisa apa saja?"],
-    a: ["It reads each customer review, scores mood and urgency, and recommends one next step: escalate, reply, log the idea, thank, or ignore. It alerts you about urgent ones and drafts a reply when you ask. It also has a cashier, bookings, customers, stock, expenses and reports, plus review and booking pages with QR codes.",
+    a: ["It reads each customer review, scores mood and urgency, and recommends one next step: escalate, reply, log the idea, thank, or ignore. It alerts you about urgent ones and drafts a reply when you ask. It also has a cashier, bookings, customers, stock, expenses, staff attendance and leave, receipt design and reports, plus review and booking pages with QR codes.",
       "Feedbaq membaca tiap ulasan pelanggan, menilai suasana hati dan tingkat urgensinya, lalu menyarankan satu langkah: eskalasi, balas, catat ide, ucapkan terima kasih, atau abaikan. Ulasan mendesak langsung diberi tahu, dan draf balasan dibuat saat Anda minta. Ada juga kasir, booking, pelanggan, stok, pengeluaran, dan laporan, plus halaman ulasan dan booking dengan kode QR."],
     links: [["How it works", "/#decisions"]],
   },

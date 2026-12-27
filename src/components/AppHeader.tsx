@@ -30,8 +30,11 @@ function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
+/** The pages each limited role may open; the first is where it starts. The server enforces the same. */
+const LIMITED: Record<string, string[]> = { cashier: ["pos", "bookings", "customers", "catalog", "attendance", "settings"], staff: ["attendance", "settings"] };
+
 /** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
-export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" | "connectors" | "bugs" | "ops" | "pos" | "catalog" | "customers" | "bookings" | "reports" | "business" }) {
+export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" | "connectors" | "bugs" | "ops" | "pos" | "catalog" | "customers" | "bookings" | "reports" | "business" | "attendance" | "receipt" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
   const [ops, setOps] = useState(false);
@@ -52,12 +55,14 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
     { key: "inbox", group: "Reviews", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
-    { key: "team", href: "/team", label: "Team", icon: I.team, show: true },
+    { key: "team", href: "/team", label: "Team & employees", icon: I.team, show: true },
+    { key: "attendance", href: "/attendance", label: "Attendance & leave", icon: I.cal, show: true },
     { key: "pos", group: "Business", href: "/pos", label: "Point of sale", icon: I.till, show: me?.role !== "viewer" },
     { key: "bookings", href: "/bookings", label: "Bookings", icon: I.cal, show: true },
     { key: "customers", href: "/customers", label: "Customers", icon: I.team, show: true },
     { key: "catalog", href: "/catalog", label: "Products & services", icon: I.box, show: true },
     { key: "reports", href: "/reports", label: "Reports", icon: I.bench, show: true },
+    { key: "receipt", href: "/receipt", label: "Receipt design", icon: I.till, show: admin },
     { key: "business", href: "/business", label: "Business profile", icon: I.cog, show: true },
     { key: "connectors", group: "Setup", href: "/connectors", label: "Connectors", icon: I.grid, show: true },
     { key: "integrations", href: "/integrations", label: "Alerts & API", icon: I.plug, show: admin },
@@ -67,7 +72,10 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
     { key: "bugs", href: "/report-bug", label: "Report a bug", icon: I.bug, show: hosted },
     { key: "ops", href: "/ops/bugs", label: "Operator panel", icon: I.bench, show: ops },
   ];
-  const shown = items.filter((x) => x.show);
+  const only = me && LIMITED[me.role];
+  // A cashier or staff account that lands elsewhere goes to its own start page.
+  useEffect(() => { if (only && !only.includes(active)) window.location.replace(only[0] === "pos" ? "/pos" : "/attendance"); }, [only, active]);
+  const shown = items.filter((x) => x.show && (!only || only.includes(x.key)));
   const link = (on: boolean) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-brand-soft font-semibold text-brand" : "text-muted hover:bg-slate-100 hover:text-foreground"}`;
   // Sources and CSV import are reached from Connectors, so it stays highlighted there.
   const current = active === "sources" || active === "import" ? "connectors" : active;

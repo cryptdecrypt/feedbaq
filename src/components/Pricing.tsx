@@ -9,8 +9,8 @@ const KEYS = ["trial", "starter", "pro", "business"] as const;
 const [rFree, rStarter, rPro, rBusiness] = KEYS.map((p) => REVIEW_LIMITS[p].toLocaleString("en-US"));
 const [dFree, dStarter, dPro, dBusiness] = KEYS.map((p) => DRAFT_LIMITS[p].toLocaleString("en-US"));
 const CARDS = [
-  { name: "Free", price: 0, yearly: 0, for: "Try it on your own reviews", head: "What you get", feats: [`${rFree} AI-analyzed reviews a month`, `${dFree} AI reply drafts a month`, "1 source, synced daily", `${FREE_USERS} team members`, "Cashier and bookings"] },
-  { ...starter, for: "One location or a small team", head: "Everything in Free, plus", feats: [`${rStarter} reviews a month`, `${dStarter} reply drafts a month`, "10 sources, synced hourly", "Unlimited team members", "Pay later and full sales history"] },
+  { name: "Free", price: 0, yearly: 0, for: "Try it on your own reviews", head: "What you get", feats: [`${rFree} AI-analyzed reviews a month`, `${dFree} AI reply drafts a month`, "1 source, synced daily", `${FREE_USERS} team members`, "Cashier and bookings", "Attendance and leave", "Barcode labels and product photos"] },
+  { ...starter, for: "One location or a small team", head: "Everything in Free, plus", feats: [`${rStarter} reviews a month`, `${dStarter} reply drafts a month`, "10 sources, synced hourly", "Unlimited team members", "Pay later and full sales and attendance history", "Location check at clock-in, logo on receipts"] },
   { ...pro, for: "Busy teams that reply a lot", head: "Everything in Starter, plus", feats: [`${rPro} reviews a month`, `${dPro} reply drafts a month`, `${BIZ_LIMITS.pro.sales.toLocaleString("en-US")} sales and ${BIZ_LIMITS.pro.bookings.toLocaleString("en-US")} staff bookings`] },
   { ...business, for: "Several brands or high volume", head: "Everything in Pro, plus", feats: [`${rBusiness} reviews a month`, `${dBusiness} reply drafts a month`, "Priority support", "Guided onboarding"] },
 ];
@@ -19,8 +19,8 @@ const n = (kind: BizKind) => KEYS.map((p) => BIZ_LIMITS[p][kind].toLocaleString(
 const yes = ["✓", "✓", "✓", "✓"];
 const GROUPS: [string, [string, string[]][]][] = [
   ["Reviews and AI", [["Reviews analyzed a month", [rFree, rStarter, rPro, rBusiness]], ["Reply drafts a month", [dFree, dStarter, dPro, dBusiness]], ["Review sources", ["1", "10", "10", "10"]], ["Source sync", ["Daily", "Hourly", "Hourly", "Hourly"]], ["Topics, rules, alerts, API", yes]]],
-  ["Cashier and bookings", [["Sales a month", n("sales")], ["Staff bookings a month", n("bookings")], ["Products and services", n("items")], ["Saved customers", n("customers")], ["Sales report history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Pay later, CSV download", ["–", "✓", "✓", "✓"]]]],
-  ["Team and support", [["Team members", [String(FREE_USERS), "No limit", "No limit", "No limit"]], ["Priority support", ["–", "–", "–", "✓"]]]],
+  ["Cashier and bookings", [["Sales a month", n("sales")], ["Staff bookings a month", n("bookings")], ["Products and services", n("items")], ["Saved customers", n("customers")], ["Sales report history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Pay later, sales CSV", ["–", "✓", "✓", "✓"]], ["Barcode labels, product photos", yes], ["Receipt design", yes], ["Logo on receipts", ["–", "✓", "✓", "✓"]]]],
+  ["Team and support", [["Team members", [String(FREE_USERS), "No limit", "No limit", "No limit"]], ["Cashier and staff roles", yes], ["Attendance and leave requests", yes], ["Attendance history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Attendance CSV, location check", ["–", "✓", "✓", "✓"]], ["Priority support", ["–", "–", "–", "✓"]]]],
 ];
 
 /** Plan cards with a monthly or yearly switch, then one comparison table that fits a phone screen. */
@@ -64,7 +64,7 @@ export function Pricing() {
           <h3 className="text-xl font-bold">Self-hosted <span className="ml-2 text-base font-semibold text-brand">$0, open source</span></h3>
           <p className="mt-2 max-w-2xl text-sm text-muted">Rather not use our hosting? Run Feedbaq on your own server with Docker Compose, under the AGPL-3.0 license, with no plan limits. You bring your own API key for the review analysis service, and you look after updates and backups.</p>
         </div>
-        <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full border border-foreground/20 px-6 text-sm font-semibold hover:border-brand hover:text-brand">Get the code on GitHub</a>
+        <div className="flex flex-wrap items-center gap-3"><Link href="/docs#self-host" className="inline-flex min-h-12 items-center text-sm font-semibold text-brand underline">Read the docs</Link><a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full border border-foreground/20 px-6 text-sm font-semibold hover:border-brand hover:text-brand">Get the code on GitHub</a></div>
       </div>
 
       <h3 className="mt-16 text-2xl font-bold">Compare plans</h3>

@@ -31,6 +31,7 @@ export function SiteHeader() {
           <Link href="/#ai" className={link}>What the AI does</Link>
           <Link href="/#pricing" className={link}>Pricing</Link>
           <Link href="/#faq" className={link}>FAQ</Link>
+          <Link href="/docs" className={link}>Docs</Link>
         </div>
         <div className="flex items-center gap-2 text-[15px]">
           <HeaderAuth appUrl={process.env.DASHBOARD_URL ?? ""} />
@@ -39,11 +40,12 @@ export function SiteHeader() {
           </a>
         </div>
       </nav>
-      <div className="mx-auto mt-2 flex max-w-6xl justify-center gap-5 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-muted backdrop-blur md:hidden">
+      <div className="mx-auto mt-2 flex max-w-6xl justify-center gap-4 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-muted backdrop-blur md:hidden">
         <Link href="/#products" className={link}>Products</Link>
           <Link href="/#ai" className={link}>What the AI does</Link>
         <Link href="/#pricing" className={link}>Pricing</Link>
         <Link href="/#faq" className={link}>FAQ</Link>
+        <Link href="/docs" className={link}>Docs</Link>
       </div>
     </header>
   );

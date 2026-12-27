@@ -5,6 +5,7 @@ import { ShiftBar } from "@/components/ShiftBar";
 import { BizPage, CustomerPicker, type Pick, amount, card, input, money, primary, quiet, useBiz, waLink, when } from "@/components/biz";
 import { api } from "@/lib/client";
 import { type Receipt, receiptMessage } from "@/lib/receipt";
+import { ReceiptPaper, type ReceiptDesign } from "@/components/ReceiptPaper";
 import { totals } from "@/lib/totals";
 
 type Item = { id: number; name: string; sku: string | null; kind: string; price: number; stock: number | null; active: boolean; photo: number | null };
@@ -27,6 +28,7 @@ export default function Pos() {
   const [staff, setStaff] = useState("");
   const [bookingId, setBookingId] = useState<number | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [look, setLook] = useState<{ design: ReceiptDesign | null; logo: string | null }>({ design: null, logo: null });
   const [tick, setTick] = useState(0);
   const [held, setHeld] = useState<{ id: number; name: string } | null>(null);
   const ref = useRef("");
@@ -67,8 +69,8 @@ export default function Pos() {
     if (hit && !(hit.stock != null && (cart[hit.id] ?? 0) >= hit.stock)) { add(hit.id, 1); setQ(""); }
   }
   async function show(id: number) {
-    const r = await api<{ sale: Omit<Receipt, "lines">; lines: Receipt["lines"] }>(`/api/biz/receipt?id=${id}`);
-    if (r.ok) { setReceipt({ ...r.data.sale, lines: r.data.lines }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    const r = await api<{ sale: Omit<Receipt, "lines">; lines: Receipt["lines"]; design: ReceiptDesign | null; logo: string | null }>(`/api/biz/receipt?id=${id}`);
+    if (r.ok) { setLook({ design: r.data.design, logo: r.data.logo }); setReceipt({ ...r.data.sale, lines: r.data.lines }); window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
   async function pay() {
     // The same reference is reused until the sale is saved, so a double tap or a retry cannot charge twice.
@@ -141,17 +143,7 @@ export default function Pos() {
           <section className={`${card} space-y-3 lg:sticky lg:top-4`} aria-label="Cart">
             {receipt ? (
               <div className="pop space-y-2 text-sm">
-                <h2 className="text-lg font-bold">Sale #{receipt.number}</h2>
-                <div className="text-center font-semibold">{s?.business_name}</div>
-                {s?.address && <div className="text-center text-xs text-muted">{s.address}</div>}
-                {receipt.lines.map((l, n) => <div key={n} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span>{fmt(l.qty * l.price)}</span></div>)}
-                {receipt.discount > 0 && <div className="flex justify-between"><span>Discount</span><span>-{fmt(receipt.discount)}</span></div>}
-                {receipt.service > 0 && <div className="flex justify-between"><span>Service</span><span>{fmt(receipt.service)}</span></div>}
-                {receipt.tax > 0 && <div className="flex justify-between"><span>Tax</span><span>{fmt(receipt.tax)}</span></div>}
-                <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><span>Total</span><span>{fmt(receipt.total)}</span></div>
-                {receipt.method === "cash" && receipt.paid > receipt.total && <div className="flex justify-between"><span>Change</span><span>{fmt(receipt.paid - receipt.total)}</span></div>}
-                {receipt.owed > 0 && <div className="flex justify-between font-semibold text-red-700"><span>Still to pay</span><span>{fmt(receipt.owed)}</span></div>}
-                {receipt.staff && <div className="text-xs text-muted">Served by {receipt.staff}</div>}
+                <ReceiptPaper receipt={receipt} shop={s} design={look.design} logo={look.logo} fmt={fmt} />
                 <div className="grid gap-2 pt-2 print:hidden">
                   <a className={primary} target="_blank" rel="noopener noreferrer" href={waLink(receipt.phone, receiptMessage(receipt, s?.business_name ?? "", cur, reviewUrl, s?.google_review_url), s?.timezone)}>Send by WhatsApp + ask for review</a>
                   <button className={quiet} onClick={() => window.print()}>Print</button>

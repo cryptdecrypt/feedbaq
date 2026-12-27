@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /** One product photo, only for the workspace that owns the item. The version in the address makes it safe to cache. */
 export async function GET(req: Request) {
-  const g = await guard("viewer");
+  const g = await guard("viewer", undefined, ["cashier"]);
   if ("res" in g) return g.res;
   await ensureBiz();
   const id = Number(new URL(req.url).searchParams.get("id"));

@@ -14,13 +14,16 @@ export type BizKind = keyof (typeof BIZ_LIMITS)["trial"];
 export const BIZ_LABEL: Record<BizKind, string> = { sales: "Sales per month (the till keeps working past it)", bookings: "Bookings added by staff per month", items: "Products and services", customers: "Saved customers" };
 
 /** What Free leaves out, besides the numbers above. */
-export const FREE_USERS = 2;
+export const FREE_USERS = 5;
 export const FREE_REPORT_DAYS = 7;
 export const isFree = (plan: string) => plan === "trial" || plan === "legacy";
 export const PAID_ROWS: string[][] = [
   ["Team members", String(FREE_USERS), "Unlimited", "Unlimited", "Unlimited"],
-  ["Sales report history", `${FREE_REPORT_DAYS} days`, "12 months", "12 months", "12 months"],
-  ["Pay later and sales CSV download", "–", "✓", "✓", "✓"],
+  ["Attendance and leave", "✓", "✓", "✓", "✓"],
+  ["Sales and attendance history", `${FREE_REPORT_DAYS} days`, "12 months", "12 months", "12 months"],
+  ["Pay later, sales and attendance CSV", "–", "✓", "✓", "✓"],
+  ["Location check at clock-in", "–", "✓", "✓", "✓"],
+  ["Logo on receipts", "–", "✓", "✓", "✓"],
 ];
 
 /** Paid plan prices in US dollars, shown on the landing page and in Billing. Must match the prices configured in Paddle. */

@@ -101,6 +101,9 @@ export function ensureSchema() {
       );
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS webhook_url TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS discord_url TEXT;
+      ALTER TABLE app_user ADD COLUMN IF NOT EXISTS job_title TEXT;
+      ALTER TABLE app_user ADD COLUMN IF NOT EXISTS phone TEXT;
+      ALTER TABLE app_user ADD COLUMN IF NOT EXISTS work_start TEXT;
       -- Discord links saved in the shared box move to their own.
       UPDATE workspace SET discord_url = webhook_url, webhook_url = NULL WHERE discord_url IS NULL AND webhook_url ~ '^https://(discord|discordapp)[.]com/api/webhooks/';
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS pro_until TIMESTAMPTZ;

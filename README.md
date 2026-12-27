@@ -1,7 +1,7 @@
 # Feedbaq
 
 Turn customer reviews into clear next steps, and run the front desk with the same tool: cashier, bookings,
-customers, stock and reports.
+customers, stock, staff attendance and leave, and reports.
 
 **Prefer not to run a server?** The hosted plans at [feedbaq.my.id](https://feedbaq.my.id) are ready in minutes, with a free tier and paid plans from $7 a month.
 
@@ -26,13 +26,19 @@ then open the site and create the first admin account (the setup page is only av
 - **Backups:** `scripts/backup.sh` writes a compressed dump and prunes old ones. Add it to cron (see the comment in the script).
 - **Health check:** `GET /api/health`.
 
+## Documentation
+
+Features, deployment, architecture and measured performance: [feedbaq.my.id/docs](https://feedbaq.my.id/docs).
+
 ## How it works
 
 - Cashier, bookings, customers, stock, expenses and reports, plus public review and booking pages with QR codes.
+- Product photos, barcode labels, receipt design, and CSV import and export of products.
+- Employee roles, clock in and out, optional location check, leave requests and approval.
 - Import reviews from CSV (`review` column, optional `rating`). See `sample.csv`.
 - Each review is redacted (emails, URLs, phone numbers, card and token patterns) and truncated before it is sent to the classification service.
 - Topics are configurable per workspace (presets for services, software and restaurants, or your own list).
-- Workspaces keep each team's data separate. Roles: admin, editor, viewer. Actions are recorded in an audit log.
+- Workspaces keep each team's data separate. Roles: admin, manager, viewer, cashier, staff. Actions are recorded in an audit log.
 - Automation rules assign or update new reviews by urgency, sentiment, category or need for a reply.
 
 ## Development

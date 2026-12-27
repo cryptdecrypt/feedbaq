@@ -61,7 +61,7 @@ const TYPES = [
 
 const FOOT = {
   Product: [["For your shop", "/#business"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
-  Resources: [["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
+  Resources: [["Docs", "/docs"], ["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
 

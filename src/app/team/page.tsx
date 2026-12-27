@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ROLE_LABEL, api, jsonInit } from "@/lib/client";
 
-type U = { id: number; email: string; name: string; role: string };
+type U = { id: number; email: string; name: string; role: string; jobTitle?: string | null; phone?: string | null; workStart?: string | null };
 type A = { id: number; action: string; target: string | null; detail: Record<string, unknown> | null; created_at: string; user_name: string | null };
 
 const ACTION: Record<string, string> = {
@@ -35,6 +35,10 @@ const ACTION: Record<string, string> = {
   "ops.order_checked": "Order checked",
   "customer.deleted": "Customer deleted",
   "sale.voided": "Sale cancelled",
+  "leave.approved": "Leave approved",
+  "leave.rejected": "Leave rejected",
+  "attendance.fixed": "Attendance corrected",
+  "items.imported": "Products imported",
   "business.exported": "Business data exported",
 };
 
@@ -69,6 +73,12 @@ export default function Team() {
     reload();
   }
 
+  async function saveProfile(id: number, field: "jobTitle" | "phone" | "workStart", value: string) {
+    const r = await api<{ error?: string }>("/api/users", jsonInit("PATCH", { id, [field]: value }));
+    setMsg(r.ok ? "Saved." : r.data.error ?? "Failed");
+    reload();
+  }
+
   async function remove(u: U) {
     if (!confirm(`Remove ${u.name} (${u.email})? They lose access immediately.`)) return;
     const r = await api<{ error?: string }>(`/api/users?id=${u.id}`, { method: "DELETE" });
@@ -81,7 +91,7 @@ export default function Team() {
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-6">
       <AppHeader active="team" />
-      <div><h1 className="text-3xl font-bold">Team</h1><p className="text-sm text-muted">Who can use this workspace, and what they did.</p></div>
+      <div><h1 className="text-3xl font-bold">Team & employees</h1><p className="text-sm text-muted">Your staff, what each may use, and what they did.</p></div>
 
       <ul className="divide-y divide-line rounded-2xl border border-line bg-white shadow-sm">
         {users.map((u) => (
@@ -94,6 +104,16 @@ export default function Team() {
                 <button className="min-h-11 px-2 text-xs text-red-700" onClick={() => remove(u)}>Remove</button>
               </>
             ) : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{ROLE_LABEL[u.role] ?? u.role}</span>}
+            {admin && (
+              <details className="w-full">
+                <summary className="cursor-pointer text-xs font-semibold text-brand">Employee details{u.jobTitle ? `: ${u.jobTitle}` : ""}</summary>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  <label className="text-xs text-muted">Job title<input className={`${input} mt-0.5 block min-h-11 w-full`} maxLength={60} defaultValue={u.jobTitle ?? ""} onBlur={(e) => e.target.value !== (u.jobTitle ?? "") && saveProfile(u.id, "jobTitle", e.target.value)} /></label>
+                  <label className="text-xs text-muted">Phone<input className={`${input} mt-0.5 block min-h-11 w-full`} maxLength={30} defaultValue={u.phone ?? ""} onBlur={(e) => e.target.value !== (u.phone ?? "") && saveProfile(u.id, "phone", e.target.value)} /></label>
+                  <label className="text-xs text-muted">Own start time (empty = shop time)<input type="time" className={`${input} mt-0.5 block min-h-11 w-full`} defaultValue={u.workStart ?? ""} onBlur={(e) => e.target.value !== (u.workStart ?? "") && saveProfile(u.id, "workStart", e.target.value)} /></label>
+                </div>
+              </details>
+            )}
           </li>
         ))}
       </ul>
@@ -108,7 +128,7 @@ export default function Team() {
             <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <button className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Add</button>
           </form>
-          <p className="mt-2 text-xs text-muted">Viewers can only look. Editors import, classify and manage reviews. Admins also manage topics and users. Share passwords through a secure channel. A new member gets an email and must confirm it before signing in.</p>
+          <p className="mt-2 text-xs text-muted">Cashiers use the till, bookings and customers. Staff only clock in and ask for leave. Viewers can only look. Managers handle reviews and the shop. Owners also manage staff and settings. Share passwords through a secure channel. A new member gets an email and must confirm it before signing in.</p>
           {msg && <p role="status" className="mt-2 text-sm text-muted">{msg}</p>}
         </section>
       )}

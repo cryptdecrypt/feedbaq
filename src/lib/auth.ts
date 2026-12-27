@@ -8,9 +8,10 @@ import { db, ensureSchema } from "@/db";
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 import { planKey } from "@/lib/plans";
-export type Role = "admin" | "editor" | "viewer";
+export type Role = "admin" | "editor" | "viewer" | "cashier" | "staff";
 export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plan: string };
-const RANK: Record<Role, number> = { viewer: 1, editor: 2, admin: 3 };
+// Cashier and staff rank below viewer: a route refuses them unless it names them.
+const RANK: Record<Role, number> = { staff: 0, cashier: 0, viewer: 1, editor: 2, admin: 3 };
 export const COOKIE = "rp_session";
 const SESSION_DAYS = 14;
 
@@ -58,14 +59,14 @@ export async function currentUser(): Promise<User | null> {
 export const isHttps = (req: Request) => (req.headers.get("x-forwarded-proto") ?? new URL(req.url).protocol.replace(":", "")) === "https";
 
 /** Pelindung route: peran minimum + pemeriksaan Origin untuk request yang mengubah data. */
-export async function guard(min: Role, req?: Request): Promise<{ user: User } | { res: NextResponse }> {
+export async function guard(min: Role, req?: Request, also?: readonly Role[]): Promise<{ user: User } | { res: NextResponse }> {
   if (req && !["GET", "HEAD"].includes(req.method)) {
     const origin = req.headers.get("origin");
     if (origin && new URL(origin).host !== req.headers.get("host")) return { res: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) };
   }
   const user = await currentUser();
   if (!user) return { res: NextResponse.json({ error: "Not signed in" }, { status: 401 }) };
-  if (RANK[user.role] < RANK[min]) return { res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  if (!(RANK[user.role] >= RANK[min]) && !also?.includes(user.role)) return { res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { user };
 }
 

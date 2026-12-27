@@ -52,6 +52,23 @@ export function ensureBiz() {
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS service_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS google_review_url TEXT;
     ALTER TABLE biz_item ADD COLUMN IF NOT EXISTS sku TEXT;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS work_start TEXT NOT NULL DEFAULT '09:00';
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS late_grace INTEGER NOT NULL DEFAULT 10;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS leave_quota INTEGER NOT NULL DEFAULT 12;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS shop_lat DOUBLE PRECISION;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS shop_lng DOUBLE PRECISION;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS radius_m INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS receipt JSONB;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS receipt_logo TEXT;
+    CREATE TABLE IF NOT EXISTS biz_attendance (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, day DATE NOT NULL,
+      clock_in TIMESTAMPTZ NOT NULL, clock_out TIMESTAMPTZ, late_min INTEGER NOT NULL DEFAULT 0, UNIQUE (user_id, day));
+    CREATE TABLE IF NOT EXISTS biz_leave (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, kind TEXT NOT NULL,
+      start_date DATE NOT NULL, end_date DATE NOT NULL, reason TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending',
+      decided_by INTEGER REFERENCES app_user(id) ON DELETE SET NULL, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS biz_item_photo (
       item_id INTEGER PRIMARY KEY REFERENCES biz_item(id) ON DELETE CASCADE, data BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS biz_shift (
@@ -122,7 +139,9 @@ export async function settingsFor(ws: number): Promise<Settings> {
   await ensureBiz();
   await db.execute(sql`INSERT INTO biz_settings (workspace_id, public_id, business_name)
     SELECT id, ${randomBytes(9).toString("base64url")}, name FROM workspace WHERE id = ${ws} ON CONFLICT (workspace_id) DO NOTHING`);
-  return (await db.execute(sql`SELECT *, tax_pct::float8 AS tax_pct, service_pct::float8 AS service_pct FROM biz_settings WHERE workspace_id = ${ws}`)).rows[0] as Settings;
+  const row = (await db.execute(sql`SELECT *, tax_pct::float8 AS tax_pct, service_pct::float8 AS service_pct FROM biz_settings WHERE workspace_id = ${ws}`)).rows[0] as Settings & { receipt_logo?: string };
+  delete row.receipt_logo; // only the receipt needs the picture
+  return row;
 }
 
 export async function settingsByPublicId(id: string): Promise<(Settings & { plan: string }) | null> {

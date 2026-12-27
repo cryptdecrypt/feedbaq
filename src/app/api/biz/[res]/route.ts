@@ -26,6 +26,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), sku: opt(40), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true),
     // A small JPEG made by the browser: a data address replaces the photo, null removes it, absent leaves it.
     photo: z.string().max(300_000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/).nullable().optional() }),
+  z.object({ action: z.literal("receipt.save"), header: text(120).default(""), footer: text(200).default(""), width: z.enum(["58", "80"]), showAddress: z.boolean().default(true), showPhone: z.boolean().default(false), showStaff: z.boolean().default(true),
+    logo: z.string().max(300_000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/).nullable().optional() }),
   z.object({ action: z.literal("item.import"), items: z.array(z.object({ name: text(80).min(1), sku: text(40).nullable().optional(), kind: z.enum(["product", "service"]).optional(), price: money.optional(), cost: money.optional(), stock: z.number().int().min(0).max(1_000_000).nullable().optional(), duration: z.number().int().min(5).max(1440).nullable().optional(), active: z.boolean().optional() })).min(1).max(2000) }),
   z.object({ action: z.literal("customer.save"), id: id.optional(), name: text(80).min(1), phone: opt(30), email: opt(120), notes: opt(1000) }),
   z.object({ action: z.literal("customer.delete"), id }),
@@ -43,14 +45,21 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("expense.delete"), id }),
   z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"]), timezone: z.enum(["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]), phone: opt(30), address: opt(200), googleUrl: opt(300), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
-const ADMIN = new Set(["item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
+/** What the cashier role may look at and do. Everything else is refused. */
+const CASHIER_VIEWS = new Set(["items", "customers", "customer", "sales", "receipt", "holds", "shift", "bookings", "receipt-design"]);
+const CASHIER_ACTIONS = new Set(["sale.create", "payment.add", "shift.open", "shift.close", "cash.move", "hold.save", "hold.delete", "customer.save", "booking.create", "booking.status"]);
+const ADMIN = new Set(["receipt.save", "item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
+const logo = async (ws: number) => ((await db.execute(sql`SELECT receipt_logo FROM biz_settings WHERE workspace_id = ${ws}`)).rows[0] as { receipt_logo: string | null } | undefined)?.receipt_logo ?? null;
 /** Thrown inside a transaction so that everything written so far is rolled back. */
 class Rejected extends Error {}
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function GET(req: Request, ctx: Ctx) {
-  const g = await guard("viewer");
+  const g = await guard("viewer", undefined, ["cashier"]);
   if ("res" in g) return g.res;
+  const { res } = await ctx.params;
+  const cashier = g.user.role === "cashier";
+  if (cashier && !CASHIER_VIEWS.has(res)) return fail("Forbidden", 403);
   const ws = g.user.workspaceId;
   const s = await settingsFor(ws);
   const q = new URL(req.url).searchParams;
@@ -58,9 +67,9 @@ export async function GET(req: Request, ctx: Ctx) {
   // Self-hosted installs have no plans, so nothing is held back.
   const free = HOSTED && g.user.plan === "trial";
   const base = { settings: s, role: g.user.role, free };
-  switch ((await ctx.params).res) {
+  switch (res) {
     case "items":
-      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active,
+      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, ${cashier ? sql`0` : sql`cost`}::float8 AS cost, stock, duration_min, active,
         (SELECT floor(extract(epoch FROM updated_at))::float8 FROM biz_item_photo p WHERE p.item_id = biz_item.id) AS photo FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
     case "customers": {
       const like = `%${(q.get("q") ?? "").slice(0, 60).replace(/[%_\\]/g, "\\$&")}%`;
@@ -80,8 +89,10 @@ export async function GET(req: Request, ctx: Ctx) {
         x.service::float8 AS service, x.method, x.staff, x.created_at, c.phone, ${OWED} AS owed
         FROM biz_sale x LEFT JOIN biz_customer c ON c.id = x.customer_id WHERE x.id = ${sid} AND x.workspace_id = ${ws}`);
       if (!sale) return fail("Not found", 404);
-      return NextResponse.json({ ...base, sale, lines: await rows(sql`SELECT name, qty, price::float8 AS price FROM biz_sale_line WHERE sale_id = ${sid} ORDER BY id`) });
+      return NextResponse.json({ ...base, sale, design: (s as { receipt?: unknown }).receipt ?? null, logo: free ? null : await logo(ws), lines: await rows(sql`SELECT name, qty, price::float8 AS price FROM biz_sale_line WHERE sale_id = ${sid} ORDER BY id`) });
     }
+    case "receipt-design":
+      return NextResponse.json({ ...base, design: (s as { receipt?: unknown }).receipt ?? null, logo: await logo(ws) });
     case "holds":
       return NextResponse.json({ ...base, holds: await rows(sql`SELECT h.id, h.name, h.lines, h.created_at, h.customer_id, h.discount::float8 AS discount, h.staff, h.booking_id, c.name AS customer, c.phone
         FROM biz_hold h LEFT JOIN biz_customer c ON c.id = h.customer_id WHERE h.workspace_id = ${ws} ORDER BY h.id DESC LIMIT 100`) });
@@ -171,11 +182,12 @@ export async function GET(req: Request, ctx: Ctx) {
 }
 
 export async function POST(req: Request) {
-  const g = await guard("editor", req);
+  const g = await guard("editor", req, ["cashier"]);
   if ("res" in g) return g.res;
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail("Please check the form: some fields are missing or invalid.");
   const b = p.data;
+  if (g.user.role === "cashier" && !CASHIER_ACTIONS.has(b.action)) return fail("Your role cannot do that.", 403);
   if (ADMIN.has(b.action) && g.user.role !== "admin") return fail("Only an admin can do that.", 403);
   const ws = g.user.workspaceId;
   await ensureBiz();
@@ -194,6 +206,12 @@ export async function POST(req: Request) {
   if (HOSTED && g.user.plan === "trial" && b.action === "sale.create" && b.method === "debt") return fail("Pay later is part of the paid plans.", 402);
 
   switch (b.action) {
+    case "receipt.save": {
+      if (b.logo && HOSTED && g.user.plan === "trial") return fail("A logo on the receipt is part of the paid plans.", 402);
+      const design = { header: b.header, footer: b.footer, width: b.width, showAddress: b.showAddress, showPhone: b.showPhone, showStaff: b.showStaff };
+      await db.execute(sql`UPDATE biz_settings SET receipt = ${JSON.stringify(design)}::jsonb, receipt_logo = ${b.logo === undefined ? sql`receipt_logo` : sql`${b.logo}`} WHERE workspace_id = ${ws}`);
+      return NextResponse.json({ ok: true });
+    }
     case "item.save": {
       if (!b.id && (await full("items"))) return upgrade("products and services");
       const stock = b.kind === "service" ? null : b.stock;

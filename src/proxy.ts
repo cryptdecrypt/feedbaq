@@ -10,7 +10,7 @@ const APP = process.env.APP_HOST;
 const OPS = process.env.OPS_HOST;
 const ON_OPS = ["/ops", "/api/ops", "/api/auth/me", "/api/health", "/_next", "/favicon", "/icon"];
 
-const PUBLIC_ON_MARKETING = ["/", "/pro", "/tools", "/legal", "/api/health", "/api/auth/google", "/api/auth/me", "/api/billing", "/api/assistant", "/checkout", "/api/paddle/webhook", "/api/midtrans/webhook", "/api/v1", "/_next", "/favicon", "/icon", "/robots", "/sitemap", "/opengraph", "/twitter"];
+const PUBLIC_ON_MARKETING = ["/", "/docs", "/pro", "/tools", "/legal", "/api/health", "/api/auth/google", "/api/auth/me", "/api/billing", "/api/assistant", "/checkout", "/api/paddle/webhook", "/api/midtrans/webhook", "/api/v1", "/_next", "/favicon", "/icon", "/robots", "/sitemap", "/opengraph", "/twitter"];
 const isPublic = (p: string) => PUBLIC_ON_MARKETING.some((x) => (x === "/" ? p === "/" : p === x || p.startsWith(x)));
 
 export function proxy(req: NextRequest) {

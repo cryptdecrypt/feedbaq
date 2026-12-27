@@ -54,10 +54,20 @@ export const AREAS = {
       `Reports (menu): revenue per day, payment methods, best sellers, expenses, tax and estimated profit. Free shows the last ${FREE_REPORT_DAYS} days; paid plans show 12 months and can download sales as CSV.`,
     ],
   },
+  staff: {
+    about: "Employees, cashier accounts, roles, attendance, clock in and out, lateness, work hours, location check, leave requests and approval, receipt design",
+    facts: [
+      "Menu Team & employees: the owner adds each person with name, email, password and role. Cashier uses the till, bookings and customers. Staff only clock in and ask for leave. Job title, phone and own start time are under Employee details.",
+      "Menu Attendance & leave: press Clock in when you arrive and Clock out when you leave. Leave types are annual, sick, important matter and unpaid; send the request and the owner approves or rejects it there.",
+      "Owners see on the same page who is in today, the monthly summary, a way to correct a day, and Working hours and rules: start time, late tolerance, annual leave days, and the location check radius.",
+      "The location check, the attendance CSV and history beyond 7 days are part of the paid plans.",
+      "Menu Receipt design (owner): text at the top and bottom, 58 or 80 mm paper, what to show, a logo (paid plans), and Print a test.",
+    ],
+  },
   account: {
     about: "Team members, roles, password, workspace settings, downloading or deleting data, referrals, promo codes, reporting a bug",
     facts: [
-      "Team (menu): an admin adds a member with email, password and role. Viewers only look; editors import, classify and manage reviews; admins also manage topics, rules and users. The new member confirms by email. There is an audit log.",
+      "Team & employees (menu): an owner adds a member with email, password and role. Viewers only look; managers import, classify and manage reviews; owners also manage topics, rules and users; cashiers and staff see only their own screens. The new member confirms by email. There is an audit log.",
       "Settings (menu): change your name, workspace name and password, download all reviews as CSV, delete all reviews, or delete the workspace (cancel a paid subscription first).",
       "Billing (menu): plan, usage, promo codes and the invite link. When an invited friend classifies a first review, both get 200 bonus reviews.",
       "Report a bug (menu) sends a report to the Feedbaq team; valid reports earn a reward.",

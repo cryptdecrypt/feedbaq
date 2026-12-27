@@ -100,7 +100,7 @@ async page => {
   ok('free: no sales csv', (await page.request.get(B + '/api/biz/export?kind=sales')).status() === 402);
   ok('free: report capped', (await get('report?days=365')).free === true);
   const add = n => page.request.post(B + '/api/users', { data: { name: 'T' + n, email: `t${n}-${stamp}@example.com`, password: pw(), role: 'viewer' }, headers: H }).then(r => r.status());
-  ok('free: two members', (await add(1)) === 200 && (await add(2)) === 402);
+  ok('free: five members', (await add(1)) === 200 && (await add(2)) === 200 && (await add(3)) === 200 && (await add(4)) === 200 && (await add(5)) === 402);
   ok('paid again', (await hook({ workspace_id: String(ws), sig: bill.workspaceSig }, 'active', 'sub_e2e2', 4000)).applied === true && (await plan()) === 'pro');
 
   // cash drawer, tax, pay-later, saved orders, charging a booking

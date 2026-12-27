@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 /** The signed-in user's own profile and workspace. Any role can read and edit their own profile; only admins rename the workspace. */
 export async function GET() {
-  const g = await guard("viewer");
+  const g = await guard("viewer", undefined, ["cashier", "staff"]);
   if ("res" in g) return g.res;
   await ensureSchema();
   const w = (await db.execute(sql`SELECT name, plan, created_at FROM workspace WHERE id = ${g.user.workspaceId}`)).rows[0] as { name: string; plan: string; created_at: string } | undefined;
@@ -23,7 +23,7 @@ const Patch = z.object({ name: z.string().trim().min(1, "Enter your name.").max(
   .refine((b) => b.name != null || b.workspaceName != null, "Nothing to change.");
 
 export async function PATCH(req: Request) {
-  const g = await guard("viewer", req);
+  const g = await guard("viewer", req, ["cashier", "staff"]);
   if ("res" in g) return g.res;
   const p = Patch.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
@@ -40,7 +40,7 @@ const Pw = z.object({ currentPassword: z.string().min(1, "Enter your current pas
 
 /** Change password: needs the current one. Accounts created with Google only have no password; they set one through "Forgot password". */
 export async function POST(req: Request) {
-  const g = await guard("viewer", req);
+  const g = await guard("viewer", req, ["cashier", "staff"]);
   if ("res" in g) return g.res;
   if (rateLimited(`pw|${g.user.id}`)) return NextResponse.json({ error: "Too many attempts, try again later." }, { status: 429 });
   const p = Pw.safeParse(await req.json().catch(() => null));
