@@ -15,6 +15,12 @@ const price = (x: (typeof USD_PLANS)[number]) => `$${x.price}/month or $${x.year
 const harga = (x: (typeof USD_PLANS)[number]) => `$${x.price}/bulan atau $${x.yearly}/tahun`;
 
 export const TOPICS = {
+  greeting: {
+    about: "Only a greeting, thanks or goodbye, with no question yet (hello, helo, hi, halo, selamat pagi, terima kasih)",
+    q: ["Hello", "Halo"],
+    a: ["Hello! What would you like to know about Feedbaq? Ask how to do something, or pick a question below.",
+      "Halo! Mau tanya apa soal Feedbaq? Tanyakan cara melakukan sesuatu, atau pilih pertanyaan di bawah."],
+  },
   plans: {
     about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose",
     q: ["What plans and prices are there?", "Apa saja paket dan harganya?"],
@@ -37,7 +43,7 @@ export const TOPICS = {
     links: [["Source code and guide", REPO]],
   },
   features: {
-    about: "What Feedbaq is, what it does, features, what the AI does with reviews, how it works",
+    about: "What Feedbaq is, what it does, features, what the AI does with reviews, how it works, QR codes and posters, review and booking pages, printing",
     q: ["What does Feedbaq do?", "Feedbaq bisa apa saja?"],
     a: ["It reads each customer review, scores mood and urgency, and recommends one next step: escalate, reply, log the idea, thank, or ignore. It alerts you about urgent ones and drafts a reply when you ask. It also has a cashier, bookings, customers, stock, expenses and reports, plus review and booking pages with QR codes.",
       "Feedbaq membaca tiap ulasan pelanggan, menilai suasana hati dan tingkat urgensinya, lalu menyarankan satu langkah: eskalasi, balas, catat ide, ucapkan terima kasih, atau abaikan. Ulasan mendesak langsung diberi tahu, dan draf balasan dibuat saat Anda minta. Ada juga kasir, booking, pelanggan, stok, pengeluaran, dan laporan, plus halaman ulasan dan booking dengan kode QR."],

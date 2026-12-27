@@ -3,7 +3,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { QUICK, TOPICS, reply, type Lang } from "@/lib/assistant";
 
-type Msg = { me?: boolean; text: string; links?: [string, string][] };
+type Msg = { me?: boolean; ai?: boolean; text: string; links?: [string, string][] };
 // Pages of a shop's own customers, and screens where the bubble would cover till or booking buttons.
 const HIDDEN = /^\/(r|b|ops|pos|bookings|checkout)(\/|$)/;
 
@@ -33,8 +33,8 @@ export function AssistantWidget() {
     if (message.length < 2 || busy) return;
     setMsgs((m) => [...m, { me: true, text: message }]); setText(""); setBusy(true);
     const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }) }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { answer?: string; links?: [string, string][]; error?: string } | null;
-    setMsgs((m) => [...m, { text: j?.answer ?? j?.error ?? "Connection lost. Try again.", links: j?.links }]);
+    const j = (await r?.json().catch(() => null)) as { answer?: string; ai?: boolean; links?: [string, string][]; error?: string } | null;
+    setMsgs((m) => [...m, { text: j?.answer ?? j?.error ?? "Connection lost. Try again.", links: j?.links, ai: j?.ai }]);
     setBusy(false);
     input.current?.focus();
   }
@@ -53,11 +53,12 @@ export function AssistantWidget() {
               <div key={k} ref={m.me && !msgs.slice(k + 1).some((x) => x.me) ? asked : undefined} className={m.me ? "flex justify-end" : ""}>
                 <div className={`max-w-[90%] break-words rounded-2xl px-3 py-2 leading-relaxed ${m.me ? "rounded-br-sm bg-brand text-white" : "rounded-bl-sm bg-brand-soft"}`}>
                   <p>{m.text}</p>
+                  {m.ai && <p className="mt-1 text-[11px] text-muted">{["Written by AI. Check important details.", "Ditulis AI. Cek lagi hal yang penting."][i]}</p>}
                   {!!m.links?.length && <p className="mt-2 flex flex-wrap gap-2">{m.links.map(([label, h]) => <a key={h} href={href(h)} {...(h.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full border border-brand bg-white px-3 py-1.5 text-xs font-semibold text-brand">{label}</a>)}</p>}
                 </div>
               </div>
             ))}
-            {busy && <p className="text-xs text-muted">{["Typing...", "Mengetik..."][i]}</p>}
+            {busy && <p className="text-xs text-muted">{["Writing the answer, this can take up to a minute...", "Sedang menulis jawaban, bisa sampai satu menit..."][i]}</p>}
             <div className="flex flex-wrap gap-2 pt-1">
               {QUICK.map((key) => <button key={key} type="button" onClick={() => setMsgs((m) => [...m, { me: true, text: TOPICS[key].q[i] }, { text: reply(key, lang).answer, links: reply(key, lang).links }])} className="rounded-full border border-line px-3 py-1.5 text-left text-xs font-medium hover:border-brand hover:text-brand">{TOPICS[key].q[i]}</button>)}
             </div>
