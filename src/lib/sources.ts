@@ -18,7 +18,8 @@ export async function fetchFeedUrl(url: string): Promise<{ rows: Row[] } | { err
   const pick = pickColumns(cols);
   if (!cols.length || !pick.text) return { error: `No review text column found. Name one column: ${pick.textCols.slice(0, 5).join(", ")}.` };
   const dateCol = cols.find((c) => ["date", "created", "created at", "review date", "timestamp", "tanggal"].includes(c.trim().toLowerCase()));
-  const rows = parsed.data.slice(0, 5000).map((r) => {
+  // Every row: forms append at the bottom, and safeGet already caps the file at 5 MB.
+  const rows = parsed.data.map((r) => {
     const body = (r[pick.text!] ?? "").trim(), title = pick.title ? (r[pick.title] ?? "").trim() : "";
     const rating = pick.rating ? parseFloat(r[pick.rating]) : NaN;
     return { text: title && body && !body.startsWith(title) ? `${title}. ${body}` : body || title, rating: Number.isFinite(rating) ? rating : null, createdAt: dateCol ? parseDate(r[dateCol], "auto") : null };
@@ -54,7 +55,7 @@ export async function runSource(s: Src): Promise<{ added: number; error?: string
   } catch (e) { error = (e as Error).message.slice(0, 160); }
 
   let added = 0;
-  if (!error) added = (await insertRows(s.workspace_id, SOURCE_LABEL[s.type] ?? "csv", rows)).inserted;
+  if (!error) added = (await insertRows(s.workspace_id, SOURCE_LABEL[s.type] ?? "csv", rows, true)).inserted;
   const fails = error ? s.fail_count + 1 : 0;
   await db.execute(sql`UPDATE source_conn SET last_run_at = now(), last_status = ${error ? "error" : "ok"}, last_error = ${error ?? null}, last_new = ${added},
     total_new = total_new + ${added}, fail_count = ${fails}, enabled = ${fails < 5} WHERE id = ${s.id}`);

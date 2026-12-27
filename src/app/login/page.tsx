@@ -25,7 +25,7 @@ export default function Login() {
 
   useEffect(() => {
     const e = new URLSearchParams(window.location.search).get("error");
-    const m: Record<string, string> = { google_failed: "Google sign-in did not complete. Please try again.", signup_closed: "Sign-up is not open, and this Google account has no workspace yet.", google_off: "Google sign-in is not set up on this server.", rate: "Too many attempts, try again later." };
+    const m: Record<string, string> = { google_failed: "Google sign-in did not complete. Please try again.", invite_pending: "A team invitation is waiting for this email. Open the link in that message first, or sign up with a password to start your own workspace.", signup_closed: "Sign-up is not open, and this Google account has no workspace yet.", google_off: "Google sign-in is not set up on this server.", rate: "Too many attempts, try again later." };
     if (e) Promise.resolve().then(() => setUrlErr(m[e] ?? "Sign-in failed."));
   }, []);
 

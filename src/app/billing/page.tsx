@@ -9,7 +9,7 @@ import { api, jsonInit } from "@/lib/client";
 type Paid = { waiting: number; granted: number; inviteeBonus: number; referrerBonus: number; holdDays: number; yearMax: number };
 type Ref = { code: string; rewarded: number; max: number; bonusEach: number; paid?: Paid };
 const bizRow = (kind: BizKind) => [BIZ_LABEL[kind], ...(["trial", "starter", "pro", "business"] as const).map((p) => BIZ_LIMITS[p][kind].toLocaleString("en-US"))];
-type Cfg = { bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; legacy?: boolean; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
+type Cfg = { subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; legacy?: boolean; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
   workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
@@ -46,6 +46,11 @@ export default function Billing() {
   async function continueFree() {
     const r = await api<{ error?: string }>("/api/billing", jsonInit("POST", {}));
     if (r.ok) window.location.assign("/inbox"); else setMsg(r.data.error ?? "Could not switch plan");
+  }
+  async function manage() {
+    setMsg("");
+    const r = await api<{ url?: string; error?: string }>("/api/billing/portal", jsonInit("POST", {}));
+    if (r.ok && r.data.url) window.location.assign(r.data.url); else setMsg(r.data.error ?? "Could not open the billing portal");
   }
   async function choose(key: string) {
     if (!cfg?.clientToken || !cfg.prices) return;
@@ -129,7 +134,14 @@ export default function Billing() {
               )}
             </section>
           )}
-          {cfg.enabled ? (
+          {cfg.subscribed && (
+            <section className="rounded-2xl border border-line bg-white p-5 text-sm shadow-sm">
+              <h2 className="font-semibold">Change or cancel your plan</h2>
+              <p className="mt-1 text-muted">Cancel at any time; you keep access until the end of the period you paid for. Use the link in your Paddle receipt email, or to cancel or switch plans write to <a className="underline" href="mailto:support@feedbaq.my.id">support@feedbaq.my.id</a> and we will help.</p>
+              {cfg.portal && <button type="button" onClick={manage} className="mt-3 min-h-11 rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Manage or cancel subscription</button>}
+            </section>
+          )}
+          {cfg.subscribed ? null : cfg.enabled ? (
             <>
               {cfg.yearlyPrices && (
                 <div className="flex justify-center">
@@ -175,7 +187,7 @@ export default function Billing() {
               </section>
             </>
           ) : !cfg.midtrans && <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
-          {cfg.midtrans && <MidtransPlans />}
+          {cfg.midtrans && !cfg.subscribed && <MidtransPlans />}
           {cfg.enabled && cfg.env === "sandbox" && <p className="text-xs text-muted">Test mode: payments here are simulated and no money is charged.</p>}
         </>
       )}

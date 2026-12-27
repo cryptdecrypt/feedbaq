@@ -82,6 +82,7 @@ export function ensureSchema() {
       END $$;
       ALTER TABLE feedback DROP CONSTRAINT IF EXISTS feedback_text_hash_key;
       CREATE UNIQUE INDEX IF NOT EXISTS feedback_ws_hash_idx ON feedback(workspace_id, text_hash);
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS auto_classify BOOLEAN NOT NULL DEFAULT false;
       ALTER TABLE topic DROP CONSTRAINT IF EXISTS topic_pkey;
       CREATE UNIQUE INDEX IF NOT EXISTS topic_ws_key_idx ON topic(workspace_id, key);
       CREATE INDEX IF NOT EXISTS feedback_ws_status_idx ON feedback(workspace_id, status);

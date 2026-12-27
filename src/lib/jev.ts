@@ -12,14 +12,16 @@ export interface Classifier {
 
 type Answer = { noul?: number; score?: number };
 
+// Shared by every caller in the process: each run makes its own classifier, but the service limit is one.
+let nextAt = 0;
+
 export class JevClassifier implements Classifier {
-  private last = 0;
   constructor(private apiKey: string) {}
 
   private async throttle() {
-    const wait = this.last + MIN_INTERVAL_MS - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    this.last = Date.now();
+    const at = Math.max(Date.now(), nextAt);
+    nextAt = at + MIN_INTERVAL_MS; // reserved before waiting, so parallel callers queue up
+    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
   }
 
   async classify(text: string, questions: Record<string, Question>): Promise<Labels> {

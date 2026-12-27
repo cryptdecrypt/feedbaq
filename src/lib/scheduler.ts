@@ -1,5 +1,6 @@
 import { ensureSchema } from "@/db";
 import { syncPrepaid } from "@/lib/midtrans";
+import { retryPending } from "@/lib/pipeline";
 import { settleReferrals } from "@/lib/referral-paid";
 import { runDueSources } from "@/lib/sources";
 
@@ -13,7 +14,7 @@ export function startScheduler() {
   const tick = async () => {
     if (busy) return;
     busy = true;
-    try { await ensureSchema(); await runDueSources(); } catch (e) { console.error("scheduler:", (e as Error).message); }
+    try { await ensureSchema(); await retryPending(); await runDueSources(); } catch (e) { console.error("scheduler:", (e as Error).message); }
     try { await syncPrepaid(); await settleReferrals(); } catch (e) { console.error("scheduler (billing):", (e as Error).message); }
     busy = false;
   };

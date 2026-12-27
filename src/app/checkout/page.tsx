@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { api } from "@/lib/client";
 
-type Cfg = { enabled: boolean; env: "sandbox" | "production"; workspaceId: number; workspaceSig: string; email: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
+type Cfg = { subscribed?: boolean; enabled: boolean; env: "sandbox" | "production"; workspaceId: number; workspaceSig: string; email: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
 function loadPaddle(): Promise<PaddleJs> {
@@ -33,6 +33,7 @@ export default function Checkout() {
       if (!r.ok) { setErr("Please sign in as a workspace admin to change plans."); return; }
       const c = r.data, dash = c.dashboardUrl || "";
       setBack(`${dash}/billing`);
+      if (c.subscribed) { setErr("You already have a subscription. Change or cancel it on the Billing page, so you are not charged twice."); return; }
       const price = (yearly && c.yearlyPrices ? c.yearlyPrices : c.prices)?.[plan];
       if (!c.enabled || !c.clientToken || !price) { setErr("That plan is not available right now."); return; }
       try {

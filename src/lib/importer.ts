@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { feedback } from "@/db/schema";
 
@@ -25,17 +26,31 @@ export function pickColumns(cols: string[]) {
 
 export type Row = { text: string; rating: number | null; createdAt?: Date | null };
 
-/** Insert deduplicated rows for a workspace; only text + rating are stored (no reviewer names). */
-export async function insertRows(workspaceId: number, source: Source, rows: Row[]) {
-  const clean = rows
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/**
+ * Insert deduplicated rows for a workspace; only text + rating are stored (no reviewer names).
+ * The same words on a different date are a different review. `auto` marks rows the scheduler may analyse again if a first try failed.
+ */
+export async function insertRows(workspaceId: number, source: Source, rows: Row[], auto = false) {
+  const all = rows
     .map((r) => ({ ...r, text: r.text.trim().slice(0, 5000) }))
-    .filter((r) => r.text.length > 0)
+    .filter((r) => r.text.length > 0);
+  // Dated rows stored before the date was part of the hash: keyed by text alone, so match them by timestamp and do not import them twice.
+  const old = new Map<string, number>();
+  const dated = all.filter((r) => r.createdAt && source !== "form").map((r) => sha(r.text));
+  for (let i = 0; i < dated.length; i += 500) {
+    const found = await db.select({ h: feedback.textHash, at: feedback.createdAt }).from(feedback).where(and(eq(feedback.workspaceId, workspaceId), inArray(feedback.textHash, dated.slice(i, i + 500))));
+    for (const f of found) old.set(f.h, f.at.getTime());
+  }
+  const clean = all
+    .filter((r) => !r.createdAt || source === "form" || old.get(sha(r.text)) !== r.createdAt.getTime())
     .map((r) => ({
       workspaceId,
       text: r.text,
-      // Two customers may write the same words in the public form; both count.
-      textHash: createHash("sha256").update(source === "form" ? `${r.text}|${r.createdAt?.toISOString()}` : r.text).digest("hex"),
+      textHash: sha(r.createdAt ? `${r.text}|${r.createdAt.toISOString()}` : r.text),
       source,
+      autoClassify: auto,
       ...(r.createdAt ? { createdAt: r.createdAt } : {}),
       rating: r.rating != null && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null,
     }));
@@ -44,7 +59,7 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
     const res = await db.insert(feedback).values(clean.slice(i, i + 500)).onConflictDoNothing().returning({ id: feedback.id });
     inserted += res.length;
   }
-  return { received: clean.length, inserted, duplicates: clean.length - inserted };
+  return { received: all.length, inserted, duplicates: all.length - inserted };
 }
 
 export const DATE_FORMATS = ["auto", "dmy", "mdy", "unix"] as const;

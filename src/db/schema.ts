@@ -5,6 +5,7 @@ export const feedback = pgTable("feedback", {
   text: text("text").notNull(),
   workspaceId: integer("workspace_id"),
   textHash: text("text_hash").notNull(),
+  autoClassify: boolean("auto_classify").notNull().default(false),
   source: text("source").notNull().default("csv"),
   rating: integer("rating"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

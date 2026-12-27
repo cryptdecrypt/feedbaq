@@ -18,6 +18,8 @@ export async function GET() {
   await ensureSchema();
   const w = (await db.execute(sql`SELECT w.plan, w.paddle_status, ${planKey} AS key FROM workspace w WHERE w.id = ${g.user.workspaceId}`)).rows[0] as { plan: string; paddle_status: string | null; key: string };
   const enabled = billingEnabled();
+  // A live subscription gets no checkout data: a second checkout would create a second subscription that keeps billing.
+  const subscribed = ["active", "trialing", "past_due", "paused"].includes(w.paddle_status ?? "");
   return NextResponse.json({
     hosted: HOSTED, midtrans: midtransReady(), enabled, env: paddleEnv(), plan: w.plan, status: w.paddle_status,
     used: await usedThisMonth(g.user.workspaceId), limit: monthlyLimit(w.key), legacy: w.key === "legacy", bonus: await getBonus(g.user.workspaceId),
@@ -25,7 +27,7 @@ export async function GET() {
     workspaceId: g.user.workspaceId, workspaceSig: workspaceSig(g.user.workspaceId), email: g.user.email,
     // Checkout runs on the approved public domain; the dashboard (app subdomain) hands over to it.
     checkoutOrigin: process.env.MARKETING_HOST ? `https://${process.env.MARKETING_HOST}` : "", dashboardUrl: process.env.DASHBOARD_URL ?? "",
-    ...(enabled ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),
+    subscribed, portal: Boolean(process.env.PADDLE_API_KEY), ...(enabled && !subscribed ? { clientToken: process.env.PADDLE_CLIENT_TOKEN, prices: PRICES, ...(yearlyEnabled() ? { yearlyPrices: YEARLY_PRICES } : {}) } : {}),
   });
 }
 

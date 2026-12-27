@@ -43,7 +43,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const limit = monthlyLimit(s.plan);
     const [m] = (await db.execute(sql`SELECT count(*)::int AS n FROM feedback WHERE workspace_id=${s.workspace_id} AND source='form' AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`)).rows as { n: number }[];
     if (n.today >= 50 || (limit != null && m.n >= Math.floor(limit / 2))) return fail(say("This business has received many reviews today. Please try again tomorrow.", "Ulasan hari ini sudah penuh. Silakan coba lagi besok."), 429);
-    await insertRows(s.workspace_id, "form", [{ text: b.text, rating: b.rating, createdAt: new Date() }]);
+    await insertRows(s.workspace_id, "form", [{ text: b.text, rating: b.rating, createdAt: new Date() }], true);
     // Decide it in the background so the customer is not kept waiting.
     void classifyPending(s.workspace_id, s.plan, 5).catch((e) => console.error("public review:", (e as Error).message));
     return NextResponse.json({ ok: true });

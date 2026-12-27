@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   if (pl?.plan === "suspended") return NextResponse.json({ error: "This workspace is suspended. Choose a plan in Billing to continue." }, { status: 402 });
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Body must be {\"reviews\":[{\"text\":\"...\",\"rating\":1-5,\"date\":\"ISO date\"}]} with 1-500 items." }, { status: 400 });
-  const out = await insertRows(ws, "api", p.data.reviews.map((x) => ({ text: x.text, rating: x.rating ?? null, createdAt: parseDate(x.date, "auto") })));
+  const out = await insertRows(ws, "api", p.data.reviews.map((x) => ({ text: x.text, rating: x.rating ?? null, createdAt: parseDate(x.date, "auto") })), true);
   // Analysed in the background, so the caller is not kept waiting.
   if (out.inserted > 0) void classifyNew(ws);
   return NextResponse.json(out);

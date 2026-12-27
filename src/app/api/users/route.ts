@@ -3,6 +3,8 @@ import { z } from "zod";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
 import { audit, guard, hashPassword } from "@/lib/auth";
+import { issueToken } from "@/lib/account";
+import { dashboardUrl, mailConfigured, sendMail } from "@/lib/mail";
 import { FREE_USERS } from "@/lib/plan-limits";
 import { HOSTED } from "@/lib/plans";
 
@@ -33,11 +35,17 @@ export async function POST(req: Request) {
     if (n >= FREE_USERS) return NextResponse.json({ error: `The Free plan has ${FREE_USERS} team members. Upgrade on the Billing page to add more.` }, { status: 402 });
   }
   const hash = await hashPassword(p.data.password);
-  const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role, workspace_id) VALUES (${p.data.email}, ${p.data.name}, ${hash}, ${p.data.role}, ${g.user.workspaceId})
+  // With email available, the member confirms the address before the account works: an admin cannot claim someone else's.
+  const needVerify = HOSTED && mailConfigured;
+  const r = await db.execute(sql`INSERT INTO app_user (email, name, password_hash, role, workspace_id, email_verified) VALUES (${p.data.email}, ${p.data.name}, ${hash}, ${p.data.role}, ${g.user.workspaceId}, ${!needVerify})
     ON CONFLICT (email) DO NOTHING RETURNING id`);
   if (!r.rows[0]) return NextResponse.json({ error: "Email is already registered" }, { status: 409 });
   await audit(g.user.id, "user.created", p.data.email, { role: p.data.role });
-  return NextResponse.json({ ok: true });
+  if (needVerify) {
+    const t = await issueToken((r.rows[0] as { id: number }).id, "verify", 72);
+    await sendMail(p.data.email, "You were added to a team on Feedbaq", `${g.user.email} added you to their Feedbaq workspace.\n\nConfirm your email to accept:\n${dashboardUrl(req)}/verify?token=${t}\n\nThe link is valid for 72 hours. Ask them for your password, or choose your own with "Forgot password".\nIf you do not know this person, ignore this email.`);
+  }
+  return NextResponse.json({ ok: true, invited: needVerify });
 }
 
 const Patch = z.object({ id: z.number().int(), role: z.enum(["admin", "editor", "viewer"]) });

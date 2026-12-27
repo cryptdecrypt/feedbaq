@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { db, ensureSchema } from "@/db";
 import { audit, createSession, hashPassword, isHttps } from "@/lib/auth";
-import { createAccount, signupOpen } from "@/lib/account";
+import { createAccount, pendingInvite, signupOpen } from "@/lib/account";
 import { baseUrl, dashboardUrl } from "@/lib/mail";
 import { fetchProfile, googleConfigured } from "@/lib/google";
 
@@ -27,6 +27,8 @@ export async function GET(req: Request) {
 
   const profile = await fetchProfile(baseUrl(req), code, saved.verifier).catch(() => null);
   if (!profile) return done(req, "/login?error=google_failed");
+
+  if (await pendingInvite(profile.email)) return done(req, "/login?error=invite_pending");
 
   const found = (await db.execute(sql`SELECT id, email_verified FROM app_user WHERE email = ${profile.email}`)).rows[0] as { id: number; email_verified: boolean } | undefined;
   let userId: number | null = found?.id ?? null;

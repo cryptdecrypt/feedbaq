@@ -8,9 +8,19 @@ import { redeemPromo, registerReferral } from "./promo";
 export const signupOpen = () => process.env.ALLOW_SIGNUP === "true";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
+/** A team member added by an admin who has not confirmed the address yet. Not the workspace's first user. */
+export async function pendingInvite(email: string): Promise<number | null> {
+  const r = await db.execute(sql`SELECT u.id FROM app_user u WHERE u.email = ${email} AND NOT u.email_verified
+    AND EXISTS (SELECT 1 FROM app_user o WHERE o.workspace_id = u.workspace_id AND o.id < u.id)`);
+  return (r.rows[0] as { id: number } | undefined)?.id ?? null;
+}
+
 /** Creates a workspace with its first admin. Returns the user id, or null if the email is taken. */
 export async function createAccount(a: { name: string; email: string; password: string; workspace?: string; verified: boolean; ref?: string; promo?: string; src?: string }) {
   const hash = await hashPassword(a.password);
+  // The owner of an address signing up beats an unconfirmed invitation to it.
+  const invite = await pendingInvite(a.email);
+  if (invite) await db.execute(sql`DELETE FROM app_user WHERE id = ${invite}`);
   const taken = await db.execute(sql`SELECT 1 FROM app_user WHERE email = ${a.email}`);
   if (taken.rows[0]) return null;
   const ws = await db.execute(sql`INSERT INTO workspace (name, plan) VALUES (${a.workspace?.trim() || "My workspace"}, ${HOSTED ? "trial" : "free"}) RETURNING id`);
