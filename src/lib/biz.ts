@@ -69,6 +69,33 @@ export function ensureBiz() {
       user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, kind TEXT NOT NULL,
       start_date DATE NOT NULL, end_date DATE NOT NULL, reason TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending',
       decided_by INTEGER REFERENCES app_user(id) ON DELETE SET NULL, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS biz_branch (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, address TEXT, lat DOUBLE PRECISION, lng DOUBLE PRECISION, radius_m INTEGER NOT NULL DEFAULT 0);
+    ALTER TABLE app_user ADD COLUMN IF NOT EXISTS branch_id INTEGER REFERENCES biz_branch(id) ON DELETE SET NULL;
+    ALTER TABLE app_user ADD COLUMN IF NOT EXISTS pay_base NUMERIC(14,2) NOT NULL DEFAULT 0;
+    ALTER TABLE app_user ADD COLUMN IF NOT EXISTS pay_allowance NUMERIC(14,2) NOT NULL DEFAULT 0;
+    ALTER TABLE app_user ADD COLUMN IF NOT EXISTS pay_overtime NUMERIC(14,2) NOT NULL DEFAULT 0;
+    ALTER TABLE app_user ADD COLUMN IF NOT EXISTS pay_late NUMERIC(14,2) NOT NULL DEFAULT 0;
+    ALTER TABLE biz_sale ADD COLUMN IF NOT EXISTS branch_id INTEGER REFERENCES biz_branch(id) ON DELETE SET NULL;
+    CREATE TABLE IF NOT EXISTS biz_work_shift (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS biz_roster (
+      workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, day DATE NOT NULL,
+      shift_id INTEGER NOT NULL REFERENCES biz_work_shift(id) ON DELETE CASCADE, PRIMARY KEY (user_id, day));
+    -- Pay records outlive the account they belonged to.
+    CREATE TABLE IF NOT EXISTS biz_payslip (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL, name TEXT NOT NULL, month TEXT NOT NULL, detail JSONB NOT NULL,
+      total NUMERIC(14,2) NOT NULL, loan NUMERIC(14,2) NOT NULL DEFAULT 0, expense_id INTEGER, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (user_id, month));
+    CREATE TABLE IF NOT EXISTS biz_request (
+      id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, type TEXT NOT NULL, day DATE NOT NULL,
+      hours NUMERIC(5,2), amount NUMERIC(14,2), installment NUMERIC(14,2), other_user_id INTEGER REFERENCES app_user(id) ON DELETE CASCADE,
+      note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', paid_slip INTEGER REFERENCES biz_payslip(id) ON DELETE SET NULL,
+      decided_by INTEGER REFERENCES app_user(id) ON DELETE SET NULL, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS biz_item_photo (
       item_id INTEGER PRIMARY KEY REFERENCES biz_item(id) ON DELETE CASCADE, data BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS biz_shift (

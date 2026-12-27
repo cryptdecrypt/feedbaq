@@ -18,6 +18,8 @@ const FEATURES: [string, string][] = [
   ["Products", "Stock, cost and profit, product photos, generated EAN-13 codes, printable barcode labels, CSV import and export."],
   ["Bookings and customers", "Staff bookings, an online booking page, customer history and unpaid balances."],
   ["Employees", "Owner, manager, viewer, cashier and staff roles. Clock in and out, lateness, optional location check, leave requests and approval, monthly summary."],
+  ["Shifts and requests", "Weekly shift schedule, shift swaps, overtime, expense claims and salary loans with owner approval."],
+  ["Payroll and branches", "Monthly payslips from salary, overtime, claims, late days, unpaid leave and loans. Branches with their own clock-in location and sales totals. Paid plans and self-hosted servers."],
   ["Reports and records", "Sales, expenses and best sellers, CSV and Google Sheets export, audit log."],
 ];
 
@@ -124,8 +126,8 @@ curl http://127.0.0.1:3000/api/health`}</pre>
         <Section id="limits" title="Known limits">
           <ul className="list-disc space-y-1 pl-5 text-muted">
             <li>Payments are recorded, not processed: there is no card reader or payment gateway at the till.</li>
-            <li>No offline mode, and one shop per workspace (no branches).</li>
-            <li>No payroll. Paid plans and self-hosted servers can download attendance as CSV to calculate pay elsewhere.</li>
+            <li>No offline mode. Branches share one product list and stock.</li>
+            <li>Payroll does not calculate income tax or social insurance, and does not transfer money.</li>
             <li>The location check relies on the phone and can be faked. Use it as a deterrent, not as proof.</li>
           </ul>
           <p className="text-muted">Questions: <a className="font-semibold text-brand underline" href={`mailto:${SUPPORT}`}>{SUPPORT}</a></p>

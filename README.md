@@ -35,6 +35,7 @@ Features, deployment, architecture and measured performance: [feedbaq.my.id/docs
 - Cashier, bookings, customers, stock, expenses and reports, plus public review and booking pages with QR codes.
 - Product photos, barcode labels, receipt design, and CSV import and export of products.
 - Employee roles, clock in and out, optional location check, leave requests and approval.
+- Shift schedule and swaps, overtime, claims, salary loans, payroll and branches.
 - Import reviews from CSV (`review` column, optional `rating`). See `sample.csv`.
 - Each review is redacted (emails, URLs, phone numbers, card and token patterns) and truncated before it is sent to the classification service.
 - Topics are configurable per workspace (presets for services, software and restaurants, or your own list).

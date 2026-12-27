@@ -31,10 +31,10 @@ function Icon({ d }: { d: string }) {
 }
 
 /** The pages each limited role may open; the first is where it starts. The server enforces the same. */
-const LIMITED: Record<string, string[]> = { cashier: ["pos", "bookings", "customers", "catalog", "attendance", "settings"], staff: ["attendance", "settings"] };
+const LIMITED: Record<string, string[]> = { cashier: ["pos", "bookings", "customers", "catalog", "attendance", "schedule", "payroll", "settings"], staff: ["attendance", "schedule", "payroll", "settings"] };
 
 /** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
-export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" | "connectors" | "bugs" | "ops" | "pos" | "catalog" | "customers" | "bookings" | "reports" | "business" | "attendance" | "receipt" }) {
+export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" | "connectors" | "bugs" | "ops" | "pos" | "catalog" | "customers" | "bookings" | "reports" | "business" | "attendance" | "receipt" | "schedule" | "payroll" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
   const [ops, setOps] = useState(false);
@@ -57,6 +57,8 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
     { key: "team", href: "/team", label: "Team & employees", icon: I.team, show: true },
     { key: "attendance", href: "/attendance", label: "Attendance & leave", icon: I.cal, show: true },
+    { key: "schedule", href: "/schedule", label: "Schedule & requests", icon: I.rules, show: true },
+    { key: "payroll", href: "/payroll", label: "Payroll", icon: I.billing, show: true },
     { key: "pos", group: "Business", href: "/pos", label: "Point of sale", icon: I.till, show: me?.role !== "viewer" },
     { key: "bookings", href: "/bookings", label: "Bookings", icon: I.cal, show: true },
     { key: "customers", href: "/customers", label: "Customers", icon: I.team, show: true },

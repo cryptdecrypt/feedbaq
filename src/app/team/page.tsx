@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { Branches, type Branch } from "@/components/Branches";
 import { ROLE_LABEL, api, jsonInit } from "@/lib/client";
 
-type U = { id: number; email: string; name: string; role: string; jobTitle?: string | null; phone?: string | null; workStart?: string | null };
+type U = { id: number; email: string; name: string; role: string; jobTitle?: string | null; phone?: string | null; workStart?: string | null; branchId?: number | null };
 type A = { id: number; action: string; target: string | null; detail: Record<string, unknown> | null; created_at: string; user_name: string | null };
 
 const ACTION: Record<string, string> = {
@@ -38,6 +39,10 @@ const ACTION: Record<string, string> = {
   "leave.approved": "Leave approved",
   "leave.rejected": "Leave rejected",
   "attendance.fixed": "Attendance corrected",
+  "request.approved": "Request approved",
+  "request.rejected": "Request rejected",
+  "payslip.finalised": "Payslip finalised",
+  "payslip.removed": "Payslip undone",
   "items.imported": "Products imported",
   "business.exported": "Business data exported",
 };
@@ -46,6 +51,8 @@ export default function Team() {
   const [users, setUsers] = useState<U[]>([]);
   const [me, setMe] = useState<U | null>(null);
   const [log, setLog] = useState<A[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [free, setFree] = useState(false);
   const [msg, setMsg] = useState("");
   const [tick, setTick] = useState(0);
   const [f, setF] = useState({ name: "", email: "", password: "", role: "editor" });
@@ -53,9 +60,9 @@ export default function Team() {
 
   useEffect(() => {
     let live = true;
-    api<{ users: U[]; me: U }>("/api/users").then((r) => {
+    api<{ users: U[]; me: U; branches: Branch[]; free: boolean }>("/api/users").then((r) => {
       if (!live || !r.ok) return;
-      setUsers(r.data.users); setMe(r.data.me);
+      setUsers(r.data.users); setMe(r.data.me); setBranches(r.data.branches); setFree(r.data.free);
       if (r.data.me.role === "admin") api<{ entries: A[] }>("/api/audit").then((a) => live && a.ok && setLog(a.data.entries));
     });
     return () => { live = false; };
@@ -73,7 +80,7 @@ export default function Team() {
     reload();
   }
 
-  async function saveProfile(id: number, field: "jobTitle" | "phone" | "workStart", value: string) {
+  async function saveProfile(id: number, field: "jobTitle" | "phone" | "workStart" | "branchId", value: string | number | null) {
     const r = await api<{ error?: string }>("/api/users", jsonInit("PATCH", { id, [field]: value }));
     setMsg(r.ok ? "Saved." : r.data.error ?? "Failed");
     reload();
@@ -111,6 +118,7 @@ export default function Team() {
                   <label className="text-xs text-muted">Job title<input className={`${input} mt-0.5 block min-h-11 w-full`} maxLength={60} defaultValue={u.jobTitle ?? ""} onBlur={(e) => e.target.value !== (u.jobTitle ?? "") && saveProfile(u.id, "jobTitle", e.target.value)} /></label>
                   <label className="text-xs text-muted">Phone<input className={`${input} mt-0.5 block min-h-11 w-full`} maxLength={30} defaultValue={u.phone ?? ""} onBlur={(e) => e.target.value !== (u.phone ?? "") && saveProfile(u.id, "phone", e.target.value)} /></label>
                   <label className="text-xs text-muted">Own start time (empty = shop time)<input type="time" className={`${input} mt-0.5 block min-h-11 w-full`} defaultValue={u.workStart ?? ""} onBlur={(e) => e.target.value !== (u.workStart ?? "") && saveProfile(u.id, "workStart", e.target.value)} /></label>
+                  {branches.length > 0 && <label className="text-xs text-muted">Branch<select className={`${input} mt-0.5 block min-h-11 w-full`} value={u.branchId ?? ""} onChange={(e) => saveProfile(u.id, "branchId", e.target.value ? Number(e.target.value) : null)}><option value="">Main shop</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
                 </div>
               </details>
             )}
@@ -132,6 +140,8 @@ export default function Team() {
           {msg && <p role="status" className="mt-2 text-sm text-muted">{msg}</p>}
         </section>
       )}
+
+      {admin && <Branches list={branches} free={free} reload={reload} />}
 
       {admin && (
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">

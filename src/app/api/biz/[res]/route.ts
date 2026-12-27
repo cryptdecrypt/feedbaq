@@ -28,6 +28,8 @@ const Body = z.discriminatedUnion("action", [
     photo: z.string().max(300_000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/).nullable().optional() }),
   z.object({ action: z.literal("receipt.save"), header: text(120).default(""), footer: text(200).default(""), width: z.enum(["58", "80"]), showAddress: z.boolean().default(true), showPhone: z.boolean().default(false), showStaff: z.boolean().default(true),
     logo: z.string().max(300_000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/).nullable().optional() }),
+  z.object({ action: z.literal("branch.save"), id: id.optional(), name: text(60).min(1), address: opt(200), lat: z.number().min(-90).max(90).nullable().default(null), lng: z.number().min(-180).max(180).nullable().default(null), radius: z.number().int().min(0).max(5000).default(0) }),
+  z.object({ action: z.literal("branch.delete"), id }),
   z.object({ action: z.literal("item.import"), items: z.array(z.object({ name: text(80).min(1), sku: text(40).nullable().optional(), kind: z.enum(["product", "service"]).optional(), price: money.optional(), cost: money.optional(), stock: z.number().int().min(0).max(1_000_000).nullable().optional(), duration: z.number().int().min(5).max(1440).nullable().optional(), active: z.boolean().optional() })).min(1).max(2000) }),
   z.object({ action: z.literal("customer.save"), id: id.optional(), name: text(80).min(1), phone: opt(30), email: opt(120), notes: opt(1000) }),
   z.object({ action: z.literal("customer.delete"), id }),
@@ -48,7 +50,7 @@ const Body = z.discriminatedUnion("action", [
 /** What the cashier role may look at and do. Everything else is refused. */
 const CASHIER_VIEWS = new Set(["items", "customers", "customer", "sales", "receipt", "holds", "shift", "bookings", "receipt-design"]);
 const CASHIER_ACTIONS = new Set(["sale.create", "payment.add", "shift.open", "shift.close", "cash.move", "hold.save", "hold.delete", "customer.save", "booking.create", "booking.status"]);
-const ADMIN = new Set(["receipt.save", "item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
+const ADMIN = new Set(["receipt.save", "branch.save", "branch.delete", "item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
 const logo = async (ws: number) => ((await db.execute(sql`SELECT receipt_logo FROM biz_settings WHERE workspace_id = ${ws}`)).rows[0] as { receipt_logo: string | null } | undefined)?.receipt_logo ?? null;
 /** Thrown inside a transaction so that everything written so far is rolled back. */
 class Rejected extends Error {}
@@ -127,10 +129,12 @@ export async function GET(req: Request, ctx: Ctx) {
         top: await rows(sql`SELECT l.name, sum(l.qty)::int AS qty, sum(l.qty * l.price)::float8 AS amount FROM biz_sale_line l JOIN biz_sale x ON x.id = l.sale_id WHERE ${sold} GROUP BY l.name ORDER BY amount DESC LIMIT 5`),
         low: await rows(sql`SELECT name, stock FROM biz_item WHERE workspace_id = ${ws} AND active AND stock IS NOT NULL AND stock <= 5 ORDER BY stock LIMIT 10`),
         owed: (await rows(sql`SELECT coalesce(sum(${OWED}),0)::float8 AS n FROM biz_sale x WHERE x.workspace_id = ${ws}`))[0].n,
+        byBranch: await rows(sql`SELECT b.name, count(*)::int AS n, sum(x.total)::float8 AS amount FROM biz_sale x JOIN biz_branch b ON b.id = x.branch_id WHERE ${sold} GROUP BY b.name ORDER BY amount DESC`),
         byStaff: await rows(sql`SELECT x.staff, count(*)::int AS n, sum(total)::float8 AS amount FROM biz_sale x WHERE ${sold} AND x.staff IS NOT NULL GROUP BY x.staff ORDER BY amount DESC LIMIT 20`),
         shifts: await rows(sql`SELECT s.id, s.opened_at, s.closed_at, s.counted_cash::float8 AS counted, s.expected_cash::float8 AS expected, s.note, u.name AS by
           FROM biz_shift s LEFT JOIN app_user u ON u.id = s.user_id WHERE s.workspace_id = ${ws} AND s.closed_at IS NOT NULL AND (s.closed_at AT TIME ZONE ${s.timezone})::date >= ${from} ORDER BY s.id DESC LIMIT 30`),
-        expenseList: await rows(sql`SELECT id, label, amount::float8 AS amount, to_char(spent_on, 'YYYY-MM-DD') AS date FROM biz_expense WHERE workspace_id = ${ws} AND spent_on >= ${from} ORDER BY spent_on DESC, id DESC LIMIT 50`),
+        expenseList: await rows(sql`SELECT id, label, amount::float8 AS amount, to_char(spent_on, 'YYYY-MM-DD') AS date FROM biz_expense WHERE workspace_id = ${ws} AND spent_on >= ${from}
+          AND (${g.user.role === "admin"} OR id NOT IN (SELECT expense_id FROM biz_payslip WHERE workspace_id = ${ws} AND expense_id IS NOT NULL)) ORDER BY spent_on DESC, id DESC LIMIT 50`),
       });
     }
     case "settings":
@@ -210,6 +214,18 @@ export async function POST(req: Request) {
       if (b.logo && HOSTED && g.user.plan === "trial") return fail("A logo on the receipt is part of the paid plans.", 402);
       const design = { header: b.header, footer: b.footer, width: b.width, showAddress: b.showAddress, showPhone: b.showPhone, showStaff: b.showStaff };
       await db.execute(sql`UPDATE biz_settings SET receipt = ${JSON.stringify(design)}::jsonb, receipt_logo = ${b.logo === undefined ? sql`receipt_logo` : sql`${b.logo}`} WHERE workspace_id = ${ws}`);
+      return NextResponse.json({ ok: true });
+    }
+    case "branch.save": {
+      if (HOSTED && g.user.plan === "trial") return fail("Branches are part of the paid plans.", 402);
+      if (b.radius > 0 && (b.lat == null || b.lng == null)) return fail("Set the branch location before turning on the location check.");
+      const r = b.id
+        ? await db.execute(sql`UPDATE biz_branch SET name=${b.name}, address=${b.address}, lat=${b.lat}, lng=${b.lng}, radius_m=${b.radius} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
+        : await db.execute(sql`INSERT INTO biz_branch (workspace_id, name, address, lat, lng, radius_m) SELECT ${ws}, ${b.name}, ${b.address}, ${b.lat}, ${b.lng}, ${b.radius} WHERE (SELECT count(*) FROM biz_branch WHERE workspace_id=${ws}) < 50 RETURNING id`);
+      return r.rows.length ? NextResponse.json({ ok: true }) : fail(b.id ? "Not found" : "50 branches is the most a shop can have.", b.id ? 404 : 400);
+    }
+    case "branch.delete": {
+      await db.execute(sql`DELETE FROM biz_branch WHERE id=${b.id} AND workspace_id=${ws}`);
       return NextResponse.json({ ok: true });
     }
     case "item.save": {
@@ -317,9 +333,10 @@ export async function POST(req: Request) {
           return { error: "This booking was already charged or cancelled." };
         if (b.holdId && !(await tx.execute(sql`DELETE FROM biz_hold WHERE id=${b.holdId} AND workspace_id=${ws} RETURNING id`)).rows.length)
           return { error: "This saved order was already paid or removed at another till." };
-        const sale = (await tx.execute(sql`INSERT INTO biz_sale (workspace_id, number, client_ref, customer_id, user_id, subtotal, discount, total, cost_total, method, paid, tax, service, staff, shift_id)
+        const sale = (await tx.execute(sql`INSERT INTO biz_sale (workspace_id, number, client_ref, customer_id, user_id, subtotal, discount, total, cost_total, method, paid, tax, service, staff, shift_id, branch_id)
           VALUES (${ws}, (SELECT coalesce(max(number),0)+1 FROM biz_sale WHERE workspace_id=${ws}), ${b.ref}, ${b.customerId}, ${g.user.id}, ${subtotal}, ${b.discount}, ${total}, ${cost}, ${b.method}, ${paid}, ${tax}, ${service}, ${b.staff},
-            (SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL))
+            (SELECT id FROM biz_shift WHERE workspace_id=${ws} AND closed_at IS NULL),
+            (SELECT branch_id FROM app_user WHERE id=${g.user.id}))
           RETURNING id, number, total::float8 AS total, paid::float8 AS paid`)).rows[0] as { id: number };
         for (const l of lines) {
           await tx.execute(sql`INSERT INTO biz_sale_line (sale_id, item_id, name, qty, price, cost, tracked) VALUES (${sale.id}, ${l.itemId}, ${l.name}, ${l.qty}, ${l.price}, ${l.cost}, ${l.tracked})`);

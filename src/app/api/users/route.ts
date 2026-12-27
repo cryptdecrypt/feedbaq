@@ -7,6 +7,7 @@ import { issueToken } from "@/lib/account";
 import { dashboardUrl, mailConfigured, sendMail } from "@/lib/mail";
 import { FREE_USERS } from "@/lib/plan-limits";
 import { HOSTED } from "@/lib/plans";
+import { ensureBiz } from "@/lib/biz";
 
 export const runtime = "nodejs";
 
@@ -14,8 +15,10 @@ export async function GET() {
   const g = await guard("viewer");
   if ("res" in g) return g.res;
   await ensureSchema();
-  const r = await db.execute(sql`SELECT id, email, name, role, created_at, job_title AS "jobTitle", phone, work_start AS "workStart" FROM app_user WHERE workspace_id = ${g.user.workspaceId} ORDER BY id`);
-  return NextResponse.json({ users: r.rows, me: g.user });
+  await ensureBiz();
+  const branches = (await db.execute(sql`SELECT id, name, address, lat, lng, radius_m AS radius FROM biz_branch WHERE workspace_id = ${g.user.workspaceId} ORDER BY name`)).rows;
+  const r = await db.execute(sql`SELECT id, email, name, role, created_at, job_title AS "jobTitle", phone, work_start AS "workStart", branch_id AS "branchId" FROM app_user WHERE workspace_id = ${g.user.workspaceId} ORDER BY id`);
+  return NextResponse.json({ users: r.rows, me: g.user, branches, free: HOSTED && g.user.plan === "trial" });
 }
 
 const ROLES = z.enum(["admin", "editor", "viewer", "cashier", "staff"]);
@@ -49,20 +52,23 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true, invited: needVerify });
 }
 
-const Patch = z.object({ id: z.number().int(), role: ROLES.optional(), jobTitle: z.string().trim().max(60).optional(), phone: z.string().trim().max(30).optional(), workStart: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/).optional() });
+const Patch = z.object({ id: z.number().int(), role: ROLES.optional(), jobTitle: z.string().trim().max(60).optional(), phone: z.string().trim().max(30).optional(), workStart: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/).optional(), branchId: z.number().int().positive().nullable().optional() });
 
 export async function PATCH(req: Request) {
   const g = await guard("admin", req);
   if ("res" in g) return g.res;
   const p = Patch.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
-  const { id, role, jobTitle, phone, workStart } = p.data;
+  const { id, role, jobTitle, phone, workStart, branchId } = p.data;
+  await ensureBiz();
   if (role && id === g.user.id) return NextResponse.json({ error: "You cannot change your own role" }, { status: 400 });
   const set = [sql`id = id`];
   if (role) set.push(sql`role = ${role}`);
   if (jobTitle !== undefined) set.push(sql`job_title = ${jobTitle || null}`);
   if (phone !== undefined) set.push(sql`phone = ${phone || null}`);
   if (workStart !== undefined) set.push(sql`work_start = ${workStart || null}`);
+  // Only a branch of this workspace can be chosen.
+  if (branchId !== undefined) set.push(sql`branch_id = (SELECT id FROM biz_branch WHERE id = ${branchId} AND workspace_id = ${g.user.workspaceId})`);
   await db.execute(sql`UPDATE app_user SET ${sql.join(set, sql`, `)} WHERE id = ${id} AND workspace_id = ${g.user.workspaceId}`);
   if (role) await audit(g.user.id, "user.role_changed", String(id), { role });
   return NextResponse.json({ ok: true });

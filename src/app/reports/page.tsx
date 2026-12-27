@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
 
-type R = { sales: number; revenue: number; cost: number; expenses: number; tax: number; service: number; owed: number; byStaff: { staff: string; n: number; amount: number }[]; shifts: { id: number; opened_at: string; closed_at: string; counted: number; expected: number; by: string | null }[]; daily: { day: string; revenue: number }[]; top: { name: string; qty: number; amount: number }[]; low: { name: string; stock: number }[]; byMethod: { method: string; n: number; amount: number }[]; expenseList: { id: number; label: string; amount: number; date: string }[] };
+type R = { sales: number; revenue: number; cost: number; expenses: number; tax: number; service: number; owed: number; byBranch: { name: string; n: number; amount: number }[]; byStaff: { staff: string; n: number; amount: number }[]; shifts: { id: number; opened_at: string; closed_at: string; counted: number; expected: number; by: string | null }[]; daily: { day: string; revenue: number }[]; top: { name: string; qty: number; amount: number }[]; low: { name: string; stock: number }[]; byMethod: { method: string; n: number; amount: number }[]; expenseList: { id: number; label: string; amount: number; date: string }[] };
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export default function Reports() {
@@ -56,6 +56,7 @@ export default function Reports() {
           </div>
           {(data.byStaff.length > 0 || data.shifts.length > 0) && (
             <div className="grid gap-4 md:grid-cols-2">
+              {data.byBranch.length > 0 && <section className={card}><h2 className="font-bold">Sales by branch</h2><ul className="mt-2 space-y-1 text-sm">{data.byBranch.map((x) => <li key={x.name} className="flex justify-between gap-2"><span>{x.name} · {x.n}</span><b>{fmt(x.amount)}</b></li>)}</ul></section>}
               {data.byStaff.length > 0 && <section className={card}><h2 className="font-bold">Sales by staff</h2><ul className="mt-2 space-y-1 text-sm">{data.byStaff.map((x) => <li key={x.staff} className="flex justify-between gap-2"><span>{x.staff} · {x.n}</span><b>{fmt(x.amount)}</b></li>)}</ul></section>}
               {data.shifts.length > 0 && <section className={card}><h2 className="font-bold">Closed shifts</h2><ul className="mt-2 divide-y divide-line text-sm">{data.shifts.map((x) => { const d = x.counted - x.expected; return <li key={x.id} className="flex justify-between gap-2 py-1"><span>{new Date(x.closed_at).toLocaleDateString("en-GB", { timeZone: data.settings.timezone, day: "numeric", month: "short" })}{x.by ? ` · ${x.by}` : ""} · counted {fmt(x.counted)}</span><b className={d === 0 ? "text-green-700" : "text-red-700"}>{d === 0 ? "matches" : `${d > 0 ? "over" : "short"} ${fmt(Math.abs(d))}`}</b></li>; })}</ul></section>}
             </div>

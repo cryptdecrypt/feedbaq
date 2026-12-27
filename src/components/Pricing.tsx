@@ -9,8 +9,8 @@ const KEYS = ["trial", "starter", "pro", "business"] as const;
 const [rFree, rStarter, rPro, rBusiness] = KEYS.map((p) => REVIEW_LIMITS[p].toLocaleString("en-US"));
 const [dFree, dStarter, dPro, dBusiness] = KEYS.map((p) => DRAFT_LIMITS[p].toLocaleString("en-US"));
 const CARDS = [
-  { name: "Free", price: 0, yearly: 0, for: "Try it on your own reviews", head: "What you get", feats: [`${rFree} AI-analyzed reviews a month`, `${dFree} AI reply drafts a month`, "1 source, synced daily", `${FREE_USERS} team members`, "Cashier and bookings", "Attendance and leave", "Barcode labels and product photos"] },
-  { ...starter, for: "One location or a small team", head: "Everything in Free, plus", feats: [`${rStarter} reviews a month`, `${dStarter} reply drafts a month`, "10 sources, synced hourly", "Unlimited team members", "Pay later and full sales and attendance history", "Location check at clock-in, logo on receipts"] },
+  { name: "Free", price: 0, yearly: 0, for: "Try it on your own reviews", head: "What you get", feats: [`${rFree} AI-analyzed reviews a month`, `${dFree} AI reply drafts a month`, "1 source, synced daily", `${FREE_USERS} team members`, "Cashier and bookings", "Attendance, leave and shift schedules", "Barcode labels and product photos"] },
+  { ...starter, for: "One location or a small team", head: "Everything in Free, plus", feats: [`${rStarter} reviews a month`, `${dStarter} reply drafts a month`, "10 sources, synced hourly", "Unlimited team members", "Pay later and full sales and attendance history", "Payroll and branches", "Location check at clock-in, logo on receipts"] },
   { ...pro, for: "Busy teams that reply a lot", head: "Everything in Starter, plus", feats: [`${rPro} reviews a month`, `${dPro} reply drafts a month`, `${BIZ_LIMITS.pro.sales.toLocaleString("en-US")} sales and ${BIZ_LIMITS.pro.bookings.toLocaleString("en-US")} staff bookings`] },
   { ...business, for: "Several brands or high volume", head: "Everything in Pro, plus", feats: [`${rBusiness} reviews a month`, `${dBusiness} reply drafts a month`, "Priority support", "Guided onboarding"] },
 ];
@@ -20,7 +20,7 @@ const yes = ["✓", "✓", "✓", "✓"];
 const GROUPS: [string, [string, string[]][]][] = [
   ["Reviews and AI", [["Reviews analyzed a month", [rFree, rStarter, rPro, rBusiness]], ["Reply drafts a month", [dFree, dStarter, dPro, dBusiness]], ["Review sources", ["1", "10", "10", "10"]], ["Source sync", ["Daily", "Hourly", "Hourly", "Hourly"]], ["Topics, rules, alerts, API", yes]]],
   ["Cashier and bookings", [["Sales a month", n("sales")], ["Staff bookings a month", n("bookings")], ["Products and services", n("items")], ["Saved customers", n("customers")], ["Sales report history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Pay later, sales CSV", ["–", "✓", "✓", "✓"]], ["Barcode labels, product photos", yes], ["Receipt design", yes], ["Logo on receipts", ["–", "✓", "✓", "✓"]]]],
-  ["Team and support", [["Team members", [String(FREE_USERS), "No limit", "No limit", "No limit"]], ["Cashier and staff roles", yes], ["Attendance and leave requests", yes], ["Attendance history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Attendance CSV, location check", ["–", "✓", "✓", "✓"]], ["Priority support", ["–", "–", "–", "✓"]]]],
+  ["Team and support", [["Team members", [String(FREE_USERS), "No limit", "No limit", "No limit"]], ["Cashier and staff roles", yes], ["Attendance and leave requests", yes], ["Shift schedule, swaps, overtime, claims, loans", yes], ["Payroll", ["–", "✓", "✓", "✓"]], ["Branches", ["–", "✓", "✓", "✓"]], ["Attendance history", [`${FREE_REPORT_DAYS} days`, "1 year", "1 year", "1 year"]], ["Attendance CSV, location check", ["–", "✓", "✓", "✓"]], ["Priority support", ["–", "–", "–", "✓"]]]],
 ];
 
 /** Plan cards with a monthly or yearly switch, then one comparison table that fits a phone screen. */

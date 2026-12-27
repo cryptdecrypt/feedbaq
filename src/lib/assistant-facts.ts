@@ -55,12 +55,15 @@ export const AREAS = {
     ],
   },
   staff: {
-    about: "Employees, cashier accounts, roles, attendance, clock in and out, lateness, work hours, location check, leave requests and approval, receipt design",
+    about: "Employees, cashier accounts, roles, attendance, clock in and out, lateness, work hours, shifts, swaps, overtime, claims, loans, payroll, salary, branches, leave, receipt design",
     facts: [
       "Menu Team & employees: the owner adds each person with name, email, password and role. Cashier uses the till, bookings and customers. Staff only clock in and ask for leave. Job title, phone and own start time are under Employee details.",
       "Menu Attendance & leave: press Clock in when you arrive and Clock out when you leave. Leave types are annual, sick, important matter and unpaid; send the request and the owner approves or rejects it there.",
       "Owners see on the same page who is in today, the monthly summary, a way to correct a day, and Working hours and rules: start time, late tolerance, annual leave days, and the location check radius.",
-      "The location check, the attendance CSV and history beyond 7 days are part of the paid plans.",
+      "The location check, the attendance CSV, payroll, branches and history beyond 7 days are part of the paid plans.",
+      "Menu Schedule & requests: the owner adds shifts and plans the week; everyone can ask for overtime, an expense claim, a salary loan or a shift swap, and the owner approves.",
+      "Menu Payroll: the owner sets salaries and finalises each month; staff see their own payslips. Tax and social insurance are not calculated and no money is transferred.",
+      "Branches are added at the bottom of Team & employees, and each employee can be assigned one. Stock is shared between branches.",
       "Menu Receipt design (owner): text at the top and bottom, 58 or 80 mm paper, what to show, a logo (paid plans), and Print a test.",
     ],
   },

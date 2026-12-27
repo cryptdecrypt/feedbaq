@@ -19,7 +19,8 @@ export const FREE_REPORT_DAYS = 7;
 export const isFree = (plan: string) => plan === "trial" || plan === "legacy";
 export const PAID_ROWS: string[][] = [
   ["Team members", String(FREE_USERS), "Unlimited", "Unlimited", "Unlimited"],
-  ["Attendance and leave", "✓", "✓", "✓", "✓"],
+  ["Attendance, leave, shifts and staff requests", "✓", "✓", "✓", "✓"],
+  ["Payroll and branches", "–", "✓", "✓", "✓"],
   ["Sales and attendance history", `${FREE_REPORT_DAYS} days`, "12 months", "12 months", "12 months"],
   ["Pay later, sales and attendance CSV", "–", "✓", "✓", "✓"],
   ["Location check at clock-in", "–", "✓", "✓", "✓"],

@@ -22,7 +22,12 @@ async function context(ws: number, plan: string) {
   const free = HOSTED && plan === "trial";
   const local = new Intl.DateTimeFormat("sv-SE", { timeZone: s.timezone, dateStyle: "short", timeStyle: "short" }).format(new Date());
   return { s, free, today: local.slice(0, 10), time: local.slice(11, 16), gps: !free && s.radius_m > 0 && s.shop_lat != null && s.shop_lng != null };
+// gps only says whether the shop itself checks location; a branch may check its own.
 }
+/** When this person should start on a day: the planned shift, then their own time, then the shop's. */
+const startOn = async (userId: number, day: string, shop: string) => ((await db.execute(sql`SELECT coalesce(
+  (SELECT w.start_time FROM biz_roster r JOIN biz_work_shift w ON w.id = r.shift_id WHERE r.user_id = ${userId} AND r.day = ${day}),
+  (SELECT work_start FROM app_user WHERE id = ${userId}), ${shop}) AS t`)).rows[0] as { t: string }).t;
 const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
 const clock = (col: string, tz: string) => sql`to_char(${sql.raw(col)} AT TIME ZONE ${tz}, 'HH24:MI')`;
 
@@ -53,8 +58,9 @@ export async function GET(req: Request) {
     WHERE a.user_id = ${me} AND a.clock_out IS NULL AND a.clock_in > now() - interval '20 hours' ORDER BY a.clock_in DESC LIMIT 1`);
   const [used] = await rows<{ n: number }>(sql`SELECT coalesce(sum(end_date - start_date + 1),0)::int AS n FROM biz_leave
     WHERE user_id = ${me} AND kind = 'annual' AND status = 'approved' AND to_char(start_date,'YYYY') = ${year}`);
+  const [branch] = await rows(sql`SELECT 1 FROM app_user u JOIN biz_branch b ON b.id = u.branch_id WHERE u.id = ${me} AND b.radius_m > 0 AND b.lat IS NOT NULL`);
   const out: Record<string, unknown> = {
-    role, today: c.today, month, free: c.free, gps: c.gps, open: open ?? null,
+    role, today: c.today, month, free: c.free, gps: c.gps || (!c.free && Boolean(branch)), open: open ?? null,
     settings: { timezone: tz, workStart: c.s.work_start, grace: c.s.late_grace, quota: c.s.leave_quota, lat: c.s.shop_lat, lng: c.s.shop_lng, radius: c.s.radius_m },
     used: used.n,
     mine: await rows(sql`SELECT ${record} FROM biz_attendance a WHERE a.user_id = ${me} AND a.day >= ${since} ORDER BY a.day DESC LIMIT 31`),
@@ -99,20 +105,24 @@ export async function POST(req: Request) {
   const ok = () => NextResponse.json({ ok: true });
 
   if (b.action === "clock.in" || b.action === "clock.out") {
-    if (c.gps) {
+    // Someone assigned to a branch is measured against that branch.
+    const [br] = await rows<{ lat: number | null; lng: number | null; radius: number }>(sql`SELECT b.lat, b.lng, b.radius_m AS radius FROM app_user u JOIN biz_branch b ON b.id = u.branch_id WHERE u.id = ${me}`);
+    const own = br && br.lat != null && br.lng != null && br.radius > 0;
+    const spot = own ? { lat: br.lat!, lng: br.lng!, radius: br.radius } : c.gps ? { lat: c.s.shop_lat!, lng: c.s.shop_lng!, radius: c.s.radius_m } : null;
+    if (spot && !c.free) {
       if (b.lat == null || b.lng == null) return fail("Allow location access to clock in or out at this shop.", 403);
       // The position is only measured, never stored. It comes from the device, so treat it as a deterrent, not proof.
-      const d = distanceM({ lat: c.s.shop_lat!, lng: c.s.shop_lng! }, { lat: b.lat, lng: b.lng });
-      if (d > c.s.radius_m) return fail(`You are about ${d} m from the shop. You can clock in within ${c.s.radius_m} m.`, 403);
+      const d = distanceM(spot, { lat: b.lat, lng: b.lng });
+      if (d > spot.radius) return fail(`You are about ${d} m from the shop. You can clock in within ${spot.radius} m.`, 403);
     }
     if (b.action === "clock.out") {
       const r = await db.execute(sql`UPDATE biz_attendance SET clock_out = now() WHERE id = (SELECT id FROM biz_attendance
         WHERE user_id = ${me} AND clock_out IS NULL AND clock_in > now() - interval '20 hours' ORDER BY clock_in DESC LIMIT 1) RETURNING id`);
       return r.rows.length ? ok() : fail("You have not clocked in.", 409);
     }
-    const [own] = await rows<{ start: string | null }>(sql`SELECT work_start AS start FROM app_user WHERE id = ${me}`);
+    const start = await startOn(me, c.today, c.s.work_start);
     const r = await db.execute(sql`INSERT INTO biz_attendance (workspace_id, user_id, day, clock_in, late_min)
-      VALUES (${ws}, ${me}, ${c.today}, now(), ${lateMinutes(c.time, own?.start || c.s.work_start, c.s.late_grace)}) ON CONFLICT (user_id, day) DO NOTHING RETURNING id`);
+      VALUES (${ws}, ${me}, ${c.today}, now(), ${lateMinutes(c.time, start, c.s.late_grace)}) ON CONFLICT (user_id, day) DO NOTHING RETURNING id`);
     return r.rows.length ? ok() : fail("You already clocked in today.", 409);
   }
 
@@ -148,14 +158,13 @@ export async function POST(req: Request) {
     return ok();
   }
   if (b.action === "attendance.fix") {
-    const [u] = await rows<{ start: string | null }>(sql`SELECT work_start AS start FROM app_user WHERE id = ${b.userId} AND workspace_id = ${ws}`);
-    if (!u) return fail("Not found", 404);
+    if (!(await rows(sql`SELECT 1 FROM app_user WHERE id = ${b.userId} AND workspace_id = ${ws}`)).length) return fail("Not found", 404);
     if (b.day > c.today) return fail("Attendance cannot be entered for a future day.");
     const tz = c.s.timezone;
     const at = (t: string) => sql`((${`${b.day} ${t}`}::timestamp) AT TIME ZONE ${tz})`;
     // An end time earlier than the start means the shift ran past midnight.
     const end = b.out == null ? sql`NULL` : b.out < b.in ? sql`(${at(b.out)} + interval '1 day')` : at(b.out);
-    const late = lateMinutes(b.in, u.start || c.s.work_start, c.s.late_grace);
+    const late = lateMinutes(b.in, await startOn(b.userId, b.day, c.s.work_start), c.s.late_grace);
     await db.execute(sql`INSERT INTO biz_attendance (workspace_id, user_id, day, clock_in, clock_out, late_min) VALUES (${ws}, ${b.userId}, ${b.day}, ${at(b.in)}, ${end}, ${late})
       ON CONFLICT (user_id, day) DO UPDATE SET clock_in = excluded.clock_in, clock_out = excluded.clock_out, late_min = excluded.late_min`);
     await audit(me, "attendance.fixed", `${b.userId} ${b.day}`);
