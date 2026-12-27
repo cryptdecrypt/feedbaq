@@ -10,7 +10,7 @@ const APP = process.env.APP_HOST;
 const OPS = process.env.OPS_HOST;
 const ON_OPS = ["/ops", "/api/ops", "/api/auth/me", "/api/health", "/_next", "/favicon", "/icon"];
 
-const PUBLIC_ON_MARKETING = ["/", "/pro", "/legal", "/api/health", "/api/auth/google", "/api/auth/me", "/api/billing", "/checkout", "/api/paddle/webhook", "/api/midtrans/webhook", "/api/v1", "/_next", "/favicon", "/icon", "/robots", "/sitemap", "/opengraph", "/twitter"];
+const PUBLIC_ON_MARKETING = ["/", "/pro", "/tools", "/legal", "/api/health", "/api/auth/google", "/api/auth/me", "/api/billing", "/checkout", "/api/paddle/webhook", "/api/midtrans/webhook", "/api/v1", "/_next", "/favicon", "/icon", "/robots", "/sitemap", "/opengraph", "/twitter"];
 const isPublic = (p: string) => PUBLIC_ON_MARKETING.some((x) => (x === "/" ? p === "/" : p === x || p.startsWith(x)));
 
 export function proxy(req: NextRequest) {
@@ -34,7 +34,7 @@ export function proxy(req: NextRequest) {
   if (host === MARKETING && !isPublic(pathname) && !pathname.includes(".")) return NextResponse.redirect(`${proto}://${APP}${pathname}${search}`, 307);
   // On the app host, the landing page is replaced by the app's own entry point.
   if (host === APP && pathname === "/") return NextResponse.redirect(`${proto}://${APP}/inbox`, 307);
-  if (host === APP && ["/pro"].some((x) => pathname.startsWith(x))) return NextResponse.redirect(`${proto}://${MARKETING}${pathname}${search}`, 307);
+  if (host === APP && ["/pro", "/tools"].some((x) => pathname.startsWith(x))) return NextResponse.redirect(`${proto}://${MARKETING}${pathname}${search}`, 307);
   const res = NextResponse.next();
   if (host === APP) res.headers.set("x-robots-tag", "noindex, nofollow");
   return res;

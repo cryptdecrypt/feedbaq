@@ -93,7 +93,7 @@ export async function GET(req: Request, ctx: Ctx) {
       const day = /^\d{4}-\d{2}-\d{2}$/.test(q.get("day") ?? "") ? q.get("day")! : null;
       return NextResponse.json({ ...base, bookings: await rows(sql`SELECT b.id, b.starts_at, b.duration_min, b.status, b.staff, b.note, b.source, c.name AS customer, c.phone, i.name AS service
         FROM biz_booking b LEFT JOIN biz_customer c ON c.id = b.customer_id LEFT JOIN biz_item i ON i.id = b.item_id
-        WHERE b.workspace_id = ${ws} AND ${day ? sql`(b.starts_at AT TIME ZONE ${s.timezone})::date = ${day}::date` : sql`b.starts_at >= now() - interval '2 hours' AND b.status = 'booked'`}
+        WHERE b.workspace_id = ${ws} AND ${day ? sql`(b.starts_at AT TIME ZONE ${s.timezone})::date = ${day}::date` : sql`((b.starts_at >= now() - interval '2 hours' AND b.status = 'booked') OR (b.status = 'done' AND (b.starts_at AT TIME ZONE ${s.timezone})::date = (now() AT TIME ZONE ${s.timezone})::date))`}
         ORDER BY b.starts_at LIMIT 200`) });
     }
     case "report": {

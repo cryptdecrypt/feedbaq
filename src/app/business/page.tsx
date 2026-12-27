@@ -26,7 +26,20 @@ function Form({ s, busy, save }: { s: Settings; busy: boolean; save: (body: obje
   );
 }
 
-function PublicLink({ title, hint, path }: { title: string; hint: string; path: string }) {
+/** A one-page sign for the counter. Built with DOM calls so no business text is ever read as HTML. */
+function printPoster(title: string, qr: string, id: boolean) {
+  const w = window.open("", "_blank");
+  if (!w) return;
+  const d = w.document, add = (tag: string, text = "") => { const e = d.body.appendChild(d.createElement(tag)); e.textContent = text; return e; };
+  d.title = `${title} poster`;
+  d.body.style.cssText = "font-family:system-ui,sans-serif;text-align:center;margin:12vh 8vw";
+  add("h1", title === "Review page" ? (id ? "Bagaimana pelayanan kami?" : "How did we do?") : (id ? "Pesan kunjungan berikutnya" : "Book your next visit")).style.fontSize = "40px";
+  add("p", id ? "Pindai dengan kamera ponsel" : "Scan with your phone camera").style.fontSize = "20px";
+  const img = add("img") as HTMLImageElement;
+  img.style.width = "70%"; img.alt = "QR code"; img.onload = () => w.print(); img.src = qr;
+}
+
+function PublicLink({ title, hint, path, id }: { title: string; hint: string; path: string; id: boolean }) {
   const [copied, setCopied] = useState(false);
   const url = `${typeof window !== "undefined" ? window.location.origin : ""}${path}`;
   const [qr, setQr] = useState("");
@@ -44,6 +57,7 @@ function PublicLink({ title, hint, path }: { title: string; hint: string; path: 
           {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing to optimise */}
           <img src={qr} alt={`QR code for ${title.toLowerCase()}`} width={144} height={144} className="rounded-lg border border-line" />
           <a className={quiet} href={qr} download={`${title.toLowerCase().replace(/\s+/g, "-")}-qr.png`}>Download QR to print</a>
+          <button type="button" className={quiet} onClick={() => printPoster(title, qr, id)}>Print poster</button>
         </div>
       )}
     </div>
@@ -57,8 +71,8 @@ export default function Business() {
       {data && (
         <>
           {data.role === "admin" ? <Form s={data.settings} busy={busy} save={act} /> : <p className="text-sm text-muted">Only an admin can change these settings.</p>}
-          <PublicLink title="Review page" hint="Print it as a QR or send it after a sale. Answers land in your Inbox." path={`/r/${data.settings.public_id}`} />
-          {data.settings.booking_open && <PublicLink title="Booking page" hint="Share it so customers can book themselves." path={`/b/${data.settings.public_id}`} />}
+          <PublicLink id={data.settings.currency === "IDR"} title="Review page" hint="Print it as a QR or send it after a sale. Answers land in your Inbox." path={`/r/${data.settings.public_id}`} />
+          {data.settings.booking_open && <PublicLink id={data.settings.currency === "IDR"} title="Booking page" hint="Share it so customers can book themselves." path={`/b/${data.settings.public_id}`} />}
         </>
       )}
     </BizPage>
