@@ -1,3 +1,4 @@
+import { sheetsEnabled } from "@/lib/sheets";
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
@@ -53,6 +54,10 @@ export async function GET() {
     ["tiktok_shop", "TikTok Shop", "Marketplaces", "Pull product reviews from your TikTok Shop."],
     ["tokopedia", "Tokopedia", "Marketplaces", "Pull product reviews from your Tokopedia shop."],
   ];
-  for (const [key, name, group, desc] of soon) tiles.push({ key, name, desc, group, href: "", action: "Request", connected: null, soon: true, wanted: wanted.has(key) });
+  if (sheetsEnabled()) {
+    const linked = ((await db.execute(sql`SELECT 1 FROM google_sheet WHERE workspace_id = ${ws}`)).rows.length) > 0;
+    tiles.push({ key: "google_sheets", name: "Google Sheets", desc: "Send your reviews and sales to a spreadsheet in your Drive.", group: "Google apps", href: "/integrations#sheets", action: linked ? "Manage" : "Set up", connected: linked ? 1 : 0 });
+  }
+  for (const [key, name, group, desc] of soon.filter(([k]) => !(k === "google_sheets" && sheetsEnabled()))) tiles.push({ key, name, desc, group, href: "", action: "Request", connected: null, soon: true, wanted: wanted.has(key) });
   return NextResponse.json({ tiles });
 }

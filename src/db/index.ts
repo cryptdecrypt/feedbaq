@@ -153,6 +153,9 @@ export function ensureSchema() {
         note TEXT NOT NULL DEFAULT '', reward INTEGER NOT NULL DEFAULT 0, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       CREATE INDEX IF NOT EXISTS bug_report_ws_idx ON bug_report(workspace_id, created_at);
+      CREATE TABLE IF NOT EXISTS google_sheet (
+        workspace_id INTEGER PRIMARY KEY REFERENCES workspace(id) ON DELETE CASCADE, token TEXT NOT NULL, spreadsheet_id TEXT, last_export TIMESTAMPTZ
+      );
       CREATE TABLE IF NOT EXISTS ops_token (
         id SERIAL PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         expires_at TIMESTAMPTZ NOT NULL, last_used TIMESTAMPTZ, revoked_at TIMESTAMPTZ

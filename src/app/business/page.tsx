@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { BizPage, card, input, primary, quiet, useBiz, type Settings } from "@/components/biz";
 
 function Form({ s, busy, save }: { s: Settings; busy: boolean; save: (body: object) => Promise<unknown> }) {
-  const [f, setF] = useState({ businessName: s.business_name, currency: s.currency, timezone: s.timezone, phone: s.phone ?? "", address: s.address ?? "", bookingOpen: s.booking_open, capacity: String(s.capacity), taxPct: String(s.tax_pct), servicePct: String(s.service_pct), openTime: s.open_time, closeTime: s.close_time });
+  const [f, setF] = useState({ businessName: s.business_name, currency: s.currency, timezone: s.timezone, phone: s.phone ?? "", address: s.address ?? "", googleUrl: s.google_review_url ?? "", bookingOpen: s.booking_open, capacity: String(s.capacity), taxPct: String(s.tax_pct), servicePct: String(s.service_pct), openTime: s.open_time, closeTime: s.close_time });
   const [saved, setSaved] = useState(false);
   return (
     <form onSubmit={async (e) => { e.preventDefault(); setSaved(false); if (await save({ action: "settings.save", ...f, capacity: Number(f.capacity) || 1, taxPct: Number(f.taxPct) || 0, servicePct: Number(f.servicePct) || 0 })) setSaved(true); }} className={`${card} grid gap-3 sm:grid-cols-2`}>
@@ -13,6 +13,8 @@ function Form({ s, busy, save }: { s: Settings; busy: boolean; save: (body: obje
       <label className="text-xs text-muted">Currency<select className={input} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"].map((c) => <option key={c}>{c}</option>)}</select></label>
       <label className="text-xs text-muted">Time zone<select className={input} value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })}>{["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"].map((c) => <option key={c}>{c}</option>)}</select></label>
       <label className="text-xs text-muted sm:col-span-2">Address<input maxLength={200} className={input} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+      <label className="text-xs text-muted sm:col-span-2">Google review link (optional)<input type="url" maxLength={300} className={input} placeholder="https://g.page/r/..." value={f.googleUrl} onChange={(e) => setF({ ...f, googleUrl: e.target.value })} />
+        <span className="mt-1 block">In your Google Business Profile choose “Ask for reviews” and copy the link. It appears on your review page and WhatsApp receipts, for every customer.</span></label>
       <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-5 w-5" checked={f.bookingOpen} onChange={(e) => setF({ ...f, bookingOpen: e.target.checked })} />Let customers book online (they see your services)</label>
       <label className="text-xs text-muted">Opens<input required type="time" className={input} value={f.openTime} onChange={(e) => setF({ ...f, openTime: e.target.value })} /></label>
       <label className="text-xs text-muted">Closes<input required type="time" className={input} value={f.closeTime} onChange={(e) => setF({ ...f, closeTime: e.target.value })} /></label>

@@ -151,7 +151,7 @@ export default function Pos() {
                 {receipt.owed > 0 && <div className="flex justify-between font-semibold text-red-700"><span>Still to pay</span><span>{fmt(receipt.owed)}</span></div>}
                 {receipt.staff && <div className="text-xs text-muted">Served by {receipt.staff}</div>}
                 <div className="grid gap-2 pt-2 print:hidden">
-                  <a className={primary} target="_blank" rel="noopener noreferrer" href={waLink(receipt.phone, receiptMessage(receipt, s?.business_name ?? "", cur, reviewUrl), s?.timezone)}>Send by WhatsApp + ask for review</a>
+                  <a className={primary} target="_blank" rel="noopener noreferrer" href={waLink(receipt.phone, receiptMessage(receipt, s?.business_name ?? "", cur, reviewUrl, s?.google_review_url), s?.timezone)}>Send by WhatsApp + ask for review</a>
                   <button className={quiet} onClick={() => window.print()}>Print</button>
                   <button className={quiet} onClick={() => setReceipt(null)}>New sale</button>
                 </div>

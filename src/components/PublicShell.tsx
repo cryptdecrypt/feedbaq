@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/client";
 
-export type Info = { name: string; currency: string; bookingOpen: boolean; openTime: string; closeTime: string; services: { id: number; name: string; price: number; duration: number }[] };
+export type Info = { googleUrl: string | null; name: string; currency: string; bookingOpen: boolean; openTime: string; closeTime: string; services: { id: number; name: string; price: number; duration: number }[] };
 
 /** Customer-facing page: the business's name, never the app's navigation. */
 export function PublicShell({ slug, title, children }: { slug: string; title: (id: boolean) => string; children: (info: Info) => ReactNode }) {

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 
-export type Settings = { public_id: string; business_name: string; currency: string; timezone: string; phone: string | null; address: string | null; booking_open: boolean; capacity: number; open_time: string; close_time: string; tax_pct: number; service_pct: number };
+export type Settings = { public_id: string; business_name: string; currency: string; timezone: string; phone: string | null; address: string | null; booking_open: boolean; capacity: number; open_time: string; close_time: string; tax_pct: number; service_pct: number; google_review_url: string | null };
 export type Base = { settings: Settings; role: string; free: boolean };
 
 export const input = "min-h-11 w-full rounded-lg border border-line bg-white px-3 text-base outline-none focus:border-brand sm:text-sm";

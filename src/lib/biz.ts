@@ -50,6 +50,7 @@ export function ensureBiz() {
     ALTER TABLE biz_settings ALTER COLUMN timezone SET DEFAULT 'UTC';
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS tax_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS service_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
+    ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS google_review_url TEXT;
     ALTER TABLE biz_item ADD COLUMN IF NOT EXISTS sku TEXT;
     CREATE TABLE IF NOT EXISTS biz_shift (
       id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
@@ -113,7 +114,7 @@ export async function drawerCash(ex: Exec, shiftId: number): Promise<number> {
   return r.n;
 }
 
-export type Settings = { workspace_id: number; public_id: string; business_name: string; currency: string; timezone: string; phone: string | null; address: string | null; booking_open: boolean; capacity: number; open_time: string; close_time: string; tax_pct: number; service_pct: number };
+export type Settings = { workspace_id: number; public_id: string; business_name: string; currency: string; timezone: string; phone: string | null; address: string | null; booking_open: boolean; capacity: number; open_time: string; close_time: string; tax_pct: number; service_pct: number; google_review_url: string | null };
 
 export async function settingsFor(ws: number): Promise<Settings> {
   await ensureBiz();

@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   const s = await settingsByPublicId((await ctx.params).slug);
   if (!s || s.plan === "suspended") return fail("Not found", 404);
   const services = s.booking_open ? (await db.execute(sql`SELECT id, name, price::float8 AS price, coalesce(duration_min,60) AS duration FROM biz_item WHERE workspace_id=${s.workspace_id} AND kind='service' AND active ORDER BY name LIMIT 100`)).rows : [];
-  return NextResponse.json({ name: s.business_name, currency: s.currency, bookingOpen: s.booking_open, openTime: s.open_time, closeTime: s.close_time, services });
+  return NextResponse.json({ name: s.business_name, googleUrl: s.google_review_url, currency: s.currency, bookingOpen: s.booking_open, openTime: s.open_time, closeTime: s.close_time, services });
 }
 
 export async function POST(req: Request, ctx: Ctx) {

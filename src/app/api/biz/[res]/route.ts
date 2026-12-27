@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { csvResponse } from "@/lib/csv";
+import { SALES_HEAD, salesRows } from "@/lib/exports";
+import { isGoogleReviewUrl } from "@/lib/google-review";
 import { FREE_REPORT_DAYS } from "@/lib/plan-limits";
 import { HOSTED, bizLimit, bizUsage } from "@/lib/plans";
 import { BOOKING_STATUS, METHODS, OWED, SALE_METHODS, drawerCash, ensureBiz, settingsFor, slotTaken } from "@/lib/biz";
@@ -34,7 +36,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("booking.status"), id, status: z.enum(BOOKING_STATUS) }),
   z.object({ action: z.literal("expense.add"), label: text(80).min(1), amount: money, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   z.object({ action: z.literal("expense.delete"), id }),
-  z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"]), timezone: z.enum(["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]), phone: opt(30), address: opt(200), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
+  z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"]), timezone: z.enum(["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]), phone: opt(30), address: opt(200), googleUrl: opt(300), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
 const ADMIN = new Set(["item.save", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -149,11 +151,7 @@ export async function GET(req: Request, ctx: Ctx) {
         return csvResponse("customers.csv", ["name", "phone", "email", "notes", "added"], list.map((x) => [x.name, x.phone, x.email, x.notes, x.added]));
       }
       if (free) return fail("Downloading sales is part of the paid plans.", 402);
-      const list = await rows(sql`SELECT x.number, to_char(x.created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD HH24:MI') AS at, c.name AS customer, x.method,
-        (SELECT string_agg(qty || ' x ' || name, '; ') FROM biz_sale_line l WHERE l.sale_id=x.id) AS items, x.subtotal, x.discount, x.service, x.tax, x.total, x.staff,
-        CASE WHEN x.voided_at IS NULL THEN '' ELSE 'cancelled' END AS status
-        FROM biz_sale x LEFT JOIN biz_customer c ON c.id=x.customer_id WHERE x.workspace_id=${ws} ORDER BY x.number`);
-      return csvResponse("sales.csv", ["number", "date", "customer", "payment", "items", "subtotal", "discount", "service", "tax", "total", "served_by", "status"], list.map((x) => [x.number, x.at, x.customer, x.method, x.items, x.subtotal, x.discount, x.service, x.tax, x.total, x.staff, x.status]));
+      return csvResponse("sales.csv", SALES_HEAD, await salesRows(ws, s.timezone));
     }
     default:
       return fail("Not found", 404);
@@ -350,8 +348,9 @@ export async function POST(req: Request) {
       await db.execute(sql`DELETE FROM biz_expense WHERE id=${b.id} AND workspace_id=${ws}`);
       return NextResponse.json({ ok: true });
     case "settings.save":
+      if (b.googleUrl && !isGoogleReviewUrl(b.googleUrl)) return fail("Paste the review link from your Google Business Profile. It starts with https:// and is a Google address.");
       if (b.closeTime <= b.openTime) return fail("Closing time must be after opening time.");
-      await db.execute(sql`UPDATE biz_settings SET business_name=${b.businessName}, currency=${b.currency}, timezone=${b.timezone}, phone=${b.phone}, address=${b.address}, booking_open=${b.bookingOpen}, capacity=${b.capacity}, tax_pct=${b.taxPct}, service_pct=${b.servicePct}, open_time=${b.openTime}, close_time=${b.closeTime} WHERE workspace_id=${ws}`);
+      await db.execute(sql`UPDATE biz_settings SET business_name=${b.businessName}, currency=${b.currency}, timezone=${b.timezone}, phone=${b.phone}, address=${b.address}, google_review_url=${b.googleUrl || null}, booking_open=${b.bookingOpen}, capacity=${b.capacity}, tax_pct=${b.taxPct}, service_pct=${b.servicePct}, open_time=${b.openTime}, close_time=${b.closeTime} WHERE workspace_id=${ws}`);
       return NextResponse.json({ ok: true });
   }
 }
