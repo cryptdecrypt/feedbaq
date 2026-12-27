@@ -9,6 +9,7 @@ import { InsightsPanel, ProductPreviews, ReviewFan } from "@/components/ProductP
 import { ProductShowcase } from "@/components/ProductShowcase";
 import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SneakPeek } from "@/components/SneakPeek";
 import { StatusDiagram } from "@/components/StatusDiagram";
 import { DECISION_META, type Decision } from "@/lib/decision";
 import FAQ from "@/lib/faq";
@@ -85,6 +86,8 @@ export default function Landing() {
           {["Cash and card", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
         </ul>
       </div>
+
+      <SneakPeek />
 
       <AiSection />
 

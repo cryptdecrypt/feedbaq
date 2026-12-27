@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { BRAND, BrandIcon } from "@/components/BrandIcon";
+import { BRAND, BRAND_IMG, BrandIcon } from "@/components/BrandIcon";
 import { api, jsonInit } from "@/lib/client";
 import type { Tile } from "@/app/api/connectors/route";
 
@@ -67,8 +67,8 @@ export default function ConnectorsPage() {
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
               {list.map((t) => { const ic = ICON[t.key] ?? ICON.api; return (
                 <li key={t.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${BRAND[t.key] ? "border border-line bg-white" : ic.bg}`}>
-                    {BRAND[t.key] ? <BrandIcon name={t.key} /> : <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ic.d} /></svg>}</span>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${BRAND[t.key] || BRAND_IMG[t.key] ? "border border-line bg-white" : ic.bg}`}>
+                    {BRAND[t.key] || BRAND_IMG[t.key] ? <BrandIcon name={t.key} /> : <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ic.d} /></svg>}</span>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold">{t.name}{t.beta && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">Beta</span>}</h3>
                     <p className="text-sm text-muted">{t.desc}</p>
