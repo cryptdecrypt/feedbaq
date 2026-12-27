@@ -1,8 +1,8 @@
 const STEPS = [
   { t: "Connect", d: "Link a Google Form or Sheet, or use the API. Reviews are pulled hourly, daily or weekly." },
   { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves." },
-  { t: "Decide", d: "Scores sentiment, urgency and churn risk, then picks one action." },
-  { t: "Alert", d: "Escalations go to Slack or Discord at once. The queue is sorted by urgency." },
+  { t: "Decide", d: "AI reads mood, urgency and risk of losing the customer, then picks one action." },
+  { t: "Alert", d: "Urgent ones go to Telegram, Slack or Discord at once. The queue is sorted by urgency." },
   { t: "Follow up", d: "Status, owner and notes for your team." },
 ];
 

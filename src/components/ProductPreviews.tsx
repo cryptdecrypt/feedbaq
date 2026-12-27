@@ -41,7 +41,7 @@ export function ProductPreviews() {
         <div className="h-full rounded-2xl bg-white p-5 shadow-xl shadow-indigo-900/5">
           <div className="flex items-center justify-between"><span className="text-sm font-semibold">Reply</span><Stamp d="reply" /></div>
           <p className="mt-3 text-sm text-muted">“Booked for 9:00 and seen at 10:30. Nobody told me anything.”</p>
-          <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-snug">Thank you for telling us, and we are sorry you waited without an update. We have reminded the team to let guests know about delays. Please message us and we will make it right.</div>
+          <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-snug">Thank you for telling us, and we are sorry you waited without an update. Please message us so we can make it right.</div>
           <div className="mt-3 flex items-center justify-between"><span className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">Copy reply</span><span className="text-xs text-muted">Written in the review’s language</span></div>
           <div className="mt-4 border-t border-line pt-3 text-xs text-muted">Status: <b className="text-foreground">In review</b> · Assigned to Maya</div>
         </div>

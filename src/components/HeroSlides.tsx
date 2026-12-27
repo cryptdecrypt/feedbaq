@@ -10,8 +10,8 @@ const line = `${cta} border border-white/50 text-white hover:border-white hover:
 
 const SLIDES = [
   {
-    name: "Cashier", title: "One app to run your shop and bring customers back.",
-    text: "Cashier, cash drawer, bookings, customers and reviews in one place. It runs in the browser on your phone, tablet or laptop.",
+    name: "Cashier", title: "Run your shop. Let AI watch your reviews.",
+    text: "Cashier, bookings and customers in one app, with AI that reads each review, flags the urgent ones and drafts your reply.",
     more: ["/#business", "See what it does"],
     art: (
       <div className="relative pb-6 pr-10 sm:pr-16">
@@ -32,9 +32,9 @@ const SLIDES = [
     ),
   },
   {
-    name: "Reviews", title: "Every review, decided.",
-    text: "Each new review gets a clear next step: escalate, reply, thank or ignore. Your team hears about the urgent ones first.",
-    more: ["/#decisions", "See how it decides"],
+    name: "Reviews", title: "AI reads every review. You know what to do.",
+    text: "Who is upset, who may not come back and who just said thank you. Urgent ones can ping your phone.",
+    more: ["/#ai", "See what the AI does"],
     art: <div className="rounded-[2rem] bg-white p-2 text-foreground sm:p-3"><TriageBoard /></div>,
   },
 ] as const;

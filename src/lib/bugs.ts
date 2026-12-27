@@ -81,7 +81,7 @@ export async function decideBug(id: number, to: Exclude<BugStatus, "new">, sever
   });
   if (reward === null) return { ok: false, error: "Nothing changed: the report is already valid or already has that status." };
 
-  const info = to !== "valid" ? "" : reward ? `${reward.toLocaleString("en-US")} bonus decisions were added to the workspace.` : "The workspace already reached the yearly reward limit, so no bonus was added.";
+  const info = to !== "valid" ? "" : reward ? `${reward.toLocaleString("en-US")} bonus reviews were added to the workspace.` : "The workspace already reached the yearly reward limit, so no bonus was added.";
   const mail: Partial<Record<BugStatus, [string, string]>> = {
     valid: [`Bug report #${id} confirmed`, `Thank you. We confirmed bug report #${id} with severity ${severity ? SEVERITY[severity].label : ""}. ${info}`],
     rejected: [`Bug report #${id}: not accepted`, `Thank you for your report. We checked #${id} and could not accept it as a bug.`],

@@ -158,7 +158,7 @@ export default function Inbox() {
           <h1 className="text-3xl font-bold">Inbox</h1>
           <p className="text-sm text-muted">
             {!data ? "Loading…" : total === 0 ? "No reviews yet." : `${urgent} to escalate or reply · ${total} reviews in total`}
-            {data?.usage?.limit != null && ` · ${Math.min(data.usage.used, data.usage.limit)}/${data.usage.limit} decisions this month${data.usage.bonus ? ` (+${data.usage.bonus} bonus)` : ""}`}
+            {data?.usage?.limit != null && ` · ${Math.min(data.usage.used, data.usage.limit)}/${data.usage.limit} reviews analyzed this month${data.usage.bonus ? ` (+${data.usage.bonus} bonus)` : ""}`}
           </p>
         </div>
         {canEdit && (
@@ -191,7 +191,7 @@ export default function Inbox() {
 
       {data && total === 0 && canEdit && (
         <section className="mesh-soft rounded-3xl border border-line p-6 sm:p-10">
-          <h2 className="text-2xl font-bold">See your first decisions in a minute</h2>
+          <h2 className="text-2xl font-bold">See what the AI says in a minute</h2>
           <p className="mt-2 max-w-lg text-muted">Try five sample reviews to see how Feedbaq sorts them, or bring your own. You can delete them later in Settings.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button disabled={busy} onClick={trySamples} className={primary}>{busy ? "Working…" : "Try 5 sample reviews"}</button>

@@ -42,7 +42,7 @@ export default function Billing() {
   async function redeem() {
     setMsg("");
     const r = await api<{ bonus?: number; proDays?: number; balance?: number; error?: string }>("/api/promo/redeem", jsonInit("POST", { code }));
-    if (r.ok) { setMsg(r.data.proDays ? `Pro is active for ${r.data.proDays} days.` : `Added ${r.data.bonus} bonus decisions. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>("/api/billing").then((x) => x.ok && setCfg(x.data)); }
+    if (r.ok) { setMsg(r.data.proDays ? `Pro is active for ${r.data.proDays} days.` : `Added ${r.data.bonus} bonus reviews. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>("/api/billing").then((x) => x.ok && setCfg(x.data)); }
     else setMsg(r.data.error ?? "Could not redeem the code");
   }
   useEffect(() => {
@@ -82,7 +82,7 @@ export default function Billing() {
       {cfg?.plan === "suspended" && (
         <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
           <div className="font-display text-lg font-bold">Your free Pro period has ended</div>
-          <p className="mt-1">Your workspace is suspended. Your reviews and settings are safe, but sources, new decisions and AI drafts are paused. Choose a plan below to continue.</p>
+          <p className="mt-1">Your workspace is suspended. Your reviews and settings are safe, but sources, new AI analysis and drafts are paused. Choose a plan below to continue.</p>
           <button onClick={continueFree} className="mt-3 rounded-full border border-amber-400 bg-white px-4 py-1.5 font-semibold hover:bg-amber-100">Continue on the Free plan</button>
         </section>
       )}
@@ -93,7 +93,7 @@ export default function Billing() {
               <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan === "suspended" ? "No active plan" : cfg.plan}</span>
                 {cfg.plan !== "suspended" && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>}
                 {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
-              {!!cfg.bonus && <span className="text-xs text-muted">Bonus decisions: <b>{cfg.bonus.toLocaleString()}</b></span>}
+              {!!cfg.bonus && <span className="text-xs text-muted">Bonus reviews: <b>{cfg.bonus.toLocaleString()}</b></span>}
             </div>
             {cfg.limit != null && cfg.limit > 0 && (
               <div className="mt-3">
@@ -120,11 +120,11 @@ export default function Billing() {
                   <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="e.g. LAUNCH500" className="w-full rounded-lg border border-line px-3 py-1.5 outline-none focus:border-brand" />
                   <button disabled={!code.trim()} onClick={redeem} className="rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40">Redeem</button>
                 </div>
-                <p className="mt-2 text-xs text-muted">Adds bonus decisions on top of your monthly limit.</p>
+                <p className="mt-2 text-xs text-muted">Adds bonus reviews on top of your monthly limit.</p>
               </div>
               {ref && (
                 <div id="referral" ref={(el) => { if (el && window.location.hash === "#referral") el.scrollIntoView(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
-                  <div className="font-semibold">Invite a friend, you both get +{ref.bonusEach} decisions</div>
+                  <div className="font-semibold">Invite a friend, you both get +{ref.bonusEach} bonus reviews</div>
                   <ReferralShare url={`${typeof window !== "undefined" ? window.location.origin : ""}/signup?ref=${ref.code}`} />
                   <p className="mt-2 text-xs text-muted">Credited when your friend classifies their first review. {ref.rewarded} of {ref.max} invites rewarded.</p>
                   {ref.paid && (cfg.enabled || cfg.midtrans) && (

@@ -1,3 +1,4 @@
+import { AiSection } from "@/components/AiSection";
 import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind } from "@/lib/plan-limits";
 import Link from "next/link";
 import { Phone, Tablet } from "@/components/Devices";
@@ -20,7 +21,7 @@ const h2 = "mt-2 text-4xl font-bold leading-[1.1] md:text-5xl";
 
 const KEY: { d: Decision; when: string; quote: string }[] = [
   { d: "escalate", when: "Serious, or about to leave. An owner acts today.", quote: "Allergic reaction after the treatment. I want a refund." },
-  { d: "reply", when: "A real problem or a question. Comes with an AI-drafted answer to start from.", quote: "Booked for 9:00, seen at 10:30, no update." },
+  { d: "reply", when: "A real problem or a question. AI drafts the answer for you to check and send.", quote: "Booked for 9:00, seen at 10:30, no update." },
   { d: "idea", when: "A suggestion worth tracking, kept out of the complaint queue.", quote: "Would love online booking and Sunday hours." },
   { d: "thank", when: "Praise. Say thanks, or share it with the team.", quote: "Friendly therapist, comfortable place. Will be back." },
   { d: "none", when: "Neutral or minor. Nothing to do, so no time lost.", quote: "Okay, nothing special." },
@@ -28,7 +29,7 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
 ];
 
 const PLANS = [
-  { n: "Free", p: "$0", vol: "100", best: "Trying it on your own business", more: "1 source, daily sync, 10 AI reply drafts, 2 team members, 7 days of sales reports. No card needed." },
+  { n: "Free", p: "$0", vol: "100", best: "Trying it on your own business", more: "AI review analysis, 10 AI reply drafts, 1 source, daily sync, 2 team members, 7 days of sales reports. No card needed." },
   { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members, pay later and full sales history" },
   { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "1,000 AI reply drafts a month in 7+ languages" },
   { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "5,000 AI reply drafts, priority support, guided onboarding" },
@@ -66,7 +67,7 @@ const TYPES = [
 ];
 
 const FOOT = {
-  Product: [["For your shop", "/#business"], ["Products", "/#products"], ["How it decides", "/#decisions"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
+  Product: [["For your shop", "/#business"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
   Resources: [["FAQ", "/#faq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
@@ -84,6 +85,8 @@ export default function Landing() {
           {["Cash and card", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
         </ul>
       </div>
+
+      <AiSection />
 
       <div id="business">
         {ROWS.map((r, i) => (
@@ -143,29 +146,29 @@ export default function Landing() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <div className={eyebrow}>Sources</div>
           <h2 className={h2}>Reviews come to you. No uploads.</h2>
-          <p className="mt-3 text-muted">Set how often Feedbaq checks each source: every hour, every day or every week. Pulled reviews are decided automatically and escalations are sent to Slack or Discord.</p>
+          <p className="mt-3 text-muted">Set how often Feedbaq checks each source: every hour, every day or every week. Pulled reviews are read by AI as they arrive, and urgent ones are sent to Telegram, Slack or Discord.</p>
         </Reveal>
         <Reveal className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
             <div className="text-sm font-semibold text-green-700">Available today</div>
             <ul className="mt-3 space-y-3 text-[15px]">
-              {[["Google Form or Sheet", "Collect reviews with a Google Form or Sheet. We read the published CSV link every hour, day or week."], ["API", "Push reviews from your booking tool, store or website."], ["App Store, Google Play and Trustpilot (beta)", "Connect with your own API key or service account."], ["File upload", "Trustpilot, Google Play and any other CSV export."], ["Slack and Discord alerts", "Escalations reach your team in seconds."]].map(([t, d]) => (
+              {[["Google Form or Sheet", "Collect reviews with a Google Form or Sheet. We read the published CSV link every hour, day or week."], ["API", "Push reviews from your booking tool, store or website."], ["App Store, Google Play and Trustpilot (beta)", "Connect with your own API key or service account."], ["File upload", "Trustpilot, Google Play and any other CSV export."], ["WooCommerce", "Product reviews from your own store, with a read-only key."], ["Telegram, Slack and Discord alerts", "Urgent reviews are sent to you as soon as AI reads them."], ["Review us on Google", "Put your Google review link on your review page and receipts."]].map(([t, d]) => (
                 <li key={t}><b>{t}.</b> <span className="text-muted">{d}</span></li>
               ))}
             </ul>
           </div>
           <div className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5">
             <div className="text-sm font-semibold text-slate-600">Reviews somewhere else?</div>
-            <p className="mt-3 text-[15px] text-muted">Export them as a CSV and upload once, or push them from your own system with the API. They get the same decision, the same alert and the same reply draft as any connected source.</p>
+            <p className="mt-3 text-[15px] text-muted">Export them as a CSV and upload once, or push them from your own system with the API. They get the same AI analysis, the same alert and the same reply draft as any connected source.</p>
           </div>
         </Reveal>
       </section>
 
       <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <div className={eyebrow}>Decisions, not dashboards</div>
-          <h2 className={h2}>One review. One decision. No triage.</h2>
-          <p className="mt-3 text-muted">Dashboards describe what happened. Feedbaq tells your team what to do next, so urgent customers are reached first and nothing slips through.</p>
+          <div className={eyebrow}>What to do next</div>
+          <h2 className={h2}>Every review gets a clear next step.</h2>
+          <p className="mt-3 text-muted">Charts tell you what happened. Feedbaq tells you who to answer first, so an upset customer is not left waiting.</p>
         </Reveal>
         <Reveal className="mt-14"><ReviewFan /></Reveal>
         <Reveal className="mt-20">
@@ -178,7 +181,7 @@ export default function Landing() {
               </div>
             ))}
           </div>
-          <p className="mt-5 text-center text-sm text-muted">Confident calls are automated. When a review sits close to a decision boundary, Feedbaq marks it with a “?” so a person can take a quick second look.</p>
+          <p className="mt-5 text-center text-sm text-muted">When the AI is not sure, it marks the review with a “?” so a person can take a quick second look.</p>
         </Reveal>
       </section>
 
@@ -187,14 +190,14 @@ export default function Landing() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <div className="text-sm font-semibold text-cyan-300">Built to save your team time</div>
             <h2 className="mt-2 text-4xl font-bold leading-[1.1] md:text-5xl">Less sorting. More customers kept.</h2>
-            <p className="mt-3 text-white/70">Every decision traces back to visible scores, so you can trust it, filter it and export it.</p>
-            <p className="mx-auto mt-5 max-w-xl rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm text-white/80">Upgrade to Pro for 15,000 decisions and 1,000 AI reply drafts a month, so unhappy customers hear from you while there is still time to win them back. <Link href="/#pricing" className="font-semibold text-white underline">See plans</Link></p>
+            <p className="mt-3 text-white/70">You can see why: every recommendation shows the scores behind it, ready to filter and export.</p>
+            <p className="mx-auto mt-5 max-w-xl rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm text-white/80">Upgrade to Pro for 15,000 AI-analyzed reviews and 1,000 AI reply drafts a month, so unhappy customers hear from you while there is still time to win them back. <Link href="/#pricing" className="font-semibold text-white underline">See plans</Link></p>
           </Reveal>
           <Reveal className="mt-12"><InsightsPanel /></Reveal>
           <Reveal className="mx-auto mt-14 grid max-w-5xl gap-8 md:grid-cols-3">
-            {[["Consistent", "The same review always produces the same scores. Your whole team sees the same priority, so nobody argues about what comes first."],
+            {[["One standard", "Every review is judged on the same questions, so your team works from the same priorities."],
               ["Grows with you", "Move up a plan as your reviews grow. Pricing is flat per workspace, with no per-seat or per-location fees."],
-              ["Auditable", "Every decision traces back to visible scores you can filter, export and review. Borderline cases are flagged, never hidden."]].map(([t, d]) => (
+              ["Nothing hidden", "Low ratings are never removed or played down. Borderline cases are flagged for you."]].map(([t, d]) => (
               <div key={t}><h3 className="text-xl font-semibold">{t}</h3><p className="mt-2 text-[15px] leading-relaxed text-white/70">{d}</p></div>
             ))}
           </Reveal>
@@ -225,7 +228,7 @@ export default function Landing() {
         <Reveal className="grid items-center gap-10 rounded-[2rem] border border-line bg-white p-8 md:p-12 lg:grid-cols-2">
           <div>
             <div className={eyebrow}>Teamwork</div>
-            <h2 className={h2}>Accountability, built in.</h2>
+            <h2 className={h2}>No review gets forgotten.</h2>
             <p className="mt-4 max-w-md text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail, so your team always knows what has been handled.</p>
           </div>
           <StatusDiagram />
@@ -236,12 +239,12 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl px-6 py-24">
           <Reveal className="mx-auto max-w-2xl text-center">
             <div className={eyebrow}>Pricing</div>
-            <h2 className={h2}>Enterprise-grade decisions. Startup-friendly pricing.</h2>
-            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members on paid plans. No contract and no per-seat or per-location fees. A decision is one classified review.</p>
+            <h2 className={h2}>AI in every plan. One flat price.</h2>
+            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members on paid plans. No contract and no per-seat or per-location fees.</p>
           </Reveal>
           <Reveal className="mt-12 overflow-x-auto rounded-3xl bg-white p-4 shadow-xl shadow-indigo-900/5 md:p-8">
             <table className="w-full min-w-[640px] text-left">
-              <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">Decisions a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
+              <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">AI-analyzed reviews a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
               <tbody>
                 {PLANS.map((x) => (
                   <tr key={x.n} className="border-b border-line align-baseline last:border-0">
@@ -274,9 +277,9 @@ export default function Landing() {
           </div>
 
           <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
-            {[["Start free, stay free", "100 decisions every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
-              ["Launch offer: LAUNCH500", "500 bonus decisions for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
-              ["Refer and earn", "When a colleague classifies their first review, you both receive 200 bonus decisions, for up to 10 referrals."]].map(([t, d]) => (
+            {[["Start free, stay free", "100 AI-analyzed reviews every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],
+              ["Launch offer: LAUNCH500", "500 bonus reviews for each of the first 200 workspaces. Enter the code at sign-up or in Billing."],
+              ["Refer and earn", "When a colleague analyzes their first review, you both receive 200 bonus reviews, for up to 10 referrals."]].map(([t, d]) => (
               <div key={t} className="rounded-3xl bg-white p-6 shadow-md shadow-indigo-900/5"><h3 className="text-lg font-semibold">{t}</h3><p className="mt-2 text-[15px] text-muted">{d}</p></div>
             ))}
           </Reveal>
@@ -325,15 +328,15 @@ export default function Landing() {
 
       <section className="px-4 pb-16 sm:px-6">
         <Reveal className="mesh mx-auto max-w-6xl rounded-[2rem] border border-white px-6 py-16 shadow-xl shadow-indigo-900/5 text-center md:py-20">
-          <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Turn your reviews into decisions today.</h2>
-          <p className="mx-auto mt-4 max-w-md text-muted">Start with 100 free decisions every month. No card, no contract.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See how it decides</Link></div>
+          <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Find out which customer needs you today.</h2>
+          <p className="mx-auto mt-4 max-w-md text-muted">Let AI read your first 100 reviews every month for free. No card, no contract.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See how it works</Link></div>
         </Reveal>
       </section>
 
       <footer className="bg-[var(--ink)] text-white/70">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div><span className="text-white"><Logo size={26} /></span><p className="mt-4 max-w-xs text-sm">Every review, decided. Review intelligence for teams that act on feedback.</p></div>
+          <div><span className="text-white"><Logo size={26} /></span><p className="mt-4 max-w-xs text-sm">Know which customer needs you, and what to say. AI review assistant, cashier and bookings for small businesses.</p></div>
           {Object.entries(FOOT).map(([h, items]) => (
             <div key={h}><div className="text-sm font-semibold text-white">{h}</div>
               <ul className="mt-3 space-y-2 text-sm">{items.map(([t, u]) => <li key={t}>{u.startsWith("http") || u.startsWith("mailto") ? <a href={u} className="hover:text-white">{t}</a> : <Link href={u} className="hover:text-white">{t}</Link>}</li>)}</ul></div>

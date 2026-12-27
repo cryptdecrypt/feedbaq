@@ -35,7 +35,7 @@ export default function Signup() {
       : (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight">Create your workspace</h1>
-          <p className="text-sm text-muted">Free to start: 100 decisions a month, no card needed.</p>
+          <p className="text-sm text-muted">Free to start: 100 AI-analyzed reviews a month, no card needed.</p>
           {google && (
             <>
               <a href={`/api/auth/google/start?${new URLSearchParams({ ...(ref ? { ref } : {}), ...(f.promo ? { promo: f.promo } : {}) })}`}
@@ -53,7 +53,7 @@ export default function Signup() {
           <input className={input} placeholder="Promo code (optional)" value={f.promo} onChange={(e) => setF({ ...f, promo: e.target.value })} maxLength={40} />
             </div>
           </details>
-          {ref && <p className="text-xs text-brand">Invite applied: you and your friend each get bonus decisions after your first classified review.</p>}
+          {ref && <p className="text-xs text-brand">Invite applied: you and your friend each get bonus reviews after your first classified review.</p>}
           <button className={btn}>Create workspace</button>
           {msg && <p className="text-sm text-red-700">{msg}</p>}
           <p className="text-xs text-muted">By signing up you agree to the <Link className="underline" href="/legal/terms">Terms</Link> and <Link className="underline" href="/legal/privacy">Privacy Policy</Link>.</p>

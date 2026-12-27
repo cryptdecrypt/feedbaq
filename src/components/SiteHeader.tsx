@@ -29,7 +29,7 @@ export function SiteHeader() {
         <Link href="/"><Logo /></Link>
         <div className="hidden gap-7 text-[15px] font-medium text-muted md:flex">
           <Menu label="Products" href="/#products" items={PRODUCTS} cols="grid w-[26rem] grid-cols-2" />
-          <Link href="/#decisions" className={link}>How it decides</Link>
+          <Link href="/#ai" className={link}>What the AI does</Link>
           <Menu label="Pricing" href="/#pricing" items={PRICING} />
           <Link href="/#faq" className={link}>FAQ</Link>
         </div>
@@ -42,7 +42,7 @@ export function SiteHeader() {
       </nav>
       <div className="mx-auto mt-2 flex max-w-6xl justify-center gap-5 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-muted backdrop-blur md:hidden">
         <Link href="/#products" className={link}>Products</Link>
-          <Link href="/#decisions" className={link}>How it decides</Link>
+          <Link href="/#ai" className={link}>What the AI does</Link>
         <Link href="/#pricing" className={link}>Pricing</Link>
         <Link href="/#faq" className={link}>FAQ</Link>
       </div>

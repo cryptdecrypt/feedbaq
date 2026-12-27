@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const TEXT = "I use Feedbaq to decide what to do with customer reviews. Sign up with my link and we both get bonus decisions.";
+const TEXT = "I use Feedbaq to decide what to do with customer reviews. Sign up with my link and we both get bonus reviews.";
 const btn = "rounded-full border border-line bg-white px-3 py-1 text-xs font-medium hover:border-brand hover:text-brand";
 
 /** Referral link with copy and social share buttons. Plain share URLs, so no third-party scripts run here. */

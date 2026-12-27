@@ -12,7 +12,7 @@ export function BugActions({ id }: { id: number }) {
   async function go(status: "in_progress" | "valid" | "rejected" | "duplicate") {
     if (status === "valid") {
       if (!sev) { setMsg("Choose a severity first."); return; }
-      if (!confirm(`Confirm as valid, severity ${SEVERITY[sev].label}? The reporter's workspace gets ${SEVERITY[sev].bonus} bonus decisions (within its yearly limit). This is final.`)) return;
+      if (!confirm(`Confirm as valid, severity ${SEVERITY[sev].label}? The reporter's workspace gets ${SEVERITY[sev].bonus} bonus reviews (within its yearly limit). This is final.`)) return;
     }
     setBusy(true); setMsg("");
     const r = await api<{ message?: string; error?: string }>("/api/ops/bugs", jsonInit("POST", { id, status, severity: status === "valid" ? sev : null, note }));
@@ -25,7 +25,7 @@ export function BugActions({ id }: { id: number }) {
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} rows={3} className="mt-1 w-full rounded-lg border border-line p-2 font-normal outline-none focus:border-brand" /></label>
       <label className="mt-3 block text-sm font-medium">Severity (for valid)
         <select value={sev} onChange={(e) => setSev(e.target.value as Severity | "")} className="mt-1 block rounded-lg border border-line bg-white px-3 py-2 font-normal">
-          <option value="">Choose</option>{SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY[s].label}: {SEVERITY[s].bonus} bonus decisions</option>)}
+          <option value="">Choose</option>{SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY[s].label}: {SEVERITY[s].bonus} bonus reviews</option>)}
         </select></label>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => go("valid")} className="rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">Valid: give the reward</button>

@@ -23,13 +23,13 @@ export default async function ReportBug() {
       <AppHeader active="bugs" />
       <div>
         <h1 className="font-display text-3xl font-bold">Report a bug</h1>
-        <p className="mt-1 text-sm text-muted">Found something wrong in Feedbaq? Every report we confirm earns your workspace bonus decisions, which are used after your monthly limit.</p>
+        <p className="mt-1 text-sm text-muted">Found something wrong in Feedbaq? Every report we confirm earns your workspace bonus reviews, which are used after your monthly limit.</p>
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2">
         {SEVERITIES.map((s) => (
           <div key={s} className="rounded-2xl border border-line bg-white p-4 text-sm">
-            <div className="font-semibold">{SEVERITY[s].label}: {num(SEVERITY[s].bonus)} bonus decisions</div>
+            <div className="font-semibold">{SEVERITY[s].label}: {num(SEVERITY[s].bonus)} bonus reviews</div>
             <p className="mt-1 text-muted">{SEVERITY[s].example}</p>
           </div>))}
       </section>
@@ -43,7 +43,7 @@ export default async function ReportBug() {
           <li>Do not open, change or keep other people&apos;s data. If you see it by accident, stop and report it.</li>
           <li>No load tests, denial of service, spam or automated scanning.</li>
           <li>Keep security problems private until we have fixed them.</li>
-          <li>At most {BUG.perDay} reports in 24 hours and {num(BUG.yearCap)} bonus decisions in 365 days per workspace.</li>
+          <li>At most {BUG.perDay} reports in 24 hours and {num(BUG.yearCap)} bonus reviews in 365 days per workspace.</li>
         </ul>
         <p className="mt-2 text-muted">Ideas, and results where you disagree with the AI, are welcome by email but are not bugs. See the <Link href="/legal/terms" className="text-brand underline">Terms</Link>.</p>
       </section>
@@ -57,7 +57,7 @@ export default async function ReportBug() {
             <li key={b.id} className="py-3">
               <p className="break-words font-medium">#{b.id} {b.title}</p>
               <p className="text-muted">{fmt(b.created_at)}, {CATEGORY[b.category as Category] ?? b.category}. Status: {BUG_STATUS[b.status as BugStatus] ?? b.status}</p>
-              {b.status === "valid" && b.severity && <p className="text-emerald-700">{SEVERITY[b.severity as Severity]?.label ?? b.severity}: {b.reward ? `${num(b.reward)} bonus decisions added.` : "yearly reward limit reached."}</p>}
+              {b.status === "valid" && b.severity && <p className="text-emerald-700">{SEVERITY[b.severity as Severity]?.label ?? b.severity}: {b.reward ? `${num(b.reward)} bonus reviews added.` : "yearly reward limit reached."}</p>}
               {b.note && <p className="mt-1 whitespace-pre-wrap break-words">Our note: {b.note}</p>}
             </li>))}</ul>)}
       </section>

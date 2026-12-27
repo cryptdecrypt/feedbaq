@@ -27,7 +27,7 @@ export default function Terms() {
         <p>Where one-time payment in rupiah is offered, it covers the period shown at checkout and does not renew. When the period ends, your workspace returns to the Free plan. If you buy a higher plan before then, the remaining days are converted by price.</p></div>
       <div><h2>Bug reports and invite rewards</h2><ul>
         <li>You may look for bugs using your own account and data, within the rules on the Report a bug page. Do not access other people&apos;s data, disrupt the service or publish a security problem before it is fixed.</li>
-        <li>Rewards are bonus decisions for your workspace. They have no cash value and cannot be transferred. We decide whether a report is valid and how severe it is.</li>
+        <li>Rewards are bonus reviews for your workspace. They have no cash value and cannot be transferred. We decide whether a report is valid and how severe it is.</li>
         <li>Invite rewards are for real, separate customers. We may cancel rewards from refunded payments or from inviting yourself.</li>
         <li>No reward depends on the text, rating or number of any review.</li>
       </ul></div>

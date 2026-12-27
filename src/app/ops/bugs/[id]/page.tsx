@@ -34,7 +34,7 @@ export default async function OpsBug({ params }: { params: Promise<{ id: string 
         <Row k="Page">{b.page}</Row>
         <Row k="Device">{b.device || "-"}</Row>
         <Row k="Screenshot">{b.mime ? <a href={`/api/ops/bugs/${b.id}/file`} target="_blank" rel="noreferrer" className="text-brand underline">Open image</a> : "None"}</Row>
-        {b.status === "valid" && <Row k="Reward">{b.severity ? SEVERITY[b.severity as Severity]?.label ?? b.severity : "-"}: {b.reward ? `${b.reward.toLocaleString("en-US")} bonus decisions` : "yearly limit reached, no bonus"}</Row>}
+        {b.status === "valid" && <Row k="Reward">{b.severity ? SEVERITY[b.severity as Severity]?.label ?? b.severity : "-"}: {b.reward ? `${b.reward.toLocaleString("en-US")} bonus reviews` : "yearly limit reached, no bonus"}</Row>}
         {b.note && <Row k="Note to reporter">{b.note}</Row>}
       </dl>
       <Block title="Steps" text={b.steps} /><Block title="Expected" text={b.expected} /><Block title="Actual" text={b.actual} /><Block title="Impact" text={b.impact} />
