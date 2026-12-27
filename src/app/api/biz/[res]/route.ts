@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { csvResponse } from "@/lib/csv";
+import { ITEM_HEAD } from "@/lib/catalog-csv";
 import { SALES_HEAD, salesRows } from "@/lib/exports";
 import { overview } from "@/lib/overview";
 import { isGoogleReviewUrl } from "@/lib/google-review";
@@ -23,6 +24,7 @@ const local = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), sku: opt(40), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true) }),
+  z.object({ action: z.literal("item.import"), items: z.array(z.object({ name: text(80).min(1), sku: text(40).nullable().optional(), kind: z.enum(["product", "service"]).optional(), price: money.optional(), cost: money.optional(), stock: z.number().int().min(0).max(1_000_000).nullable().optional(), duration: z.number().int().min(5).max(1440).nullable().optional(), active: z.boolean().optional() })).min(1).max(2000) }),
   z.object({ action: z.literal("customer.save"), id: id.optional(), name: text(80).min(1), phone: opt(30), email: opt(120), notes: opt(1000) }),
   z.object({ action: z.literal("customer.delete"), id }),
   z.object({ action: z.literal("sale.create"), ref: text(64).min(8), customerId: id.nullable().default(null), discount: money.default(0), method: z.enum(SALE_METHODS), paid: money, expected: money.optional(), staff: opt(60), bookingId: id.nullable().default(null), holdId: id.nullable().default(null), lines: z.array(z.object({ itemId: id, qty: z.number().int().min(1).max(10_000) })).min(1).max(100) }),
@@ -39,7 +41,9 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("expense.delete"), id }),
   z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"]), timezone: z.enum(["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]), phone: opt(30), address: opt(200), googleUrl: opt(300), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
-const ADMIN = new Set(["item.save", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
+const ADMIN = new Set(["item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
+/** Thrown inside a transaction so that everything written so far is rolled back. */
+class Rejected extends Error {}
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function GET(req: Request, ctx: Ctx) {
@@ -147,6 +151,10 @@ export async function GET(req: Request, ctx: Ctx) {
     case "export": {
       if (g.user.role !== "admin") return fail("Only an admin can export.", 403);
       await audit(g.user.id, "business.exported", q.get("kind") ?? "");
+      if (q.get("kind") === "items") {
+        const list = await rows(sql`SELECT name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active FROM biz_item WHERE workspace_id=${ws} ORDER BY name`);
+        return csvResponse("products.csv", ITEM_HEAD, list.map((x) => [x.name, x.sku, x.kind, x.price, x.cost, x.stock, x.duration_min, x.active ? "yes" : "no"]));
+      }
       if (q.get("kind") === "customers") {
         const list = await rows(sql`SELECT name, phone, email, notes, to_char(created_at AT TIME ZONE ${s.timezone}, 'YYYY-MM-DD') AS added FROM biz_customer WHERE workspace_id=${ws} ORDER BY name`);
         return csvResponse("customers.csv", ["name", "phone", "email", "notes", "added"], list.map((x) => [x.name, x.phone, x.email, x.notes, x.added]));
@@ -190,6 +198,48 @@ export async function POST(req: Request) {
         ? await db.execute(sql`UPDATE biz_item SET name=${b.name}, sku=${b.sku}, kind=${b.kind}, price=${b.price}, cost=${b.cost}, stock=${b.stockWas !== undefined && b.stockWas === b.stock && b.kind === "product" ? sql`stock` : sql`${stock}`}, duration_min=${b.duration}, active=${b.active} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
         : await db.execute(sql`INSERT INTO biz_item (workspace_id, name, sku, kind, price, cost, stock, duration_min, active) VALUES (${ws}, ${b.name}, ${b.sku}, ${b.kind}, ${b.price}, ${b.cost}, ${stock}, ${b.duration}, ${b.active}) RETURNING id`);
       return r.rows.length ? NextResponse.json({ ok: true }) : fail("Not found", 404);
+    }
+    case "item.import": {
+      const cap = bizLimit(g.user.plan, "items");
+      const out = await db.transaction(async (tx) => {
+        // Same lock as sales, so stock cannot change halfway through.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);
+        const have = (await tx.execute(sql`SELECT id, lower(name) AS name, sku, kind FROM biz_item WHERE workspace_id=${ws}`)).rows as { id: number; name: string; sku: string | null; kind: string }[];
+        const bySku = new Map(have.filter((x) => x.sku).map((x) => [x.sku!, x.id]));
+        const byName = new Map(have.map((x) => [x.name, x.id]));
+        let added = 0, updated = 0, total = have.length;
+        for (const [n, i] of b.items.entries()) {
+          const found = (i.sku ? bySku.get(i.sku) : undefined) ?? byName.get(i.name.toLowerCase());
+          if (found) {
+            // Only columns present in the file change.
+            const set = [sql`name=${i.name}`];
+            if (i.sku !== undefined) set.push(sql`sku=${i.sku}`);
+            if (i.kind !== undefined) set.push(sql`kind=${i.kind}`);
+            if (i.price !== undefined) set.push(sql`price=${i.price}`);
+            if (i.cost !== undefined) set.push(sql`cost=${i.cost}`);
+            if (i.stock !== undefined) set.push(sql`stock=${i.stock}`);
+            if (i.duration !== undefined) set.push(sql`duration_min=${i.duration}`);
+            if (i.active !== undefined) set.push(sql`active=${i.active}`);
+            await tx.execute(sql`UPDATE biz_item SET ${sql.join(set, sql`, `)} WHERE id=${found} AND workspace_id=${ws}`);
+            updated++;
+            continue;
+          }
+          if (i.price === undefined) throw new Rejected( `"${i.name}" (row ${n + 2}) is new and has no price. Nothing was imported.`);
+          if (cap != null && ++total > cap) throw new Rejected(`Your plan holds ${cap} products and services, and this file would pass that. Nothing was imported.`);
+          const kind = i.kind ?? "product";
+          const [row] = (await tx.execute(sql`INSERT INTO biz_item (workspace_id, name, sku, kind, price, cost, stock, duration_min, active) VALUES (${ws}, ${i.name}, ${i.sku ?? null}, ${kind}, ${i.price}, ${i.cost ?? 0}, ${kind === "service" ? null : i.stock ?? null}, ${i.duration ?? null}, ${i.active ?? true}) RETURNING id`)).rows as { id: number }[];
+          byName.set(i.name.toLowerCase(), row.id);
+          if (i.sku) bySku.set(i.sku, row.id);
+          added++;
+        }
+        return { added, updated };
+      }).catch((e) => {
+        if (!(e instanceof Rejected)) console.error("item import:", (e as Error).message);
+        return { error: e instanceof Rejected ? e.message : "The import failed. Nothing was changed." };
+      });
+      if ("error" in out) return fail(out.error!, 409);
+      await audit(g.user.id, "items.imported", `${out.added} added, ${out.updated} updated`);
+      return NextResponse.json({ ok: true, ...out });
     }
     case "customer.save": {
       if (!b.id && (await full("customers"))) return upgrade("saved customers");

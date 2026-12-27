@@ -18,7 +18,7 @@ export async function GET() {
   const ws = g.user.workspaceId;
   const counts = new Map<string, number>();
   for (const r of (await db.execute(sql`SELECT type, count(*)::int AS n FROM source_conn WHERE workspace_id = ${ws} GROUP BY type`)).rows as { type: string; n: number }[]) counts.set(r.type, r.n);
-  const hook = ((await db.execute(sql`SELECT webhook_url FROM workspace WHERE id = ${ws}`)).rows[0] as { webhook_url: string | null }).webhook_url;
+  const hooks = (await db.execute(sql`SELECT webhook_url AS slack, discord_url AS discord FROM workspace WHERE id = ${ws}`)).rows[0] as { slack: string | null; discord: string | null };
   const telegram = ((await db.execute(sql`SELECT telegram_token IS NOT NULL AS on FROM workspace WHERE id = ${ws}`)).rows[0] as { on: boolean }).on;
   const keys = ((await db.execute(sql`SELECT count(*)::int AS n FROM api_key WHERE workspace_id = ${ws}`)).rows[0] as { n: number }).n;
   const tiles: Tile[] = [
@@ -38,13 +38,15 @@ export async function GET() {
     { key: "form", name: "Review page and QR", desc: "Customers scan a QR or open your link and their review lands in the Inbox.", group: "Review sources", href: "/business", action: "Get the link", connected: null },
     { key: "csv", name: "CSV upload", desc: "Upload a file once: exports from Trustpilot, Google Play, the App Store or any spreadsheet.", group: "Review sources", href: "/import", action: "Upload", connected: null },
     ...(secretsConfigured() ? [{ key: "telegram", name: "Telegram", desc: "Get urgent reviews in a Telegram chat or group through your own bot.", group: "Alerts" as const, href: "/integrations#telegram", action: telegram ? "Manage" : "Set up", connected: telegram ? 1 : 0 }] : []),
-    { key: "alerts", name: "Slack and Discord", desc: "Send escalations to a channel the moment a review needs a person.", group: "Alerts", href: "/integrations", action: hook ? "Manage" : "Set up", connected: hook ? 1 : 0 },
+    { key: "slack", name: "Slack", desc: "Post urgent reviews to a Slack channel the moment they need a person.", group: "Alerts", href: "/integrations#slack", action: hooks.slack ? "Manage" : "Set up", connected: hooks.slack ? 1 : 0 },
+    { key: "discord", name: "Discord", desc: "Post urgent reviews to a Discord channel the moment they need a person.", group: "Alerts", href: "/integrations#discord", action: hooks.discord ? "Manage" : "Set up", connected: hooks.discord ? 1 : 0 },
     { key: "api", name: "REST API", desc: "Push reviews from your booking tool, store or website with an API key.", group: "Developers", href: "/integrations", action: keys ? "Manage" : "Create key", connected: keys },
   );
   // Planned connectors: nothing to authorize yet, a customer can only say they want one.
   const wanted = new Set((await db.execute(sql`SELECT connector FROM connector_vote WHERE workspace_id = ${ws}`)).rows.map((r) => (r as { connector: string }).connector));
   const soon: [string, string, Tile["group"], string][] = [
     ["google_business", "Google reviews", "Review sources", "Pull the reviews of your shop's Google Business Profile."],
+    ["whatsapp", "WhatsApp", "Alerts", "Send urgent reviews to your WhatsApp."],
     ["gmail", "Gmail", "Google apps", "Send receipts and review replies from your own Gmail address."],
     ["google_calendar", "Google Calendar", "Google apps", "Put new bookings on your calendar."],
     ["google_drive", "Google Drive", "Google apps", "Keep copies of your exports in your Drive."],

@@ -36,13 +36,14 @@ export async function sendWebhook(url: string, text: string): Promise<boolean> {
 
 /** Tells every alert channel the workspace set up. One channel failing does not stop the other. */
 export async function notifyEscalation(workspaceId: number, review: string, rating: number | null) {
-  const r = await db.execute(sql`SELECT webhook_url AS url, telegram_token AS token, telegram_chat AS chat FROM workspace WHERE id = ${workspaceId}`);
-  const w = r.rows[0] as { url: string | null; token: string | null; chat: string | null } | undefined;
+  const r = await db.execute(sql`SELECT webhook_url AS url, discord_url AS discord, telegram_token AS token, telegram_chat AS chat FROM workspace WHERE id = ${workspaceId}`);
+  const w = r.rows[0] as { url: string | null; discord: string | null; token: string | null; chat: string | null } | undefined;
   if (!w) return;
   const stars = rating ? ` (${rating}★)` : "";
   const text = `🚨 Escalate now${stars}: ${review.replace(/\s+/g, " ").slice(0, 280)}`;
   await Promise.allSettled([
     w.url ? sendWebhook(w.url, text) : null,
+    w.discord ? sendWebhook(w.discord, text) : null,
     w.token && w.chat ? (async () => sendTelegramTo(open(w.token!), w.chat!, text))() : null,
   ]);
 }

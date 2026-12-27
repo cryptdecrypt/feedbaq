@@ -39,7 +39,7 @@ export async function overview(ws: number, tz: string): Promise<Overview> {
       ORDER BY (decision = 'escalate') DESC, urgency DESC NULLS LAST, id DESC LIMIT 3`),
     rows<{ connected: boolean; alerts: boolean }>(sql`SELECT
       EXISTS (SELECT 1 FROM source_conn WHERE workspace_id = ${ws}) AS connected,
-      (coalesce(webhook_url,'') <> '' OR telegram_chat IS NOT NULL) AS alerts FROM workspace WHERE id = ${ws}`),
+      (coalesce(webhook_url,'') <> '' OR coalesce(discord_url,'') <> '' OR telegram_chat IS NOT NULL) AS alerts FROM workspace WHERE id = ${ws}`),
     getTopics(ws),
   ]);
   const yesterday = week.at(-2)?.total ?? 0;

@@ -100,6 +100,9 @@ export function ensureSchema() {
         enabled BOOLEAN NOT NULL DEFAULT true, cond JSONB NOT NULL, action JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS webhook_url TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS discord_url TEXT;
+      -- Discord links saved in the shared box move to their own.
+      UPDATE workspace SET discord_url = webhook_url, webhook_url = NULL WHERE discord_url IS NULL AND webhook_url ~ '^https://(discord|discordapp)[.]com/api/webhooks/';
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS pro_until TIMESTAMPTZ;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS signup_source TEXT;
       CREATE TABLE IF NOT EXISTS source_conn (

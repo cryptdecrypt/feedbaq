@@ -24,14 +24,14 @@ export const AREAS = {
   alerts: {
     about: "Urgent alerts, Telegram, Slack, Discord, webhook, email notifications",
     facts: [
-      "Menu Alerts & API: paste a Slack, Discord or any https webhook address, or connect Telegram, then send a test message. Alerts are sent when a review is decided as Escalate now.",
+      "Menu Alerts & API has separate boxes for Slack, Discord and Telegram: paste the Slack or Discord incoming webhook address, or connect a Telegram bot, then send a test message. WhatsApp alerts are not available yet. Alerts are sent when a review is decided as Escalate now.",
     ],
   },
   cashier: {
     about: "Point of sale, cash drawer, shifts, receipts, discounts, tax, pay later, saved orders, voiding, barcode",
     facts: [
       "Point of sale (menu): tap items or scan a barcode, choose the payment method and complete the sale. Feedbaq records payments; it does not process them.",
-      "Add items first under Products & services (price, cost, barcode, stock; leave stock empty to not track it).",
+      "Add items first under Products & services (price, cost, barcode, stock; leave stock empty to not track it). An admin can export the list as CSV and import a CSV there; items with the same barcode or name are updated.",
       "A shift records the cash in the drawer: open it with the starting cash and close it with the counted cash.",
       "Orders can be saved and finished later. The receipt can be sent by WhatsApp with a review link. Tax and service charge percentages are set in Business profile.",
       `Pay later with part payments needs a paid plan and a saved customer. Only an admin can cancel a sale; stock comes back. Free includes ${BIZ_LIMITS.trial.sales} sales a month.`,

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Papa from "papaparse";
+import { readItems } from "@/lib/catalog-csv";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
 
 type Item = { id: number; name: string; sku: string | null; kind: "product" | "service"; price: number; cost: number; stock: number | null; duration_min: number | null; active: boolean };
@@ -15,6 +17,20 @@ export default function Catalog() {
     e.preventDefault();
     const ok = await act({ action: "item.save", id: f.id || undefined, name: f.name, sku: f.sku, kind: f.kind, price: Number(f.price), cost: Number(f.cost) || 0, stock: num(f.stock), stockWas: f.id ? stockWas : undefined, duration: num(f.duration), active: f.active });
     if (ok) setF(empty);
+  }
+  const [note, setNote] = useState("");
+  async function importFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // the same file can be chosen again
+    if (!file) return;
+    setNote("");
+    if (/\.xlsx?$/i.test(file.name)) return setNote("That is an Excel workbook. In Excel choose File, Save As, CSV, then import the .csv file.");
+    if (file.size > 1_000_000) return setNote("The file is larger than 1 MB.");
+    const read = readItems(Papa.parse<Record<string, string>>(await file.text(), { header: true, skipEmptyLines: true }).data);
+    if ("error" in read) return setNote(read.error);
+    if (!window.confirm(`Import ${read.items.length} rows? Items with the same barcode or name are updated, including price and stock if those columns are in the file.`)) return;
+    const done = await act<{ added: number; updated: number }>({ action: "item.import", items: read.items });
+    if (done && "added" in done) setNote(`Imported: ${done.added} added, ${done.updated} updated.`);
   }
   const digits = (v: string) => amount(v, data?.settings.currency);
   return (
@@ -32,6 +48,17 @@ export default function Catalog() {
           <label className="flex min-h-11 items-center gap-2 self-end text-sm"><input type="checkbox" className="h-5 w-5" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />On sale</label>
           <div className="flex gap-2 self-end"><button className={primary} disabled={busy}>{f.id ? "Save changes" : "Add item"}</button>{f.id > 0 && <button type="button" className={quiet} onClick={() => setF(empty)}>Cancel</button>}</div>
         </form>
+      )}
+      {admin && (
+        <section className={`${card} space-y-2`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-semibold">Import and export</h2>
+            <a className={quiet} href="/api/biz/export?kind=items" download>Export CSV</a>
+            <label className={`${quiet} cursor-pointer focus-within:ring-2 focus-within:ring-brand`}>Import CSV<input type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" disabled={busy} onChange={importFile} /></label>
+          </div>
+          <p className="text-xs text-muted">Opens in Excel or Google Sheets. Export first to get the right columns: name, sku, kind, price, cost, stock, duration_minutes, on_sale.</p>
+          {note && <p role="status" className="text-sm font-medium text-brand">{note}</p>}
+        </section>
       )}
       <ul className="grid gap-2 sm:grid-cols-2">
         {data?.items.length === 0 && <li className={`${card} text-sm text-muted`}>Nothing here yet.{admin ? " Add your first item above." : " Ask an admin to add items."}</li>}
