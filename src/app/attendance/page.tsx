@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BizPage, card, input, primary, quiet } from "@/components/biz";
 import { LEAVE_KINDS, type LeaveKind, leaveDays } from "@/lib/attendance";
 import { api, jsonInit } from "@/lib/client";
+import { Skeleton } from "@/components/Mobile";
 
 type Rec = { day: string; in: string; out: string | null; late: number };
 type Leave = { id: number; kind: LeaveKind; start: string; end: string; reason: string; status: string; name?: string };
@@ -66,7 +67,7 @@ export default function Attendance() {
 
   return (
     <BizPage active="attendance" title="Attendance & leave" hint="Clock in, ask for leave and see who is in today." error={error}>
-      {!data ? <p className="text-sm text-muted">Loading...</p> : (
+      {!data ? <Skeleton /> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
             <section className={`${card} space-y-3 text-center`} aria-label="Clock in and out">

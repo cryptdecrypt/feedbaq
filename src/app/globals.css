@@ -66,3 +66,37 @@ a.link { text-decoration: underline; text-underline-offset: 3px; text-decoration
 
 /* App shell: leave room for the fixed sidebar on desktop */
 @media (min-width: 1024px) { body.has-sidebar { padding-left: 14rem; } }
+
+/* Phone app shell: sticky title bar, bottom tabs, bottom sheets */
+.sheet-panel, .sheet-body { display: contents; }
+.sheet-backdrop, .sheet-grip, .fab { display: none; }
+
+@media screen and (max-width: 1023.98px) {
+  body.has-sidebar main { padding: 1rem 1rem calc(6rem + env(safe-area-inset-bottom)); }
+  .app-bar { position: sticky; top: 0; z-index: 30; margin: -1rem -1rem 0 !important; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem; }
+  .under-bar { position: sticky; top: calc(3.75rem + env(safe-area-inset-top)); z-index: 20; margin-inline: -1rem; padding: 0.5rem 1rem; background: var(--background); }
+  .above-tabs { bottom: calc(4rem + env(safe-area-inset-bottom)) !important; }
+  body.has-sidebar .baqi { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  body.has-sidebar .baqi-button { display: none; }
+  body.sheet-lock { overflow: hidden; }
+
+  .fab { display: grid; place-items: center; position: fixed; right: 1rem; bottom: calc(5rem + env(safe-area-inset-bottom)); z-index: 30; margin: 0 !important; width: 3.5rem; height: 3.5rem; border-radius: 9999px; background: var(--color-brand); color: #fff; font-size: 2rem; line-height: 1; box-shadow: 0 8px 24px rgb(15 23 42 / 0.25); }
+
+  .sheet { display: none; }
+  .sheet.sheet-open { display: block; position: fixed; inset: 0; z-index: 45; margin: 0 !important; }
+  .sheet-backdrop { display: block; position: absolute; inset: 0; width: 100%; background: rgb(15 23 42 / 0.45); }
+  .sheet-panel { display: flex; flex-direction: column; position: absolute; inset-inline: 0; bottom: 0; max-height: 88dvh; border-radius: 1.25rem 1.25rem 0 0; background: #fff; animation: sheet-up 220ms ease-out; outline: none; }
+  .sheet-grip { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--color-line); touch-action: none; cursor: grab; }
+  .sheet-bar { grid-column: 1 / -1; justify-self: center; width: 2.5rem; height: 0.25rem; border-radius: 9999px; background: #cbd5e1; }
+  .sheet-close { min-height: 2.75rem; padding-inline: 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--color-brand); }
+  .sheet-body { display: block; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  /* The sheet is already a card. */
+  .sheet-body > form, .sheet-body > section { border: 0; padding: 0; box-shadow: none; }
+
+  .snap-row { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.75rem; padding-bottom: 0.25rem; }
+  .snap-row > * { flex: 0 0 78%; scroll-snap-align: start; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .sheet-panel { animation: none; } }
+/* Installed on the home screen: our own pull to refresh replaces the browser's. */
+@media (display-mode: standalone) { body { overscroll-behavior-y: contain; } }

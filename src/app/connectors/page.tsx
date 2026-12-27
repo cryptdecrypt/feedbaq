@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { BRAND, BRAND_IMG, BrandIcon } from "@/components/BrandIcon";
 import { api, jsonInit } from "@/lib/client";
 import type { Tile } from "@/app/api/connectors/route";
+import { Skeleton } from "@/components/Mobile";
 
 const ICON: Record<string, { bg: string; d: string }> = {
   feed_url: { bg: "bg-emerald-100 text-emerald-700", d: "M5 4h14v16H5zM5 9h14M5 14h14M10 4v16" },
@@ -47,9 +48,9 @@ export default function ConnectorsPage() {
         <h1 className="font-display text-3xl font-bold">Connectors</h1>
         <p className="mt-1 text-sm text-muted">Connect the apps you already use. Reviews come in on their own and urgent ones reach you.</p>
       </div>
-      <div className="space-y-3">
+      <div className="under-bar space-y-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors" aria-label="Search connectors" className="min-h-11 w-full rounded-xl border border-line bg-white px-4 text-base" />
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter connectors">
+        <div className="flex snap-x gap-2 overflow-x-auto pb-1 [&>*]:shrink-0 [&>*]:snap-start lg:flex-wrap" role="group" aria-label="Filter connectors">
           {FILTERS.map((f) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={`min-h-11 rounded-full border px-4 text-sm font-medium ${filter === f ? "border-brand bg-brand-soft text-brand" : "border-line bg-white hover:border-brand"}`}>{f}</button>)}
         </div>
       </div>
@@ -57,7 +58,7 @@ export default function ConnectorsPage() {
         <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm">You have connected sources. <Link href="/sources" className="font-semibold text-brand underline">Manage them</Link>: sync schedule, sync now, pause or remove.</p>
       )}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
-      {tiles === null && <p className="text-sm text-muted">Loading...</p>}
+      {tiles === null && <Skeleton rows={4} />}
       {GROUPS.map((g) => {
         const list = shown.filter((t) => t.group === g);
         if (!list.length) return null;

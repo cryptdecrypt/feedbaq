@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
+import { Skeleton } from "@/components/Mobile";
 
 type T = { key: string; label: string; description: string };
 type Preset = { id: string; label: string; topics: string[] };
@@ -97,7 +98,7 @@ export default function Topics() {
           <h2 className="font-display text-xl font-bold">Your topics</h2>
           <span className="text-sm text-muted">{draft.length} of {MAX}</span>
         </div>
-        {!loaded && <p className="text-sm text-muted">Loading...</p>}
+        {!loaded && <Skeleton />}
         {draft.map((t, i) => {
           const n = counts[t.key] ?? 0, isNew = !saved.some((s) => s.key === t.key), err = problems[i];
           return (
@@ -151,7 +152,7 @@ export default function Topics() {
       </section>
 
       {admin && dirty && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-6 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur lg:left-56">
+        <div className="above-tabs fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-6 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur lg:left-56">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
             <span className="text-sm text-muted">{invalid ? "Fix the highlighted topics to save." : "You have unsaved changes."}</span>
             <span className="flex gap-2">

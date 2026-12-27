@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BizPage, CustomerPicker, type Pick, card, input, primary, quiet, useBiz, waLink, when } from "@/components/biz";
 import { api } from "@/lib/client";
+import { Fab, Skeleton } from "@/components/Mobile";
+import { Sheet } from "@/components/Sheet";
 
 type B = { id: number; starts_at: string; duration_min: number; status: string; staff: string | null; note: string | null; source: string; customer: string | null; phone: string | null; service: string | null };
 type Opt = { id: number; name: string; kind?: string; duration_min?: number | null; active?: boolean };
@@ -30,8 +32,9 @@ export default function Bookings() {
   }
   return (
     <BizPage active="bookings" title="Bookings" hint={day ? "Everything on this day." : "Upcoming bookings."} error={error}
-      actions={canEdit && <button className={primary} onClick={() => setOpen(!open)}>{open ? "Close" : "New booking"}</button>}>
+      actions={canEdit && <button className={`${primary} max-lg:hidden`} onClick={() => setOpen(!open)}>{open ? "Close" : "New booking"}</button>}>
       {open && (
+        <Sheet title="New booking" onClose={() => setOpen(false)}>
         <form onSubmit={save} className={`${card} pop grid gap-3 sm:grid-cols-2`}>
           <div className="text-xs text-muted">Customer<CustomerPicker value={customer} onChange={setCustomer} none="Not recorded" /></div>
           <label className="text-xs text-muted">Service<select className={input} value={f.itemId} onChange={(e) => { const s = services.find((x) => String(x.id) === e.target.value); setF({ ...f, itemId: e.target.value, duration: String(s?.duration_min ?? f.duration) }); }}><option value="">Not specified</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -41,8 +44,10 @@ export default function Bookings() {
           <label className="text-xs text-muted">Note<input maxLength={500} className={input} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
           <div><button className={primary} disabled={busy}>Save booking</button></div>
         </form>
+        </Sheet>
       )}
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Pick a day">
+      {canEdit && !open && <Fab label="New booking" onClick={() => setOpen(true)} />}
+      <div className="flex snap-x gap-2 overflow-x-auto pb-1 [&>*]:shrink-0 [&>*]:snap-start" role="group" aria-label="Pick a day">
         {data && Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000)).map((d, i) => {
           const tz = data.settings.timezone;
           const key = d.toLocaleDateString("en-CA", { timeZone: tz });
@@ -55,6 +60,7 @@ export default function Bookings() {
         {day && <button className={quiet} onClick={() => setDay("")}>Show upcoming</button>}
         {data && (data.settings.booking_open ? <span className="text-sm text-green-700">Online booking is open</span> : <Link href="/business" className="text-sm text-brand underline">Open online booking</Link>)}
       </div>
+      {!data && !error && <Skeleton />}
       <ul className="space-y-2">
         {data?.bookings.length === 0 && (
           <li className={`${card} p-6`}>

@@ -38,7 +38,7 @@ export function Pricing() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="snap-row mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {CARDS.map((c) => {
           const best = c.name === "Starter";
           return (

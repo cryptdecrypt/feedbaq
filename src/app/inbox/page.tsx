@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { WORKFLOW, api, jsonInit } from "@/lib/client";
 import { DECISIONS, DECISION_META, type Decision } from "@/lib/decision";
+import { Skeleton } from "@/components/Mobile";
 
 type Item = {
   id: number; text: string; status: string; category: string | null; topics: string[] | null; workflow: string; assigneeId: number | null; notes: number;
@@ -201,9 +202,12 @@ export default function Inbox() {
         </section>
       )}
 
+      {!data && <Skeleton rows={4} />}
+
       {data && total > 0 && (
         <>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          <div className="under-bar space-y-2">
+          <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [&>*]:snap-start sm:mx-0 sm:flex-wrap sm:px-0">
             <button onClick={() => setFilter(null)} aria-pressed={!filter} className={`shrink-0 ${chip(!filter)} min-h-11`}>All</button>
             {DECISIONS.map((d) => {
               const count = data.decisionStats.find((x) => x.decision === d)?.n ?? 0;
@@ -228,6 +232,7 @@ export default function Inbox() {
               <optgroup label="Category">{data.categories.map((c) => <option key={c.category} value={`category:${c.category}`}>{catLabel(c.category, "")} ({c.n})</option>)}</optgroup>
               <optgroup label="Topic">{data.topicStats.map((t) => <option key={t.key} value={`topic:${t.key}`}>{label(t.key)} ({t.n})</option>)}</optgroup>
             </select>
+          </div>
           </div>
 
           <ul className="space-y-3">

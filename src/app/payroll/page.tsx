@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BizPage, amount, card, input, money, primary, quiet } from "@/components/biz";
 import { api, jsonInit } from "@/lib/client";
+import { Skeleton } from "@/components/Mobile";
 
 type Detail = { base: number; allowance: number; hours: number; overtime: number; claims: number; lateDays: number; late: number; unpaidDays: number; unpaid: number; adjustment: number; loan: number; total: number };
 type Slip = { id: number; userId: number | null; name: string; month: string; detail: Detail; total: number };
@@ -37,7 +38,7 @@ export default function Payroll() {
 
   return (
     <BizPage active="payroll" title="Payroll" hint="Monthly pay from salary, attendance, overtime, claims and loans. Tax and social insurance are not calculated." error={error}>
-      {!data ? <p className="text-sm text-muted">Loading...</p> : (
+      {!data ? <Skeleton /> : (
         <>
           {admin && data.free && <p className={`${card} text-sm`}>Payroll is part of the paid plans. <Link href="/billing" className="font-semibold text-brand underline">See plans</Link></p>}
           {admin && data.drafts && (

@@ -7,6 +7,8 @@ import { api } from "@/lib/client";
 import { type Receipt, receiptMessage } from "@/lib/receipt";
 import { ReceiptPaper, type ReceiptDesign } from "@/components/ReceiptPaper";
 import { totals } from "@/lib/totals";
+import { Skeleton } from "@/components/Mobile";
+import { Sheet } from "@/components/Sheet";
 
 type Item = { id: number; name: string; sku: string | null; kind: string; price: number; stock: number | null; active: boolean; photo: number | null };
 type Sale = { id: number; number: number; total: number; method: string; voided_at: string | null; created_at: string; customer: string | null; owed: number };
@@ -30,6 +32,7 @@ export default function Pos() {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [look, setLook] = useState<{ design: ReceiptDesign | null; logo: string | null }>({ design: null, logo: null });
   const [tick, setTick] = useState(0);
+  const [cartOpen, setCartOpen] = useState(false);
   const [held, setHeld] = useState<{ id: number; name: string } | null>(null);
   const ref = useRef("");
 
@@ -70,7 +73,7 @@ export default function Pos() {
   }
   async function show(id: number) {
     const r = await api<{ sale: Omit<Receipt, "lines">; lines: Receipt["lines"]; design: ReceiptDesign | null; logo: string | null }>(`/api/biz/receipt?id=${id}`);
-    if (r.ok) { setLook({ design: r.data.design, logo: r.data.logo }); setReceipt({ ...r.data.sale, lines: r.data.lines }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (r.ok) { setCartOpen(true); setLook({ design: r.data.design, logo: r.data.logo }); setReceipt({ ...r.data.sale, lines: r.data.lines }); window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
   async function pay() {
     // The same reference is reused until the sale is saved, so a double tap or a retry cannot charge twice.
@@ -127,7 +130,7 @@ export default function Pos() {
       {(all.length > 0 || receipt) && (
         <div className="grid gap-4 lg:grid-cols-[1fr_20rem] lg:items-start">
           <section className="space-y-3 print:hidden">
-            <form onSubmit={scan}><input className={input} placeholder="Search or scan a barcode…" aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} /></form>
+            <form onSubmit={scan} className="under-bar"><input className={input} placeholder="Search or scan a barcode…" aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} /></form>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {found.map((i) => (
                 <button key={i.id} onClick={() => add(i.id, 1)} disabled={i.stock === 0 || (i.stock != null && (cart[i.id] ?? 0) >= i.stock)} className={`${card} min-h-24 text-left transition-transform active:scale-[.97] disabled:opacity-40 ${cart[i.id] ? "ring-2 ring-brand" : "hover:border-brand"}`}>
@@ -140,7 +143,8 @@ export default function Pos() {
               ))}
             </div>
           </section>
-          <section className={`${card} space-y-3 lg:sticky lg:top-4`} aria-label="Cart">
+          <Sheet title={receipt ? "Receipt" : "Cart"} open={cartOpen && (lines.length > 0 || receipt != null)} onClose={() => setCartOpen(false)} className="lg:sticky lg:top-4">
+          <section className={`${card} space-y-3`} aria-label="Cart">
             {receipt ? (
               <div className="pop space-y-2 text-sm">
                 <ReceiptPaper receipt={receipt} shop={s} design={look.design} logo={look.logo} fmt={fmt} />
@@ -183,8 +187,15 @@ export default function Pos() {
               </>
             )}
           </section>
+          </Sheet>
         </div>
       )}
+      {!cartOpen && (lines.length > 0 || receipt) && (
+        <button type="button" onClick={() => setCartOpen(true)} className={`${primary} above-tabs fixed inset-x-3 z-30 m-0! flex! min-h-14 items-center justify-between! px-6! shadow-lg lg:hidden print:hidden`}>
+          {receipt ? <span>View receipt</span> : <><span>View cart · {lines.reduce((a, l) => a + l.qty, 0)}</span><span>{fmt(total)}</span></>}
+        </button>
+      )}
+      {!items.data && !items.error && <Skeleton rows={4} />}
       {!!sales.data?.sales.length && (
         <details className={`${card} print:hidden`}>
           <summary className="cursor-pointer font-semibold">Recent sales</summary>

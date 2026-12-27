@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { Logo } from "./Logo";
+import { PullToRefresh } from "./Mobile";
+import { Sheet } from "./Sheet";
 import { ROLE_LABEL, api } from "@/lib/client";
 
 type Me = { name: string; role: string; plan?: string };
@@ -33,7 +35,13 @@ function Icon({ d }: { d: string }) {
 /** The pages each limited role may open; the first is where it starts. The server enforces the same. */
 const LIMITED: Record<string, string[]> = { cashier: ["pos", "bookings", "customers", "catalog", "attendance", "schedule", "payroll", "settings"], staff: ["attendance", "schedule", "payroll", "settings"] };
 
-/** App shell: fixed left sidebar on desktop, compact top bar with a link row on mobile. */
+/** The four bottom tabs on phones, by role; everything else is behind "More". */
+const TABS: Record<string, string[]> = { admin: ["home", "pos", "inbox", "attendance"], editor: ["home", "pos", "inbox", "attendance"], viewer: ["home", "inbox", "bookings", "attendance"], cashier: ["pos", "bookings", "customers", "attendance"], staff: ["attendance", "schedule", "payroll"] };
+const SHORT: Record<string, string> = { home: "Home", pos: "Sell", inbox: "Inbox", attendance: "Attendance", bookings: "Bookings", customers: "Customers", schedule: "Schedule", payroll: "Payroll" };
+/** Pages with nothing typed or in a cart to lose on reload. */
+const REFRESHABLE = new Set(["home", "inbox", "attendance", "schedule", "bookings", "reports"]);
+
+/** App shell: fixed left sidebar on desktop; on phones a title bar, bottom tabs and a menu sheet. */
 export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "team" | "rules" | "billing" | "integrations" | "import" | "settings" | "sources" | "connectors" | "bugs" | "ops" | "pos" | "catalog" | "customers" | "bookings" | "reports" | "business" | "attendance" | "receipt" | "schedule" | "payroll" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [hosted, setHosted] = useState(false);
@@ -78,6 +86,8 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
   // A cashier or staff account that lands elsewhere goes to its own start page.
   useEffect(() => { if (only && !only.includes(active)) window.location.replace(only[0] === "pos" ? "/pos" : "/attendance"); }, [only, active]);
   const shown = items.filter((x) => x.show && (!only || only.includes(x.key)));
+  const tab = (on: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${on ? "text-brand" : "text-muted"}`;
+  const wide = "min-h-11 rounded-full border border-line text-sm font-semibold";
   const link = (on: boolean) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-brand-soft font-semibold text-brand" : "text-muted hover:bg-slate-100 hover:text-foreground"}`;
   // Sources and CSV import are reached from Connectors, so it stays highlighted there.
   const current = active === "sources" || active === "import" ? "connectors" : active;
@@ -104,16 +114,29 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
           ) : <div className="h-10" />}
         </div>
       </aside>
-      <header className="space-y-3 border-b border-line pb-3 lg:hidden">
-        <div className="flex items-center justify-between">
-          <Link href="/"><Logo /></Link>
-          <div className="flex items-center gap-2">
-            {me && <button onClick={logout} className="min-h-11 rounded-full border border-line px-3 text-xs hover:border-brand hover:text-brand">Sign out</button>}
-            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-menu" className="min-h-11 rounded-full bg-brand px-4 text-sm font-semibold text-white">{open ? "Close" : "Menu"}</button>
-          </div>
-        </div>
-        {open && <nav id="mobile-menu" className="flex flex-col gap-0.5 rounded-2xl border border-line bg-white p-2 shadow-lg">{nav}</nav>}
+      <header className="app-bar flex items-center justify-between gap-3 border-b border-line bg-white/95 backdrop-blur lg:hidden">
+        <Link href="/" className="flex min-h-11 items-center"><Logo /></Link>
+        <span className="truncate text-sm font-semibold">{items.find((x) => x.key === current)?.label}</span>
       </header>
+      <div className="m-0! lg:hidden">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden">
+          {(TABS[me?.role ?? ""] ?? []).map((key) => shown.find((x) => x.key === key)).filter((x) => x != null).map((x) => (
+            <Link key={x.key} href={x.href} aria-current={current === x.key ? "page" : undefined} className={tab(current === x.key)}><Icon d={x.icon} />{SHORT[x.key]}</Link>
+          ))}
+          <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className={tab(open)}><Icon d={I.grid} />More</button>
+        </nav>
+        {open && (
+          <Sheet title="Menu" onClose={() => setOpen(false)}>
+            {me && <p className="mb-2 px-3 text-sm"><b>{me.name}</b> · <span className="text-muted">{ROLE_LABEL[me.role] ?? me.role}</span></p>}
+            <nav aria-label="All pages" className="flex flex-col gap-0.5">{nav}</nav>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" className={wide} onClick={() => { setOpen(false); window.dispatchEvent(new Event("baqi:open")); }}>Ask Baqi</button>
+              <button type="button" className={wide} onClick={logout}>Sign out</button>
+            </div>
+          </Sheet>
+        )}
+      </div>
+      {REFRESHABLE.has(active) && <PullToRefresh />}
     </>
   );
 }

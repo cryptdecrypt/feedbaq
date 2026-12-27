@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { AssistantWidget } from "@/components/AssistantWidget";
 import "./globals.css";
@@ -8,6 +8,8 @@ const sans = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 
 const SITE = process.env.APP_URL || "https://feedbaq.my.id";
 const TITLE = "Feedbaq — AI review assistant, cashier and bookings for small businesses";
+
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

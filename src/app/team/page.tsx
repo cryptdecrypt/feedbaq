@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { Branches, type Branch } from "@/components/Branches";
 import { ROLE_LABEL, api, jsonInit } from "@/lib/client";
+import { Fab, Skeleton } from "@/components/Mobile";
+import { Sheet } from "@/components/Sheet";
 
 type U = { id: number; email: string; name: string; role: string; jobTitle?: string | null; phone?: string | null; workStart?: string | null; branchId?: number | null };
 type A = { id: number; action: string; target: string | null; detail: Record<string, unknown> | null; created_at: string; user_name: string | null };
@@ -54,6 +56,7 @@ export default function Team() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [free, setFree] = useState(false);
   const [msg, setMsg] = useState("");
+  const [adding, setAdding] = useState(false);
   const [tick, setTick] = useState(0);
   const [f, setF] = useState({ name: "", email: "", password: "", role: "editor" });
   const reload = useCallback(() => setTick((t) => t + 1), []);
@@ -100,6 +103,8 @@ export default function Team() {
       <AppHeader active="team" />
       <div><h1 className="text-3xl font-bold">Team & employees</h1><p className="text-sm text-muted">Your staff, what each may use, and what they did.</p></div>
 
+      {!me && <Skeleton />}
+      {admin && !adding && <Fab label="Add member" onClick={() => setAdding(true)} />}
       <ul className="divide-y divide-line rounded-2xl border border-line bg-white shadow-sm">
         {users.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
@@ -127,6 +132,7 @@ export default function Team() {
       </ul>
 
       {admin && (
+        <Sheet title="Add member" open={adding} onClose={() => setAdding(false)}>
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
           <h2 className="mb-3 font-semibold">Add member</h2>
           <form onSubmit={create} className="grid gap-2 md:grid-cols-5">
@@ -139,6 +145,7 @@ export default function Team() {
           <p className="mt-2 text-xs text-muted">Cashiers use the till, bookings and customers. Staff only clock in and ask for leave. Viewers can only look. Managers handle reviews and the shop. Owners also manage staff and settings. Share passwords through a secure channel. A new member gets an email and must confirm it before signing in.</p>
           {msg && <p role="status" className="mt-2 text-sm text-muted">{msg}</p>}
         </section>
+        </Sheet>
       )}
 
       {admin && <Branches list={branches} free={free} reload={reload} />}

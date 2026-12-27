@@ -1,6 +1,8 @@
 "use client";
 import { useDeferredValue, useRef, useState } from "react";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz, waLink, when } from "@/components/biz";
+import { Fab, Skeleton } from "@/components/Mobile";
+import { Sheet } from "@/components/Sheet";
 
 type C = { id: number; name: string; phone: string | null; email: string | null; notes: string | null; spent: number; owed: number; visits: number; last_booking: string | null };
 type Hist = { sales: { id: number; number: number; total: number; created_at: string; voided_at: string | null; items: string | null; owed: number }[]; bookings: { id: number; starts_at: string; status: string; service: string | null }[] };
@@ -18,7 +20,7 @@ function History({ id, onPaid }: { id: number; onPaid: () => void }) {
     ref.current[key] ||= `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     if (await act({ action: "payment.add", ref: ref.current[key], saleId: s.id, amount: value, method })) onPaid();
   }
-  if (!data) return <p className="w-full text-sm text-muted">Loading…</p>;
+  if (!data) return <Skeleton rows={1} />;
   if (!data.sales.length && !data.bookings.length) return <p className="w-full text-sm text-muted">No purchases or bookings yet.</p>;
   return (
     <ul className="pop w-full divide-y divide-line border-t border-line text-sm">
@@ -46,8 +48,9 @@ export default function Customers() {
   }
   return (
     <BizPage active="customers" title="Customers" hint="Contacts, what they spent and when they last booked." error={error}
-      actions={<div className="flex flex-wrap gap-2">{data?.role === "admin" && <a download className={quiet} href="/api/biz/export?kind=customers">Download (CSV)</a>}{canEdit && <button className={primary} onClick={() => { setF(empty); setOpen(!open); }}>{open ? "Close" : "Add customer"}</button>}</div>}>
+      actions={<div className="flex flex-wrap gap-2">{data?.role === "admin" && <a download className={quiet} href="/api/biz/export?kind=customers">Download (CSV)</a>}{canEdit && <button className={`${primary} max-lg:hidden`} onClick={() => { setF(empty); setOpen(!open); }}>{open ? "Close" : "Add customer"}</button>}</div>}>
       {open && (
+        <Sheet title={f.id ? "Edit customer" : "Add customer"} onClose={() => setOpen(false)}>
         <form onSubmit={save} className={`${card} pop grid gap-3 sm:grid-cols-2`}>
           <label className="text-xs text-muted">Name<input required maxLength={80} className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label className="text-xs text-muted">Phone / WhatsApp<input inputMode="tel" maxLength={30} className={input} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
@@ -55,8 +58,11 @@ export default function Customers() {
           <label className="text-xs text-muted">Notes<input maxLength={1000} className={input} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
           <div><button className={primary} disabled={busy}>Save</button></div>
         </form>
+        </Sheet>
       )}
-      <input className={input} placeholder="Search name or phone…" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="under-bar"><input className={input} placeholder="Search name or phone…" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {!data && !error && <Skeleton />}
+      {canEdit && !open && <Fab label="Add customer" onClick={() => { setF(empty); setOpen(true); }} />}
       <ul className="space-y-2">
         {data?.customers.length === 0 && <li className={`${card} text-sm text-muted`}>{q ? "No customer matches." : "No customers yet. Add one, or they appear from online bookings."}</li>}
         {data?.customers.map((c) => (

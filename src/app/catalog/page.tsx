@@ -6,6 +6,8 @@ import { randomCode } from "@/lib/barcode";
 import { shrinkPhoto } from "@/lib/photo";
 import { BarcodeLabels } from "@/components/BarcodeLabels";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
+import { Fab, Skeleton } from "@/components/Mobile";
+import { Sheet } from "@/components/Sheet";
 
 type Item = { id: number; name: string; sku: string | null; kind: "product" | "service"; price: number; cost: number; stock: number | null; duration_min: number | null; active: boolean; photo: number | null };
 const photoUrl = (i: { id: number; photo: number | null }) => `/api/biz/photo?id=${i.id}&v=${i.photo}`;
@@ -20,9 +22,10 @@ export default function Catalog() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const ok = await act({ action: "item.save", id: f.id || undefined, name: f.name, sku: f.sku, kind: f.kind, price: Number(f.price), cost: Number(f.cost) || 0, stock: num(f.stock), stockWas: f.id ? stockWas : undefined, duration: num(f.duration), active: f.active, photo: f.photo });
-    if (ok) setF(empty);
+    if (ok) { setF(empty); setAdding(false); }
   }
   const [note, setNote] = useState("");
+  const [adding, setAdding] = useState(false);
   const [labels, setLabels] = useState<Item[] | null>(null);
   const [photoError, setPhotoError] = useState("");
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -52,6 +55,7 @@ export default function Catalog() {
   return (
     <BizPage active="catalog" title="Products & services" hint="What you sell. Services can also be booked." error={error}>
       {admin && (
+        <Sheet title={f.id ? "Edit item" : "Add item"} open={adding} onClose={() => { setAdding(false); setF(empty); }}>
         <form onSubmit={save} className={`${card} grid gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
           <label className="text-xs text-muted sm:col-span-2">Name<input required maxLength={80} className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <div className="text-xs text-muted"><label htmlFor="sku">Barcode or code</label>
@@ -73,7 +77,10 @@ export default function Catalog() {
           </div>
           <div className="flex gap-2 self-end"><button className={primary} disabled={busy}>{f.id ? "Save changes" : "Add item"}</button>{f.id > 0 && <button type="button" className={quiet} onClick={() => setF(empty)}>Cancel</button>}</div>
         </form>
+        </Sheet>
       )}
+      {admin && !adding && <Fab label="Add item" onClick={() => { setF(empty); setAdding(true); }} />}
+      {!data && !error && <Skeleton />}
       {admin && (
         <section className={`${card} space-y-2`}>
           <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +101,7 @@ export default function Catalog() {
               <img src={photoUrl(i)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover" />)}
             <div className="min-w-0 grow"><div className="font-semibold">{i.name}</div><div className="text-sm text-muted">{money(i.price, data.settings.currency)} · {i.kind}{i.stock != null && <span className={i.stock <= 5 ? "font-semibold text-red-700" : ""}> · {i.stock} in stock</span>}{i.duration_min ? ` · ${i.duration_min} min` : ""}{!i.active && " · hidden"}</div></div>
             {i.sku && <button className={quiet} aria-label={`Barcode label for ${i.name}`} onClick={() => setLabels([i])}>Barcode</button>}
-            {admin && <button className={quiet} onClick={() => { setPhotoError(""); setStockWas(i.stock); setF({ id: i.id, name: i.name, sku: i.sku ?? "", kind: i.kind, price: String(i.price), cost: String(i.cost), stock: i.stock == null ? "" : String(i.stock), duration: i.duration_min ? String(i.duration_min) : "", active: i.active, photo: undefined, shown: i.photo != null ? photoUrl(i) : "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>}
+            {admin && <button className={quiet} onClick={() => { setAdding(true); setPhotoError(""); setStockWas(i.stock); setF({ id: i.id, name: i.name, sku: i.sku ?? "", kind: i.kind, price: String(i.price), cost: String(i.cost), stock: i.stock == null ? "" : String(i.stock), duration: i.duration_min ? String(i.duration_min) : "", active: i.active, photo: undefined, shown: i.photo != null ? photoUrl(i) : "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>}
           </li>
         ))}
       </ul>

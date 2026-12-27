@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BizPage, card, input, money, primary, quiet, useBiz } from "@/components/biz";
 import { ReceiptPaper, type ReceiptDesign } from "@/components/ReceiptPaper";
 import { shrinkPhoto } from "@/lib/photo";
+import { Skeleton } from "@/components/Mobile";
 
 const SAMPLE = { number: 128, lines: [{ name: "Haircut", qty: 1, price: 12 }, { name: "Hair tonic", qty: 2, price: 4 }], discount: 0, service: 0, tax: 0, total: 20, paid: 25, owed: 0, method: "cash", staff: "Sari" };
 
@@ -10,7 +11,7 @@ export default function ReceiptDesignPage() {
   const { data, error, busy, act } = useBiz<{ design: ReceiptDesign | null; logo: string | null }>("receipt-design");
   return (
     <BizPage active="receipt" title="Receipt design" hint="What your printed receipt looks like." error={error}>
-      {data ? <Editor key="editor" data={data} busy={busy} act={act} /> : <p className="text-sm text-muted">Loading...</p>}
+      {data ? <Editor key="editor" data={data} busy={busy} act={act} /> : <Skeleton />}
     </BizPage>
   );
 }

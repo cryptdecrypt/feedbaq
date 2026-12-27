@@ -20,6 +20,7 @@ const FEATURES: [string, string][] = [
   ["Employees", "Owner, manager, viewer, cashier and staff roles. Clock in and out, lateness, optional location check, leave requests and approval, monthly summary."],
   ["Shifts and requests", "Weekly shift schedule, shift swaps, overtime, expense claims and salary loans with owner approval."],
   ["Payroll and branches", "Monthly payslips from salary, overtime, claims, late days, unpaid leave and loans. Branches with their own clock-in location and sales totals. Paid plans and self-hosted servers."],
+  ["Phone app", "On a phone the app has bottom tabs and swipe-down sheets. Add it to the home screen to open it full screen, with pull to refresh. It needs an internet connection."],
   ["Reports and records", "Sales, expenses and best sellers, CSV and Google Sheets export, audit log."],
 ];
 

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BizPage, amount, card, input, money, primary, quiet, useBiz } from "@/components/biz";
+import { Skeleton } from "@/components/Mobile";
 
 type R = { sales: number; revenue: number; cost: number; expenses: number; tax: number; service: number; owed: number; byBranch: { name: string; n: number; amount: number }[]; byStaff: { staff: string; n: number; amount: number }[]; shifts: { id: number; opened_at: string; closed_at: string; counted: number; expected: number; by: string | null }[]; daily: { day: string; revenue: number }[]; top: { name: string; qty: number; amount: number }[]; low: { name: string; stock: number }[]; byMethod: { method: string; n: number; amount: number }[]; expenseList: { id: number; label: string; amount: number; date: string }[] };
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -19,10 +20,11 @@ export default function Reports() {
   return (
     <BizPage active="reports" title="Reports" hint="Sales, expenses and an estimate of profit." error={error}
       actions={<div className="flex flex-wrap gap-2">{data?.role === "admin" && !data.free && <a download className={quiet} href="/api/biz/export?kind=sales">Download sales (CSV)</a>}<select aria-label="Period" className={`${input} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={1}>Today</option><option value={7}>Last 7 days</option><option value={30} disabled={data?.free}>Last 30 days</option><option value={365} disabled={data?.free}>Last 12 months</option></select></div>}>
+      {!data && !error && <Skeleton />}
       {data && (
         <>
           {data.free && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm">The Free plan shows the last 7 days. Your older sales are kept. <Link href="/billing" className="font-semibold text-brand underline">Upgrade to see them and download your sales</Link>.</p>}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <section className="snap-row grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[["Revenue", fmt(data.revenue)], ["Sales", String(data.sales)], ["Expenses", fmt(data.expenses)], ["Estimated profit", fmt(data.revenue - data.tax - data.cost - data.expenses)]].map(([l, v]) => (
               <div key={l} className={card}><div className="text-xs text-muted">{l}</div><div className="mt-1 font-display text-2xl font-bold break-words">{v}</div></div>
             ))}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { BizPage, card, money, primary, quiet, useBiz, when } from "@/components/biz";
 import type { Overview } from "@/lib/overview";
+import { Skeleton } from "@/components/Mobile";
 
 type H = Overview & { sales: number; revenue: number; todo: number; reviews: number; items: number; customers: number; allSales: number;
   bookings: { id: number; starts_at: string; staff: string | null; customer: string | null; service: string | null }[]; low: { name: string; stock: number }[] };
@@ -16,7 +17,7 @@ const weekday = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString
 
 export default function Home() {
   const { data, error } = useBiz<H>("home");
-  if (!data) return <BizPage active="home" title="Overview" hint="Loading…" error={error}>{null}</BizPage>;
+  if (!data) return <BizPage active="home" title="Overview" hint="Loading…" error={error}>{error ? null : <Skeleton />}</BizPage>;
   const fmt = (n: number) => money(n, data.settings.currency);
   const steps = [
     { done: data.items > 0, label: "Add what you sell", href: "/catalog" },

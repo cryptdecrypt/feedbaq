@@ -22,6 +22,12 @@ export function AssistantWidget() {
   const input = useRef<HTMLInputElement>(null);
   // Show the newest question at the top, so its answer is read from the first word.
   useEffect(() => { if (box.current && asked.current) box.current.scrollTop = asked.current.offsetTop - 8; }, [msgs, open]);
+  // The phone menu in the app opens the chat, where the floating button is hidden.
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener("baqi:open", show);
+    return () => window.removeEventListener("baqi:open", show);
+  }, []);
   if (HIDDEN.test(path)) return null;
 
   const i = lang === "id" ? 1 : 0;
@@ -40,7 +46,7 @@ export function AssistantWidget() {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 print:hidden" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+    <div className="baqi pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 print:hidden" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
       {open && (
         <section aria-label="Baqi, the Feedbaq assistant" className="pointer-events-auto flex h-[min(34rem,calc(100dvh-6.5rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-line bg-white text-foreground shadow-2xl shadow-indigo-900/20">
           <header className="flex items-center justify-between gap-3 bg-[var(--ink)] px-4 py-3 text-white">
@@ -69,7 +75,7 @@ export function AssistantWidget() {
           </form>
         </section>
       )}
-      <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Close chat" : "Open chat"} className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-white shadow-xl shadow-indigo-900/30 transition-transform hover:scale-105 motion-reduce:transition-none">
+      <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Close chat" : "Open chat"} className="baqi-button pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-white shadow-xl shadow-indigo-900/30 transition-transform hover:scale-105 motion-reduce:transition-none">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z" /><path d="M9 11h.01M13 11h.01M17 11h.01" /></>}</svg>
       </button>
     </div>
