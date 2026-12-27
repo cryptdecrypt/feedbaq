@@ -1,12 +1,13 @@
 import { createSign, createPrivateKey, sign as cryptoSign } from "node:crypto";
 import type { Row } from "@/lib/importer";
+import { safeGet } from "@/lib/safefetch";
 
 /**
  * Connectors that use credentials the customer creates on the platform itself (no partner approval needed on our side).
  * They only appear in the app when listed in CONNECTORS_ENABLED, which is set after a connector passed a test with a real account.
  */
-export type ConnectorType = "appstore_connect" | "google_play" | "trustpilot";
-export const CONNECTORS: ConnectorType[] = ["appstore_connect", "google_play", "trustpilot"];
+export type ConnectorType = "appstore_connect" | "google_play" | "trustpilot" | "woocommerce";
+export const CONNECTORS: ConnectorType[] = ["appstore_connect", "google_play", "trustpilot", "woocommerce"];
 export const enabledConnectors = (): ConnectorType[] =>
   (process.env.CONNECTORS_ENABLED ?? "").split(",").map((s) => s.trim()).filter((s): s is ConnectorType => (CONNECTORS as string[]).includes(s));
 
@@ -81,4 +82,32 @@ export async function fetchTrustpilotReviews(businessUnitId: string, apiKey: str
     const title = (x.title ?? "").trim(), body = (x.text ?? "").trim();
     return { text: title && body ? `${title}. ${body}` : body || title, rating: x.stars ?? null, createdAt: x.createdAt ? new Date(x.createdAt) : null };
   }).filter((x) => x.text) };
+}
+
+// ---- WooCommerce: product reviews from the customer's own store with a read-only REST API key
+export type WooCreds = { key: string; secret: string };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", hellip: "…" };
+/** WooCommerce returns the review as HTML. */
+const plainText = (html: string) => html.replace(/<[^>]*>/g, " ")
+  .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
+    const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+  })
+  .replace(/\s+/g, " ").trim();
+/** Reviewer names and email addresses in the response are dropped: only text, rating and date are kept. */
+export async function fetchWooReviews(storeUrl: string, c: WooCreds): Promise<Res<Row>> {
+  if (!storeUrl.startsWith("https://")) return { ok: false, error: "The store address must start with https://" };
+  const g = await safeGet(`${storeUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products/reviews?per_page=100`, 5_000_000, `Basic ${Buffer.from(`${c.key}:${c.secret}`).toString("base64")}`);
+  if (!g.ok) {
+    if (g.status === 401 || g.status === 403) return { ok: false, error: "The store rejected the API key. Create a key with Read permission under WooCommerce, Settings, Advanced, REST API." };
+    if (g.status === 404) return { ok: false, error: "No WooCommerce API at that address. Check the store address and that permalinks are not set to Plain." };
+    return { ok: false, error: g.status ? `The store answered with status ${g.status}.` : g.error.replace("link", "store address") };
+  }
+  let j: unknown;
+  try { j = JSON.parse(g.text); } catch { j = null; }
+  if (!Array.isArray(j)) return { ok: false, error: "That address did not return WooCommerce reviews." };
+  return { ok: true, rows: (j as { review?: string; rating?: number; date_created_gmt?: string }[]).map((x) => ({
+    text: plainText(String(x.review ?? "")), rating: x.rating || null, createdAt: x.date_created_gmt ? new Date(`${x.date_created_gmt}Z`) : null,
+  })).filter((x) => x.text) };
 }

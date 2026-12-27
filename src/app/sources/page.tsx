@@ -9,11 +9,12 @@ type Src = { id: number; type: string; name: string; every_minutes: number; enab
 type List = { sources: Src[]; connectors: string[]; plan: string; hosted: boolean; max: number };
 
 const EVERY: Record<number, string> = { 60: "Every hour", 1440: "Every day", 10080: "Every week" };
-const LABEL: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_play: "Google Play", trustpilot: "Trustpilot" };
+const LABEL: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_play: "Google Play", trustpilot: "Trustpilot", woocommerce: "WooCommerce" };
 const HELP: Record<string, string> = {
   appstore_connect: "In App Store Connect: Users and Access → Integrations → App Store Connect API → generate a key with the Customer Support role. Paste the Issuer ID, Key ID and the contents of the .p8 file.",
   google_play: "In Google Cloud create a service account and a JSON key, then in Play Console → Users and permissions invite its email with the 'Reply to reviews' permission. Google only shares reviews from the last 7 days.",
   trustpilot: "From your Trustpilot Business account, use your API key and your Business Unit ID.",
+  woocommerce: "In your store admin open WooCommerce, Settings, Advanced, REST API. Add a key with Read permission and paste both parts here.",
 };
 const ago = (s: string | null) => {
   if (!s) return "not yet";
@@ -26,7 +27,7 @@ export default function SourcesPage() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState("feed_url");
-  const blank = { name: "", url: "", appId: "", issuerId: "", keyId: "", privateKey: "", packageName: "", serviceAccount: "", businessUnitId: "", apiKey: "", every: "daily" };
+  const blank = { name: "", url: "", appId: "", issuerId: "", keyId: "", privateKey: "", packageName: "", serviceAccount: "", businessUnitId: "", apiKey: "", storeUrl: "", consumerKey: "", consumerSecret: "", every: "daily" };
   const [f, setF] = useState(blank);
   useEffect(() => { const k = new URLSearchParams(window.location.search).get("add"); if (k) Promise.resolve().then(() => setKind(k)); }, []);
   const load = useCallback(async () => { const r = await api<List>("/api/sources"); if (r.ok) setD(r.data); }, []);
@@ -38,6 +39,7 @@ export default function SourcesPage() {
     const body = kind === "feed_url" ? { type: kind, name, url: f.url, every }
       : kind === "appstore_connect" ? { type: kind, name, appId: f.appId, issuerId: f.issuerId, keyId: f.keyId, privateKey: f.privateKey, every }
       : kind === "google_play" ? { type: kind, name, packageName: f.packageName, serviceAccount: f.serviceAccount, every }
+      : kind === "woocommerce" ? { type: kind, name, storeUrl: f.storeUrl, consumerKey: f.consumerKey, consumerSecret: f.consumerSecret, every }
       : { type: kind, name, businessUnitId: f.businessUnitId, apiKey: f.apiKey, every };
     const r = await api<{ id?: number; error?: string }>("/api/sources", jsonInit("POST", body));
     if (r.ok && r.data.id) {
@@ -118,6 +120,10 @@ export default function SourcesPage() {
           {kind === "google_play" && (<>
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Package name</span><input className={input} value={f.packageName} onChange={(e) => setF({ ...f, packageName: e.target.value })} placeholder="com.example.app" /></label>
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Service account key (JSON file contents)</span><textarea rows={5} className={input} value={f.serviceAccount} onChange={(e) => setF({ ...f, serviceAccount: e.target.value })} autoComplete="off" /></label></>)}
+          {kind === "woocommerce" && (<>
+            <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Store address</span><input className={input} value={f.storeUrl} onChange={(e) => setF({ ...f, storeUrl: e.target.value })} placeholder="https://shop.example.com" /></label>
+            <label className="text-sm"><span className="mb-1 block font-medium">Consumer key</span><input className={input} value={f.consumerKey} onChange={(e) => setF({ ...f, consumerKey: e.target.value })} placeholder="ck_..." autoComplete="off" /></label>
+            <label className="text-sm"><span className="mb-1 block font-medium">Consumer secret</span><input type="password" className={input} value={f.consumerSecret} onChange={(e) => setF({ ...f, consumerSecret: e.target.value })} placeholder="cs_..." autoComplete="off" /></label></>)}
           {kind === "trustpilot" && (<>
             <label className="text-sm"><span className="mb-1 block font-medium">Business Unit ID</span><input className={input} value={f.businessUnitId} onChange={(e) => setF({ ...f, businessUnitId: e.target.value })} /></label>
             <label className="text-sm"><span className="mb-1 block font-medium">API key</span><input type="password" className={input} value={f.apiKey} onChange={(e) => setF({ ...f, apiKey: e.target.value })} autoComplete="off" /></label></>)}

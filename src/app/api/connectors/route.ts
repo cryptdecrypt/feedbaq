@@ -28,6 +28,7 @@ export async function GET() {
       appstore_connect: { name: "App Store", desc: "Pull customer reviews of your iOS app with your App Store Connect API key." },
       google_play: { name: "Google Play", desc: "Pull reviews of your Android app (last 7 days) with a Play Console service account." },
       trustpilot: { name: "Trustpilot", desc: "Pull your Trustpilot reviews with your business API key." },
+      woocommerce: { name: "WooCommerce", desc: "Pull product reviews from your WooCommerce store with a read-only API key." },
     };
     for (const k of [...a.live, ...a.beta]) tiles.push({ key: k, ...defs[k], group: "Review sources", href: `/sources?add=${k}`, action: "Connect", connected: counts.get(k) ?? 0, beta: a.beta.includes(k) || betaLabel.includes(k) });
   }

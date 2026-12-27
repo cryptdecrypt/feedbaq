@@ -4,7 +4,7 @@ import { db, ensureSchema } from "@/db";
 
 export const dynamic = "force-dynamic";
 type S = { id: number; workspace: string; type: string; name: string; enabled: boolean; last_status: string | null; last_error: string | null; last_run_at: string | null; total_new: number };
-const TYPE: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_play: "Google Play", trustpilot: "Trustpilot" };
+const TYPE: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_play: "Google Play", trustpilot: "Trustpilot", woocommerce: "WooCommerce" };
 
 export default async function Connectors() {
   const gate = await requireOps();

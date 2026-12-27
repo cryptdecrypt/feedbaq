@@ -32,6 +32,7 @@ const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("appstore_connect"), name: nm, appId: z.string().trim().regex(/^\d{5,15}$/), issuerId: z.string().trim().regex(/^[0-9a-fA-F-]{36}$/), keyId: z.string().trim().regex(/^[A-Z0-9]{10}$/), privateKey: z.string().trim().max(4000), every }),
   z.object({ type: z.literal("google_play"), name: nm, packageName: z.string().trim().regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/), serviceAccount: z.string().trim().max(10000), every }),
   z.object({ type: z.literal("trustpilot"), name: nm, businessUnitId: z.string().trim().regex(/^[0-9a-f]{24}$/i), apiKey: z.string().trim().regex(/^[A-Za-z0-9]{20,64}$/), every }),
+  z.object({ type: z.literal("woocommerce"), name: nm, storeUrl: z.string().trim().max(300), consumerKey: z.string().trim().regex(/^ck_[0-9a-f]{40}$/), consumerSecret: z.string().trim().regex(/^cs_[0-9a-f]{40}$/), every }),
 ]);
 
 export async function POST(req: Request) {
@@ -58,6 +59,10 @@ export async function POST(req: Request) {
     try { sa = JSON.parse(d.serviceAccount); } catch { return NextResponse.json({ error: "The service account file is not valid JSON." }, { status: 400 }); }
     if (!sa.client_email || !sa.private_key) return NextResponse.json({ error: "The service account file needs client_email and private_key." }, { status: 400 });
     name = d.name || `Google Play ${d.packageName}`; config = { packageName: d.packageName, serviceAccount: sa.client_email }; secret = JSON.stringify({ client_email: sa.client_email, private_key: sa.private_key });
+  } else if (d.type === "woocommerce") {
+    if (!URL.canParse(d.storeUrl) || !d.storeUrl.startsWith("https://")) return NextResponse.json({ error: "Paste your store address, starting with https://" }, { status: 400 });
+    const u = new URL(d.storeUrl);
+    name = d.name || `WooCommerce ${u.hostname}`; config = { storeUrl: u.origin + u.pathname.replace(/\/+$/, "") }; secret = JSON.stringify({ key: d.consumerKey, secret: d.consumerSecret });
   } else { name = d.name || "Trustpilot"; config = { businessUnitId: d.businessUnitId }; secret = d.apiKey; }
   // Validate by pulling once before saving, so a wrong key fails now instead of silently later.
   const t = await fetchSource({ type: d.type, config, secret: secret ? seal(secret) : null });

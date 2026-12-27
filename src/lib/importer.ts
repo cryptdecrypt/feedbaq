@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { db } from "@/db";
 import { feedback } from "@/db/schema";
 
-export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "api", "form"] as const;
+export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "woocommerce", "api", "form"] as const;
 export type Source = (typeof SOURCES)[number];
 
 const TEXT_COLS = ["text", "review", "content", "body", "comment", "feedback", "message", "review text", "review content", "review body", "ulasan"];

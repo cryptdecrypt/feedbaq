@@ -5,11 +5,11 @@ import { db } from "@/db";
 import { classifyPending } from "@/lib/pipeline";
 import { insertRows, parseDate, pickColumns, type Row } from "@/lib/importer";
 import { safeGet } from "@/lib/safefetch";
-import { fetchAppleReviews, fetchPlayReviews, fetchTrustpilotReviews, type AppleCreds, type ConnectorType, type PlayCreds } from "@/lib/connectors";
+import { fetchAppleReviews, fetchPlayReviews, fetchTrustpilotReviews, fetchWooReviews, type AppleCreds, type ConnectorType, type PlayCreds, type WooCreds } from "@/lib/connectors";
 import { open } from "@/lib/secrets";
 
 export type SourceType = "feed_url" | ConnectorType;
-const SOURCE_LABEL: Record<string, "csv" | "appstore" | "playstore" | "trustpilot"> = { feed_url: "csv", appstore_connect: "appstore", google_play: "playstore", trustpilot: "trustpilot" };
+const SOURCE_LABEL: Record<string, "csv" | "appstore" | "playstore" | "trustpilot" | "woocommerce"> = { woocommerce: "woocommerce", feed_url: "csv", appstore_connect: "appstore", google_play: "playstore", trustpilot: "trustpilot" };
 export const SCHEDULES = { hourly: 60, daily: 1440, weekly: 10080 } as const;
 export async function fetchFeedUrl(url: string): Promise<{ rows: Row[] } | { error: string }> {
   const g = await safeGet(url);
@@ -38,6 +38,7 @@ export async function fetchSource(s: Pick<Src, "type" | "config" | "secret">): P
   try {
     const r = s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
     : s.type === "google_play" ? await fetchPlayReviews(s.config.packageName, JSON.parse(plain) as PlayCreds)
+    : s.type === "woocommerce" ? await fetchWooReviews(s.config.storeUrl, JSON.parse(plain) as WooCreds)
     : await fetchTrustpilotReviews(s.config.businessUnitId, plain);
     return r.ok ? { rows: r.rows } : { error: r.error };
   } catch {
