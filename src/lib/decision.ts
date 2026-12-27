@@ -39,6 +39,9 @@ export const TH = {
   reply: 2.5, // urgency at which a reply is warranted even without the needs-reply flag
   suggestion: 0.8, // strong suggestion wins over praise/needs-reply when nothing is urgent
   praiseSentiment: 2.0,
+  // Friendly wording must not hide a question or a suggestion. In the Dec 2026 English set real praise never scored above 0.16 (suggestion) or 0.51 (needs reply).
+  praiseButAsks: 0.8,
+  praiseButSuggests: 0.4,
 };
 
 export function decide(x: DecisionInput): { decision: Decision; unsure: boolean } {
@@ -50,7 +53,7 @@ export function decide(x: DecisionInput): { decision: Decision; unsure: boolean 
   else if (u >= TH.escalateUrgency || (u >= TH.strongComplaint && c >= TH.strongComplaint) || (c >= TH.churnLeaving && s <= TH.angry)) decision = "escalate";
   else if (u >= TH.reply) decision = "reply";
   else if ((l.is_suggestion ?? 0) >= TH.suggestion) decision = "idea";
-  else if (praise) decision = "thank";
+  else if (praise) decision = (l.needs_human_reply ?? 0) >= TH.praiseButAsks ? "reply" : (l.is_suggestion ?? 0) >= TH.praiseButSuggests ? "idea" : "thank";
   else if (x.needsHuman) decision = "reply";
   else if ((l.is_suggestion ?? 0) >= T || x.category === "suggestion") decision = "idea";
   else decision = "none";
