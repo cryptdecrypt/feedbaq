@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { BIZ_LIMITS, type BizKind } from "@/lib/plan-limits";
+import { BIZ_LIMITS, DRAFT_LIMITS, REVIEW_LIMITS, type BizKind } from "@/lib/plan-limits";
 
 /** The plan used for limits (query must alias workspace as w): older Free workspaces count as "legacy". */
 export const planKey = sql`CASE WHEN w.plan = 'trial' AND w.legacy_free THEN 'legacy' ELSE w.plan END`;
 
 /** HOSTED=true turns on plan limits. Self-hosted installs are unlimited. */
 export const HOSTED = process.env.HOSTED === "true";
-const LIMITS: Record<string, number> = { trial: Number(process.env.TRIAL_LIMIT) || 100, legacy: 200, starter: 2000, pro: 15000, business: 50000 };
+const LIMITS: Record<string, number> = { ...REVIEW_LIMITS, trial: Number(process.env.TRIAL_LIMIT) || REVIEW_LIMITS.trial };
 export const SUSPENDED = "suspended";
 export const monthKey = () => new Date().toISOString().slice(0, 7);
 
@@ -16,7 +16,6 @@ export function monthlyLimit(plan: string): number | null {
   return HOSTED ? (LIMITS[plan] ?? LIMITS.trial) : null;
 }
 /** AI reply drafts per month. Every plan gets some, and higher plans never get fewer. Self-hosted installs are unlimited. */
-const DRAFT_LIMITS: Record<string, number> = { trial: 10, legacy: 10, starter: 100, pro: 1000, business: 5000 };
 export const draftLimit = (plan: string): number | null => (plan === SUSPENDED ? 0 : HOSTED ? (DRAFT_LIMITS[plan] ?? DRAFT_LIMITS.trial) : null);
 export async function usedDrafts(ws: number): Promise<number> {
   const r = await db.execute(sql`SELECT drafts FROM usage WHERE workspace_id = ${ws} AND month = ${monthKey()}`);

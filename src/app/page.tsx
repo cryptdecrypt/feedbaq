@@ -1,11 +1,11 @@
 import { AiSection } from "@/components/AiSection";
-import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind } from "@/lib/plan-limits";
 import Link from "next/link";
 import { Phone, Tablet } from "@/components/Devices";
 import { FlowDiagram } from "@/components/FlowDiagram";
 import { HeroSlides } from "@/components/HeroSlides";
 import { Logo } from "@/components/Logo";
-import { InsightsPanel, ProductPreviews, ReviewFan } from "@/components/ProductPreviews";
+import { Pricing } from "@/components/Pricing";
+import { InsightsPanel, ReviewFan } from "@/components/ProductPreviews";
 import { ProductShowcase } from "@/components/ProductShowcase";
 import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -29,18 +29,10 @@ const KEY: { d: Decision; when: string; quote: string }[] = [
   { d: "ignore", when: "Spam or unrelated. Out of your way.", quote: "Buy cheap followers now!!" },
 ];
 
-const PLANS = [
-  { n: "Free", p: "$0", vol: "100", best: "Trying it on your own business", more: "AI review analysis, 10 AI reply drafts, 1 source, daily sync, 2 team members, 7 days of sales reports. No card needed." },
-  { n: "Starter", p: "$7/mo", vol: "2,000", best: "One location or a small team", more: "Hourly sync, 100 AI reply drafts, unlimited team members, pay later and full sales history" },
-  { n: "Pro", p: "$17/mo", vol: "15,000", best: "Growing teams that reply at scale", more: "1,000 AI reply drafts a month in 7+ languages" },
-  { n: "Business", p: "$47/mo", vol: "50,000", best: "Multi-brand and high volume", more: "5,000 AI reply drafts, priority support, guided onboarding" },
-];
-
 const COMPARE = [
   ["What you pay for", "Each location or each seat", "One flat price per workspace"],
   ["Adding a teammate", "Often costs extra", "Unlimited on paid plans, at no extra cost"],
   ["Seeing the price", "Often after a sales call", "On this page"],
-  ["Monthly entry price", "From $25 a seat to $399, on published examples", "From $7, with a free plan"],
   ["Cashier, bookings and customers", "Usually a separate tool", "Included in every plan"],
 ];
 
@@ -138,11 +130,10 @@ export default function Landing() {
       <section id="how" className="mx-auto max-w-6xl px-6 py-12">
         <Reveal className="mx-auto max-w-2xl text-center">
           <div className={eyebrow}>How it works</div>
-          <h2 className={h2}>From raw reviews to a clear next step.</h2>
-          <p className="mt-3 text-muted">Connect once, and everything after runs on its own: new reviews are pulled on your schedule, decided and routed to your team.</p>
+          <h2 className={h2}>What happens to a review.</h2>
+          <p className="mt-3 text-muted">Connect a source once. New reviews are then pulled on your schedule and go through these five steps.</p>
         </Reveal>
-        <Reveal className="mt-14"><ProductPreviews /></Reveal>
-        <Reveal className="mt-16"><FlowDiagram /></Reveal>
+        <Reveal className="mt-10"><FlowDiagram /></Reveal>
       </section>
 
       <section id="sources" className="mx-auto max-w-6xl px-6 py-16">
@@ -243,41 +234,9 @@ export default function Landing() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <div className={eyebrow}>Pricing</div>
             <h2 className={h2}>AI in every plan. One flat price.</h2>
-            <p className="mt-3 text-muted">One flat monthly price per workspace, with unlimited team members on paid plans. No contract and no per-seat or per-location fees.</p>
+            <p className="mt-3 text-muted">Start free. Upgrade when you have more reviews than the free plan covers. No contract, no per-seat or per-location fees.</p>
           </Reveal>
-          <Reveal className="mt-12 overflow-x-auto rounded-3xl bg-white p-4 shadow-xl shadow-indigo-900/5 md:p-8">
-            <table className="w-full min-w-[640px] text-left">
-              <thead className="text-sm text-muted"><tr className="border-b border-line"><th className="py-3 pr-4 font-medium">Plan</th><th className="pr-4 font-medium">Price</th><th className="pr-4 font-medium">AI-analyzed reviews a month</th><th className="pr-4 font-medium">Best for</th><th className="font-medium">Also includes</th></tr></thead>
-              <tbody>
-                {PLANS.map((x) => (
-                  <tr key={x.n} className="border-b border-line align-baseline last:border-0">
-                    <td className="py-4 pr-4 font-display text-lg font-semibold">{x.n}</td>
-                    <td className="pr-4 text-lg font-semibold">{x.p}</td>
-                    <td className="pr-4 text-lg">{x.vol}</td>
-                    <td className="pr-4 text-[15px]">{x.best}</td>
-                    <td className="py-4 text-[15px] text-muted">{x.more}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Reveal>
-          <p className="mt-6 text-center text-sm text-muted">Pay yearly and save 20%: Starter $67, Pro $163, Business $451 per year.</p>
-          <div className="mt-4 text-center"><Link href="/signup" className={primary}>Start free</Link></div>
-          <h3 className="mt-10 text-xl font-bold">Cashier, bookings and customers, included in every plan</h3>
-          <p className="mt-1 text-sm text-muted">Monthly numbers reset on the 1st. Nothing you record is deleted, and the till never stops selling.</p>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-left text-sm">
-              <thead><tr className="border-b border-line text-xs text-muted"><th className="py-2 pr-4">Limit</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="pr-4">{h}</th>)}</tr></thead>
-              <tbody>
-                {(Object.keys(BIZ_LABEL) as BizKind[]).map((kind) => (
-                  <tr key={kind} className="border-b border-line last:border-0"><td className="py-3 pr-4 font-semibold">{BIZ_LABEL[kind]}</td>{(["trial", "starter", "pro", "business"] as const).map((p) => <td key={p} className="pr-4">{BIZ_LIMITS[p][kind].toLocaleString("en-US")}</td>)}</tr>
-                ))}
-                {PAID_ROWS.map(([label, ...cells]) => (
-                  <tr key={label} className="border-b border-line last:border-0"><td className="py-3 pr-4 font-semibold">{label}</td>{cells.map((c, i) => <td key={i} className="pr-4">{c}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Pricing />
 
           <Reveal className="mt-16 grid gap-5 md:grid-cols-3">
             {[["Start free, stay free", "100 AI-analyzed reviews every month at no cost, with no card and no expiry. Import your own reviews and judge the results before you spend anything."],

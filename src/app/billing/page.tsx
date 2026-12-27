@@ -1,5 +1,5 @@
 "use client";
-import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind } from "@/lib/plan-limits";
+import { BIZ_LABEL, BIZ_LIMITS, PAID_ROWS, type BizKind, USD_PLANS } from "@/lib/plan-limits";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { MidtransPlans } from "@/components/MidtransPlans";
@@ -13,11 +13,6 @@ type Cfg = { bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boole
   workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
-const PLANS = [
-  { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "100 AI reply drafts/month", "Hourly source sync", "Unlimited team members"] },
-  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "1,000 AI reply drafts/month", "Everything in Starter"] },
-  { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "5,000 AI reply drafts/month", "Priority support", "Guided onboarding"] },
-];
 
 function loadPaddle(): Promise<PaddleJs> {
   const w = window as unknown as { Paddle?: PaddleJs };
@@ -150,7 +145,7 @@ export default function Billing() {
                 <p className="w-full text-center text-xs text-muted">Type the code, then press a Choose button below. The discount is applied and shown in the payment window.</p>
               </div>
               <section className="grid gap-4 sm:grid-cols-3">
-                {PLANS.map((p) => {
+                {USD_PLANS.map((p) => {
                   const ann = yearly && !!cfg.yearlyPrices;
                   return (
                     <div key={p.key} className={`rounded-2xl border bg-white p-5 shadow-sm ${cfg.plan === p.key ? "border-brand ring-1 ring-brand" : "border-line"}`}>

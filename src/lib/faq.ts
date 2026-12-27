@@ -7,7 +7,11 @@ export const FAQ: [string, string][] = [
   ["Which languages work?", "English, Indonesian, German, Spanish, French, Japanese and Chinese. Other languages may work too: try your own reviews on the free plan."],
 ];
 
-FAQ.push(["How can I pay?", "With a credit or debit card, Apple Pay or PayPal, billed in US dollars and renewed monthly. Payments are handled by Paddle, our payment provider, which also issues the invoice and handles sales tax. You can cancel at any time."]);
+FAQ.push(["How can I pay?", "With a credit or debit card, Apple Pay or PayPal, billed in US dollars, monthly or yearly (yearly saves 20%), and renewed automatically until you cancel. Payments are handled by Paddle, our payment provider, which also issues the invoice and handles sales tax. You can cancel at any time."]);
+FAQ.push(
+  ["What happens when I reach my review limit?", "AI analysis pauses until the next month, or resumes right away if you upgrade. Your data stays, and the cashier keeps selling."],
+  ["Does it pull my Google reviews automatically?", "Not yet. Today you can put your Google review link on your review page and receipts, and bring reviews in through a Google Form or Sheet, the API or a CSV upload."],
+);
 FAQ.unshift(
   ["Is there a free trial?", "The Free plan does not expire. Every hosted workspace receives 100 AI-analyzed reviews each month for free, with no credit card required. Paid plans add volume, hourly sync, more AI reply drafts, unlimited team members, pay later and full sales history; Business also gets priority support."],
   ["What does the AI actually do?", "It reads each review and scores how the customer feels, how urgent it is and whether they may not come back. It spots spam, praise, questions and suggestions, tags your topics, recommends one next step (Escalate now, Reply, Log idea, Thank, No action or Ignore) and drafts a reply when you ask. You can see the scores behind every recommendation."],

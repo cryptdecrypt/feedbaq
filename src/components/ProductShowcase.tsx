@@ -18,7 +18,7 @@ const ITEMS: { key: string; name: string; line: string; icon: string; demo: Reac
   { key: "topics", name: "Topics and rules", line: "AI tags reviews with your own topics. Simple rules assign the urgent ones.", icon: "M5 7h14M5 12h14M5 17h9",
     demo: <><Row i={0} c={BLUE} tag="Topic">Waiting time</Row><Row i={1} c={BLUE} tag="Topic">Staff and service</Row><Row i={2} c={RED} tag="Rule">Very urgent reviews go to the owner.</Row></> },
   { key: "draft", name: "AI reply drafts", line: "Start each answer from a draft in the language of the review.", icon: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
-    demo: <><Row i={0} c={AMBER} tag="Review">Pesanan saya terlambat dua hari.</Row><Row i={1} c={GREEN} tag="Draft">Mohon maaf atas keterlambatannya. Silakan hubungi kami agar kami bantu periksa.</Row></> },
+    demo: <><Row i={0} c={AMBER} tag="Review">My order arrived two days late.</Row><Row i={1} c={GREEN} tag="Draft">Sorry for the delay. Please contact us so we can look into it.</Row></> },
   { key: "alerts", name: "Alerts and API", line: "Send urgent reviews to Telegram, Slack or Discord and connect your own tools.", icon: "M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",
     demo: <><Row i={0} c={RED} tag="Alert">New escalation posted to your team channel</Row><Row i={1} c={BLUE} tag="API">GET your reviews and next steps into your own dashboard</Row></> },
   { key: "team", name: "Team and audit", line: "Roles, a record of who did what, and unlimited seats on paid plans.", icon: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 11a2.5 2.5 0 100-5M18 14c2 .4 3 2 3 4",

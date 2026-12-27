@@ -22,3 +22,14 @@ export const PAID_ROWS: string[][] = [
   ["Sales report history", `${FREE_REPORT_DAYS} days`, "12 months", "12 months", "12 months"],
   ["Pay later and sales CSV download", "–", "✓", "✓", "✓"],
 ];
+
+/** Paid plan prices in US dollars, shown on the landing page and in Billing. Must match the prices configured in Paddle. */
+export const USD_PLANS = [
+  { key: "starter", name: "Starter", price: 7, yearly: 67, feats: ["2,000 reviews/month", "100 AI reply drafts/month", "Hourly source sync", "Unlimited team members"] },
+  { key: "pro", name: "Pro", price: 17, yearly: 163, feats: ["15,000 reviews/month", "1,000 AI reply drafts/month", "Everything in Starter"] },
+  { key: "business", name: "Business", price: 47, yearly: 451, feats: ["50,000 reviews/month", "5,000 AI reply drafts/month", "Priority support", "Guided onboarding"] },
+];
+
+/** AI-analyzed reviews and AI reply drafts per month, by plan. The server enforces these and the pricing page prints them. */
+export const REVIEW_LIMITS: Record<string, number> = { trial: 100, legacy: 200, starter: 2000, pro: 15000, business: 50000 };
+export const DRAFT_LIMITS: Record<string, number> = { trial: 10, legacy: 10, starter: 100, pro: 1000, business: 5000 };

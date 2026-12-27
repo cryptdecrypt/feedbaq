@@ -5,7 +5,6 @@ import { HeaderAuth } from "./HeaderAuth";
 const link = "hover:text-foreground";
 
 const PRODUCTS = [["inbox", "Decision inbox"], ["connect", "Connectors and import"], ["topics", "Topics and rules"], ["draft", "AI reply drafts"], ["alerts", "Alerts and API"], ["team", "Team and audit"], ["refer", "Referrals"], ["bugs", "Bug rewards"], ["pos", "Point of sale"], ["bookings", "Bookings and customers"]].map(([k, n]) => [n, `/#product-${k}`]);
-const PRICING = [["Plans", "/#pricing"], ["Refund policy", "/legal/refunds"]];
 
 /** Opens on hover and on keyboard focus. The label itself stays a normal link for touch screens. */
 function Menu({ label, href, items, cols = "w-56" }: { label: string; href: string; items: string[][]; cols?: string }) {
@@ -30,7 +29,7 @@ export function SiteHeader() {
         <div className="hidden gap-7 text-[15px] font-medium text-muted md:flex">
           <Menu label="Products" href="/#products" items={PRODUCTS} cols="grid w-[26rem] grid-cols-2" />
           <Link href="/#ai" className={link}>What the AI does</Link>
-          <Menu label="Pricing" href="/#pricing" items={PRICING} />
+          <Link href="/#pricing" className={link}>Pricing</Link>
           <Link href="/#faq" className={link}>FAQ</Link>
         </div>
         <div className="flex items-center gap-2 text-[15px]">
