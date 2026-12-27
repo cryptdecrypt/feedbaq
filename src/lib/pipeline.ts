@@ -5,12 +5,20 @@ import { getClassifier, JevError } from "@/lib/jev";
 import { buildQuestions, derive } from "@/lib/rubric";
 import { decide } from "@/lib/decision";
 import { maybeRewardReferral, takeBonus } from "@/lib/promo";
-import { addUsage, monthlyLimit, usedThisMonth } from "@/lib/plans";
+import { addUsage, monthlyLimit, planKey, usedThisMonth } from "@/lib/plans";
 import { applyRules } from "@/lib/rules";
 import { notifyEscalation } from "@/lib/notify";
 
-/** Classifies up to `batch` pending reviews of a workspace: decision, rules, escalation alert. Shared by the inbox button and the scheduler. */
 const running = new Map<number, Promise<unknown>>();
+
+/** Analyses newly arrived reviews until none are left or the plan limit is reached. Never throws: reviews just stay pending. */
+export async function classifyNew(ws: number) {
+  try {
+    const plan = ((await db.execute(sql`SELECT ${planKey} AS plan FROM workspace w WHERE w.id = ${ws}`)).rows[0] as { plan: string }).plan;
+    for (let i = 0; i < 20; i++) { const r = await classifyPending(ws, plan, 25); if (r.remaining === 0 || r.stopped || r.done === 0) break; }
+  } catch (e) { console.error("auto classify:", (e as Error).message); }
+}
+/** Classifies up to `batch` pending reviews of a workspace: decision, rules, escalation alert. Shared by the inbox button and the scheduler. */
 export function classifyPending(ws: number, plan: string, batch = 25) {
   const next = (running.get(ws) ?? Promise.resolve()).then(() => run(ws, plan, batch));
   running.set(ws, next.catch(() => {}));

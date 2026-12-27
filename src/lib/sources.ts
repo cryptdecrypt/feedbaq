@@ -1,8 +1,7 @@
 import Papa from "papaparse";
 import { sql } from "drizzle-orm";
-import { planKey } from "@/lib/plans";
 import { db } from "@/db";
-import { classifyPending } from "@/lib/pipeline";
+import { classifyNew } from "@/lib/pipeline";
 import { insertRows, parseDate, pickColumns, type Row } from "@/lib/importer";
 import { safeGet } from "@/lib/safefetch";
 import { fetchAppleReviews, fetchPlayReviews, fetchTrustpilotReviews, fetchWooReviews, type AppleCreds, type ConnectorType, type PlayCreds, type WooCreds } from "@/lib/connectors";
@@ -60,10 +59,7 @@ export async function runSource(s: Src): Promise<{ added: number; error?: string
   await db.execute(sql`UPDATE source_conn SET last_run_at = now(), last_status = ${error ? "error" : "ok"}, last_error = ${error ?? null}, last_new = ${added},
     total_new = total_new + ${added}, fail_count = ${fails}, enabled = ${fails < 5} WHERE id = ${s.id}`);
   if (!error && added > 0) {
-    try {
-      const plan = ((await db.execute(sql`SELECT ${planKey} AS plan FROM workspace w WHERE w.id = ${s.workspace_id}`)).rows[0] as { plan: string }).plan;
-      for (let i = 0; i < 8; i++) { const r = await classifyPending(s.workspace_id, plan, 25); if (r.remaining === 0 || r.stopped || r.done === 0) break; }
-    } catch { /* classification problems must not fail the pull; reviews stay pending */ }
+    await classifyNew(s.workspace_id);
   }
   return { added, error };
 }

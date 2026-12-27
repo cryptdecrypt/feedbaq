@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { audit, guard } from "@/lib/auth";
 import { csvResponse } from "@/lib/csv";
 import { SALES_HEAD, salesRows } from "@/lib/exports";
+import { overview } from "@/lib/overview";
 import { isGoogleReviewUrl } from "@/lib/google-review";
 import { FREE_REPORT_DAYS } from "@/lib/plan-limits";
 import { HOSTED, bizLimit, bizUsage } from "@/lib/plans";
@@ -127,7 +128,7 @@ export async function GET(req: Request, ctx: Ctx) {
         (SELECT count(*)::int FROM biz_customer WHERE workspace_id=${ws}) AS customers,
         (SELECT count(*)::int FROM biz_sale WHERE workspace_id=${ws}) AS "allSales"`);
       return NextResponse.json({
-        ...base, ...sum,
+        ...base, ...sum, ...(await overview(ws, s.timezone)),
         bookings: await rows(sql`SELECT b.id, b.starts_at, b.staff, c.name AS customer, i.name AS service FROM biz_booking b
           LEFT JOIN biz_customer c ON c.id=b.customer_id LEFT JOIN biz_item i ON i.id=b.item_id
           WHERE b.workspace_id=${ws} AND b.status='booked' AND (b.starts_at AT TIME ZONE ${s.timezone})::date = ${today} ORDER BY b.starts_at LIMIT 20`),

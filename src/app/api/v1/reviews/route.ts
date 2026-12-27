@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, ensureSchema } from "@/db";
 import { insertRows, parseDate } from "@/lib/importer";
+import { classifyNew } from "@/lib/pipeline";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,7 @@ const body = z.object({
   })).min(1).max(500),
 });
 
-/** Push reviews from any system: POST with `Authorization: Bearer fq_...`. They land in the inbox as "pending". */
+/** Push reviews from any system: POST with `Authorization: Bearer fq_...`. They are analysed in the background, within the plan limit. */
 export async function POST(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   if (!/^fq_[0-9a-f]{48}$/.test(token)) return NextResponse.json({ error: "Missing or invalid API key." }, { status: 401 });
@@ -39,5 +40,7 @@ export async function POST(req: Request) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Body must be {\"reviews\":[{\"text\":\"...\",\"rating\":1-5,\"date\":\"ISO date\"}]} with 1-500 items." }, { status: 400 });
   const out = await insertRows(ws, "api", p.data.reviews.map((x) => ({ text: x.text, rating: x.rating ?? null, createdAt: parseDate(x.date, "auto") })));
+  // Analysed in the background, so the caller is not kept waiting.
+  if (out.inserted > 0) void classifyNew(ws);
   return NextResponse.json(out);
 }
