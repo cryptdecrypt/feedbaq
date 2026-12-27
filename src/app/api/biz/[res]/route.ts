@@ -23,7 +23,9 @@ const id = z.coerce.number().int().positive();
 const local = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), sku: opt(40), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true) }),
+  z.object({ action: z.literal("item.save"), id: id.optional(), name: text(80).min(1), sku: opt(40), kind: z.enum(["product", "service"]), price: money, cost: money.default(0), stock: z.number().int().min(0).max(1_000_000).nullable().default(null), duration: z.number().int().min(5).max(1440).nullable().default(null), stockWas: z.number().int().nullable().optional(), active: z.boolean().default(true),
+    // A small JPEG made by the browser: a data address replaces the photo, null removes it, absent leaves it.
+    photo: z.string().max(300_000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/).nullable().optional() }),
   z.object({ action: z.literal("item.import"), items: z.array(z.object({ name: text(80).min(1), sku: text(40).nullable().optional(), kind: z.enum(["product", "service"]).optional(), price: money.optional(), cost: money.optional(), stock: z.number().int().min(0).max(1_000_000).nullable().optional(), duration: z.number().int().min(5).max(1440).nullable().optional(), active: z.boolean().optional() })).min(1).max(2000) }),
   z.object({ action: z.literal("customer.save"), id: id.optional(), name: text(80).min(1), phone: opt(30), email: opt(120), notes: opt(1000) }),
   z.object({ action: z.literal("customer.delete"), id }),
@@ -58,7 +60,8 @@ export async function GET(req: Request, ctx: Ctx) {
   const base = { settings: s, role: g.user.role, free };
   switch ((await ctx.params).res) {
     case "items":
-      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
+      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, cost::float8 AS cost, stock, duration_min, active,
+        (SELECT floor(extract(epoch FROM updated_at))::float8 FROM biz_item_photo p WHERE p.item_id = biz_item.id) AS photo FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
     case "customers": {
       const like = `%${(q.get("q") ?? "").slice(0, 60).replace(/[%_\\]/g, "\\$&")}%`;
       return NextResponse.json({ ...base, customers: await rows(sql`SELECT c.id, c.name, c.phone, c.email, c.notes,
@@ -197,7 +200,14 @@ export async function POST(req: Request) {
       const r = b.id
         ? await db.execute(sql`UPDATE biz_item SET name=${b.name}, sku=${b.sku}, kind=${b.kind}, price=${b.price}, cost=${b.cost}, stock=${b.stockWas !== undefined && b.stockWas === b.stock && b.kind === "product" ? sql`stock` : sql`${stock}`}, duration_min=${b.duration}, active=${b.active} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
         : await db.execute(sql`INSERT INTO biz_item (workspace_id, name, sku, kind, price, cost, stock, duration_min, active) VALUES (${ws}, ${b.name}, ${b.sku}, ${b.kind}, ${b.price}, ${b.cost}, ${stock}, ${b.duration}, ${b.active}) RETURNING id`);
-      return r.rows.length ? NextResponse.json({ ok: true }) : fail("Not found", 404);
+      if (!r.rows.length) return fail("Not found", 404);
+      const itemId = (r.rows[0] as { id: number }).id;
+      if (b.photo === null) await db.execute(sql`DELETE FROM biz_item_photo WHERE item_id=${itemId}`);
+      else if (b.photo) {
+        const data = Buffer.from(b.photo.slice(b.photo.indexOf(",") + 1), "base64");
+        await db.execute(sql`INSERT INTO biz_item_photo (item_id, data) VALUES (${itemId}, ${data}) ON CONFLICT (item_id) DO UPDATE SET data = excluded.data, updated_at = now()`);
+      }
+      return NextResponse.json({ ok: true });
     }
     case "item.import": {
       const cap = bizLimit(g.user.plan, "items");

@@ -31,7 +31,7 @@ export const AREAS = {
     about: "Point of sale, cash drawer, shifts, receipts, discounts, tax, pay later, saved orders, voiding, barcode",
     facts: [
       "Point of sale (menu): tap items or scan a barcode, choose the payment method and complete the sale. Feedbaq records payments; it does not process them.",
-      "Add items first under Products & services (price, cost, barcode, stock; leave stock empty to not track it). An admin can export the list as CSV and import a CSV there; items with the same barcode or name are updated.",
+      "Add items first under Products & services (price, cost, barcode, stock; leave stock empty to not track it). An admin can export the list as CSV and import a CSV there; items with the same barcode or name are updated. The Generate button makes a new barcode number, Barcode prints labels, and Add photo attaches a picture that also shows in the cashier.",
       "A shift records the cash in the drawer: open it with the starting cash and close it with the counted cash.",
       "Orders can be saved and finished later. The receipt can be sent by WhatsApp with a review link. Tax and service charge percentages are set in Business profile.",
       `Pay later with part payments needs a paid plan and a saved customer. Only an admin can cancel a sale; stock comes back. Free includes ${BIZ_LIMITS.trial.sales} sales a month.`,

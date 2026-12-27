@@ -42,13 +42,13 @@ export function AssistantWidget() {
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 print:hidden" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
       {open && (
-        <section aria-label="Feedbaq assistant" className="pointer-events-auto flex h-[min(34rem,calc(100dvh-6.5rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-line bg-white text-foreground shadow-2xl shadow-indigo-900/20">
+        <section aria-label="Baqi, the Feedbaq assistant" className="pointer-events-auto flex h-[min(34rem,calc(100dvh-6.5rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-line bg-white text-foreground shadow-2xl shadow-indigo-900/20">
           <header className="flex items-center justify-between gap-3 bg-[var(--ink)] px-4 py-3 text-white">
-            <div><p className="font-display text-base font-bold leading-tight">Feedbaq assistant</p><p className="text-xs text-white/70">{["Plans, features and support", "Paket, fitur, dan bantuan"][i]}</p></div>
+            <div><p className="font-display text-base font-bold leading-tight">Baqi</p><p className="text-xs text-white/70">{["Feedbaq assistant: plans, features, support", "Asisten Feedbaq: paket, fitur, bantuan"][i]}</p></div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-xl hover:bg-white/10">×</button>
           </header>
           <div ref={box} className="relative flex-1 space-y-3 overflow-y-auto p-4 text-sm" aria-live="polite">
-            <p className="max-w-[90%] rounded-2xl rounded-bl-sm bg-brand-soft px-3 py-2">{["Hi! Ask me about Feedbaq, or pick a question. Please do not type passwords or personal details.", "Halo! Tanya soal Feedbaq, atau pilih pertanyaan. Jangan ketik kata sandi atau data pribadi."][i]}</p>
+            <p className="max-w-[90%] rounded-2xl rounded-bl-sm bg-brand-soft px-3 py-2">{["Hi, I am Baqi! Ask me about Feedbaq, or pick a question. Please do not type passwords or personal details.", "Halo, saya Baqi! Tanya soal Feedbaq, atau pilih pertanyaan. Jangan ketik kata sandi atau data pribadi."][i]}</p>
             {msgs.map((m, k) => (
               <div key={k} ref={m.me && !msgs.slice(k + 1).some((x) => x.me) ? asked : undefined} className={m.me ? "flex justify-end" : ""}>
                 <div className={`max-w-[90%] break-words rounded-2xl px-3 py-2 leading-relaxed ${m.me ? "rounded-br-sm bg-brand text-white" : "rounded-bl-sm bg-brand-soft"}`}>

@@ -52,6 +52,8 @@ export function ensureBiz() {
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS service_pct NUMERIC(5,2) NOT NULL DEFAULT 0;
     ALTER TABLE biz_settings ADD COLUMN IF NOT EXISTS google_review_url TEXT;
     ALTER TABLE biz_item ADD COLUMN IF NOT EXISTS sku TEXT;
+    CREATE TABLE IF NOT EXISTS biz_item_photo (
+      item_id INTEGER PRIMARY KEY REFERENCES biz_item(id) ON DELETE CASCADE, data BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS biz_shift (
       id SERIAL PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
       user_id INTEGER REFERENCES app_user(id) ON DELETE SET NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ,

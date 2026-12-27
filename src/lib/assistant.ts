@@ -18,8 +18,8 @@ export const TOPICS = {
   greeting: {
     about: "Only a greeting, thanks or goodbye, with no question yet (hello, helo, hi, halo, selamat pagi, terima kasih)",
     q: ["Hello", "Halo"],
-    a: ["Hello! What would you like to know about Feedbaq? Ask how to do something, or pick a question below.",
-      "Halo! Mau tanya apa soal Feedbaq? Tanyakan cara melakukan sesuatu, atau pilih pertanyaan di bawah."],
+    a: ["Hello, Baqi here! What would you like to know about Feedbaq? Ask how to do something, or pick a question below.",
+      "Halo, Baqi di sini! Mau tanya apa soal Feedbaq? Tanyakan cara melakukan sesuatu, atau pilih pertanyaan di bawah."],
   },
   plans: {
     about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose",

@@ -7,7 +7,7 @@ import { api } from "@/lib/client";
 import { type Receipt, receiptMessage } from "@/lib/receipt";
 import { totals } from "@/lib/totals";
 
-type Item = { id: number; name: string; sku: string | null; kind: string; price: number; stock: number | null; active: boolean };
+type Item = { id: number; name: string; sku: string | null; kind: string; price: number; stock: number | null; active: boolean; photo: number | null };
 type Sale = { id: number; number: number; total: number; method: string; voided_at: string | null; created_at: string; customer: string | null; owed: number };
 type Line = { itemId: number; qty: number };
 type Hold = { id: number; name: string; lines: Line[]; created_at: string; customer_id: number | null; customer: string | null; phone: string | null; discount: number; staff: string | null; booking_id: number | null };
@@ -129,6 +129,8 @@ export default function Pos() {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {found.map((i) => (
                 <button key={i.id} onClick={() => add(i.id, 1)} disabled={i.stock === 0 || (i.stock != null && (cart[i.id] ?? 0) >= i.stock)} className={`${card} min-h-24 text-left transition-transform active:scale-[.97] disabled:opacity-40 ${cart[i.id] ? "ring-2 ring-brand" : "hover:border-brand"}`}>
+                  {i.photo != null && (/* eslint-disable-next-line @next/next/no-img-element -- a small private picture */
+                    <img src={`/api/biz/photo?id=${i.id}&v=${i.photo}`} alt="" loading="lazy" className="mb-2 aspect-[4/3] w-full rounded-lg object-cover" />)}
                   <span className="block font-semibold leading-snug">{i.name}</span>
                   <span className="mt-1 block text-sm text-brand">{fmt(i.price)}</span>
                   <span className="block text-xs text-muted">{i.stock != null ? `${i.stock} in stock` : i.kind}</span>
