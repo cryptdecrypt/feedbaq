@@ -151,6 +151,17 @@ export function ensureSchema() {
         note TEXT NOT NULL DEFAULT '', reward INTEGER NOT NULL DEFAULT 0, decided_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       CREATE INDEX IF NOT EXISTS bug_report_ws_idx ON bug_report(workspace_id, created_at);
+      CREATE TABLE IF NOT EXISTS ops_token (
+        id SERIAL PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at TIMESTAMPTZ NOT NULL, last_used TIMESTAMPTZ, revoked_at TIMESTAMPTZ
+      );
+      CREATE TABLE IF NOT EXISTS ops_proposal (
+        id SERIAL PRIMARY KEY, token_id INTEGER NOT NULL REFERENCES ops_token(id) ON DELETE CASCADE, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+        workspace_id INTEGER REFERENCES workspace(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT 'waiting', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), decided_at TIMESTAMPTZ
+      );
+      CREATE TABLE IF NOT EXISTS ops_note (
+        workspace_id INTEGER PRIMARY KEY REFERENCES workspace(id) ON DELETE CASCADE, note TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
       INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;
       INSERT INTO promo (code, bonus, max_uses, pro_days) VALUES ('PRO30', 0, 500, 30) ON CONFLICT (code) DO NOTHING;`,
     )

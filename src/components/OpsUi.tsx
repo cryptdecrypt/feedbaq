@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { currentUser } from "@/lib/auth";
 import { isOps } from "@/lib/ops";
 
-const NAV = [["/ops", "Overview"], ["/ops/workspaces", "Customers"], ["/ops/connectors", "Connectors"], ["/ops/bugs", "Bug reports"], ["/ops/orders", "Rupiah orders"]];
+const NAV = [["/ops", "Overview"], ["/ops/workspaces", "Customers"], ["/ops/connectors", "Connectors"], ["/ops/agents", "AI agents"], ["/ops/bugs", "Bug reports"], ["/ops/orders", "Rupiah orders"]];
 export const when = (d: string | Date | null) => (d ? new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) : "-");
 
 export function OpsNav() {
