@@ -2,6 +2,8 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { open } from "@/lib/secrets";
+import { sendTelegramTo } from "@/lib/telegram";
 
 function privateIp(ip: string) {
   if (ip.includes(":")) return !/^[23][0-9a-f]{3}:/i.test(ip) || /^2002:/i.test(ip); // only public IPv6; blocks loopback, local and IPv4-mapped forms
@@ -32,10 +34,15 @@ export async function sendWebhook(url: string, text: string): Promise<boolean> {
   } catch { return false; }
 }
 
+/** Tells every alert channel the workspace set up. One channel failing does not stop the other. */
 export async function notifyEscalation(workspaceId: number, review: string, rating: number | null) {
-  const r = await db.execute(sql`SELECT webhook_url AS url FROM workspace WHERE id = ${workspaceId}`);
-  const w = r.rows[0] as { url: string | null } | undefined;
-  if (!w?.url) return;
+  const r = await db.execute(sql`SELECT webhook_url AS url, telegram_token AS token, telegram_chat AS chat FROM workspace WHERE id = ${workspaceId}`);
+  const w = r.rows[0] as { url: string | null; token: string | null; chat: string | null } | undefined;
+  if (!w) return;
   const stars = rating ? ` (${rating}★)` : "";
-  await sendWebhook(w.url, `🚨 Escalate now${stars}: ${review.replace(/\s+/g, " ").slice(0, 280)}`);
+  const text = `🚨 Escalate now${stars}: ${review.replace(/\s+/g, " ").slice(0, 280)}`;
+  await Promise.allSettled([
+    w.url ? sendWebhook(w.url, text) : null,
+    w.token && w.chat ? (async () => sendTelegramTo(open(w.token!), w.chat!, text))() : null,
+  ]);
 }

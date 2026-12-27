@@ -5,7 +5,7 @@ import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
 
 export const runtime = "nodejs";
-const OK = ["app_store", "google_business", "trustpilot", "google_play", "shopee", "tiktok_shop", "tokopedia", "lazada", "amazon", "shopify", "tripadvisor"];
+const OK = ["app_store", "google_business", "trustpilot", "google_play", "shopee", "tiktok_shop", "tokopedia", "lazada", "amazon", "shopify", "tripadvisor", "gmail", "google_calendar", "google_drive", "google_docs", "google_sheets"];
 
 /** Customers vote for the connector they want next. */
 export async function POST(req: Request) {

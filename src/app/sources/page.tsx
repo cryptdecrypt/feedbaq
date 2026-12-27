@@ -3,6 +3,7 @@ import { isFree } from "@/lib/plan-limits";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { BrandIcon } from "@/components/BrandIcon";
 import { api, jsonInit } from "@/lib/client";
 
 type Src = { id: number; type: string; name: string; every_minutes: number; enabled: boolean; last_run_at: string | null; last_status: string | null; last_error: string | null; last_new: number; total_new: number };
@@ -103,7 +104,7 @@ export default function SourcesPage() {
         {d && d.connectors.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2" role="tablist">
             {["feed_url", ...d.connectors].map((k) => (
-              <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setMsg(""); }} className={`rounded-full border px-3 py-1 text-sm ${kind === k ? "border-brand bg-brand-soft text-brand" : "border-line hover:border-brand"}`}>{LABEL[k]}</button>
+              <button key={k} role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setMsg(""); }} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${kind === k ? "border-brand bg-brand-soft text-brand" : "border-line hover:border-brand"}`}><BrandIcon name={k} className="h-4 w-4" />{LABEL[k]}</button>
             ))}
           </div>
         )}

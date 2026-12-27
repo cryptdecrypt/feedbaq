@@ -59,6 +59,8 @@ export function ensureSchema() {
       );
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS legacy_free BOOLEAN NOT NULL DEFAULT true;
       ALTER TABLE workspace ALTER COLUMN legacy_free SET DEFAULT false;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS telegram_token TEXT;
+      ALTER TABLE workspace ADD COLUMN IF NOT EXISTS telegram_chat TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_sub_id TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_customer_id TEXT;
       ALTER TABLE workspace ADD COLUMN IF NOT EXISTS paddle_status TEXT;

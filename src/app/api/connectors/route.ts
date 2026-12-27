@@ -7,7 +7,7 @@ import { secretsConfigured } from "@/lib/secrets";
 
 export const runtime = "nodejs";
 
-export type Tile = { key: string; name: string; desc: string; group: "Review sources" | "Alerts" | "Developers"; href: string; action: string; connected: number | null; beta?: boolean };
+export type Tile = { key: string; name: string; desc: string; group: "Review sources" | "Alerts" | "Google apps" | "Marketplaces" | "Developers"; href: string; action: string; connected: number | null; beta?: boolean; soon?: boolean; wanted?: boolean };
 
 /** The connector gallery. Only things that work are listed; credential connectors appear once enabled (or as beta for owner accounts). */
 export async function GET() {
@@ -18,6 +18,7 @@ export async function GET() {
   const counts = new Map<string, number>();
   for (const r of (await db.execute(sql`SELECT type, count(*)::int AS n FROM source_conn WHERE workspace_id = ${ws} GROUP BY type`)).rows as { type: string; n: number }[]) counts.set(r.type, r.n);
   const hook = ((await db.execute(sql`SELECT webhook_url FROM workspace WHERE id = ${ws}`)).rows[0] as { webhook_url: string | null }).webhook_url;
+  const telegram = ((await db.execute(sql`SELECT telegram_token IS NOT NULL AS on FROM workspace WHERE id = ${ws}`)).rows[0] as { on: boolean }).on;
   const keys = ((await db.execute(sql`SELECT count(*)::int AS n FROM api_key WHERE workspace_id = ${ws}`)).rows[0] as { n: number }).n;
   const tiles: Tile[] = [
     { key: "feed_url", name: "Google Forms and Sheets", desc: "Pull new responses from a published Sheet or CSV link every hour, day or week.", group: "Review sources", href: "/sources?add=feed_url", action: "Connect", connected: counts.get("feed_url") ?? 0 },
@@ -35,8 +36,23 @@ export async function GET() {
   tiles.push(
     { key: "form", name: "Review page and QR", desc: "Customers scan a QR or open your link and their review lands in the Inbox.", group: "Review sources", href: "/business", action: "Get the link", connected: null },
     { key: "csv", name: "CSV upload", desc: "Upload a file once: exports from Trustpilot, Google Play, the App Store or any spreadsheet.", group: "Review sources", href: "/import", action: "Upload", connected: null },
+    ...(secretsConfigured() ? [{ key: "telegram", name: "Telegram", desc: "Get urgent reviews in a Telegram chat or group through your own bot.", group: "Alerts" as const, href: "/integrations#telegram", action: telegram ? "Manage" : "Set up", connected: telegram ? 1 : 0 }] : []),
     { key: "alerts", name: "Slack and Discord", desc: "Send escalations to a channel the moment a review needs a person.", group: "Alerts", href: "/integrations", action: hook ? "Manage" : "Set up", connected: hook ? 1 : 0 },
     { key: "api", name: "REST API", desc: "Push reviews from your booking tool, store or website with an API key.", group: "Developers", href: "/integrations", action: keys ? "Manage" : "Create key", connected: keys },
   );
+  // Planned connectors: nothing to authorize yet, a customer can only say they want one.
+  const wanted = new Set((await db.execute(sql`SELECT connector FROM connector_vote WHERE workspace_id = ${ws}`)).rows.map((r) => (r as { connector: string }).connector));
+  const soon: [string, string, Tile["group"], string][] = [
+    ["google_business", "Google reviews", "Review sources", "Pull the reviews of your shop's Google Business Profile."],
+    ["gmail", "Gmail", "Google apps", "Send receipts and review replies from your own Gmail address."],
+    ["google_calendar", "Google Calendar", "Google apps", "Put new bookings on your calendar."],
+    ["google_drive", "Google Drive", "Google apps", "Keep copies of your exports in your Drive."],
+    ["google_docs", "Google Docs", "Google apps", "Save review summaries as a document."],
+    ["google_sheets", "Google Sheets", "Google apps", "Send sales and reviews to a spreadsheet."],
+    ["shopee", "Shopee", "Marketplaces", "Pull product reviews from your Shopee shop."],
+    ["tiktok_shop", "TikTok Shop", "Marketplaces", "Pull product reviews from your TikTok Shop."],
+    ["tokopedia", "Tokopedia", "Marketplaces", "Pull product reviews from your Tokopedia shop."],
+  ];
+  for (const [key, name, group, desc] of soon) tiles.push({ key, name, desc, group, href: "", action: "Request", connected: null, soon: true, wanted: wanted.has(key) });
   return NextResponse.json({ tiles });
 }

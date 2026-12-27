@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { TelegramCard } from "@/components/TelegramCard";
 import { api, jsonInit } from "@/lib/client";
 
 type Key = { id: number; name: string; prefix: string; created_at: string; last_used_at: string | null };
@@ -67,6 +68,8 @@ export default function IntegrationsPage() {
           <button disabled={!saved} onClick={() => saveHook(true)} className={btn}>Remove</button>
         </div>
       </section>
+
+      <TelegramCard />
 
       <section className={card}>
         <h2 className="font-display text-xl font-bold">API keys</h2>
