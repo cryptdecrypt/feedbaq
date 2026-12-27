@@ -34,6 +34,7 @@ services:
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       MARKETING_HOST: ${MARKETING_HOST:-}
       APP_HOST: ${APP_HOST:-}
+      OPS_HOST: ${OPS_HOST:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -69,6 +70,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN:-localhost}
       APP_DOMAIN: ${APP_DOMAIN:-http://app.invalid}
+      OPS_DOMAIN: ${OPS_DOMAIN:-http://ops.invalid}
     ports: ["80:80", "443:443"]
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
   ollama:

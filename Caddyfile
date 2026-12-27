@@ -14,3 +14,9 @@ www.{$DOMAIN} {
 	encode gzip
 	reverse_proxy app:3000
 }
+
+# Optional: set OPS_DOMAIN (and OPS_HOST) to serve the operator dashboard on its own subdomain.
+{$OPS_DOMAIN:http://ops.invalid} {
+	encode gzip
+	reverse_proxy app:3000
+}

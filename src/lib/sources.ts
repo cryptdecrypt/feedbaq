@@ -35,10 +35,14 @@ export async function fetchSource(s: Pick<Src, "type" | "config" | "secret">): P
   if (!s.secret) return { error: "Credentials are missing. Remove this source and connect it again." };
   let plain: string;
   try { plain = open(s.secret); } catch { return { error: "Stored credentials could not be read. Connect this source again." }; }
-  const r = s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
+  try {
+    const r = s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
     : s.type === "google_play" ? await fetchPlayReviews(s.config.packageName, JSON.parse(plain) as PlayCreds)
     : await fetchTrustpilotReviews(s.config.businessUnitId, plain);
-  return r.ok ? { rows: r.rows } : { error: r.error };
+    return r.ok ? { rows: r.rows } : { error: r.error };
+  } catch {
+    return { error: "The platform did not answer as expected. Try again in a few minutes." };
+  }
 }
 
 /** Pull one source, store new reviews, then classify what arrived. Never throws. */
