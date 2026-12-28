@@ -12,6 +12,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SneakPeek } from "@/components/SneakPeek";
 import { DECISION_META, type Decision } from "@/lib/decision";
 import FAQ from "@/lib/faq";
+import { SUPPORT } from "@/lib/site";
 
 const btn = "inline-flex items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold transition";
 const primary = `${btn} bg-brand text-white shadow-lg shadow-indigo-600/25 hover:bg-brand-dark`;
@@ -84,7 +85,7 @@ const TYPES = [
 
 const FOOT = {
   Product: [["For your shop", "/#business"], ["For your team", "/#team"], ["AI decisions", "/#decisions"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
-  Resources: [["Docs", "/docs"], ["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
+  Resources: [["Docs", "/docs"], ["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", `mailto:${SUPPORT}`]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
 

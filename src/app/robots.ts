@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
+import { SITE } from "@/lib/site";
 
-const SITE = process.env.APP_URL || "https://feedbaq.my.id";
 
 export default function robots(): MetadataRoute.Robots {
   return {

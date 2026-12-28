@@ -1,3 +1,4 @@
+import { SITE } from "./site";
 export const mailConfigured = Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -5,7 +6,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const toHtml = (text: string) =>
   `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#111">${esc(text)
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')
-    .replace(/\n/g, "<br>")}<br><br><span style="color:#667">Feedbaq, feedbaq.my.id</span></div>`;
+    .replace(/\n/g, "<br>")}<br><br><span style="color:#667">Feedbaq, ${new URL(SITE).host}</span></div>`;
 
 /** Sends through Resend when configured. Otherwise returns false and the caller decides what to do. Failures are logged (status only, never secrets). */
 export async function sendMail(to: string, subject: string, text: string): Promise<boolean> {

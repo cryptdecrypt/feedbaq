@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (rateLimited(`assistant|${req.headers.get("x-forwarded-for") ?? "local"}`)) return fail("Too many questions. Try again in ten minutes, or use the buttons.", 429);
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) { day = today; asked = 0; written = 0; }
-  if (++asked > DAILY_CAP) return fail("The chat is busy today. Use the buttons, or email support@feedbaq.my.id.", 429);
+  if (++asked > DAILY_CAP) return fail(`The chat is busy today. Use the buttons, or email ${SUPPORT}.`, 429);
 
   const a = await choose(p.data.message, {
     topic: {
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     area: { type: "choice", instructions: "Which part of the software is the question about?", criteria: Object.fromEntries(Object.entries(AREAS).map(([k, x]) => [k, x.about])) },
     language: { type: "choice", instructions: "Which language is the text written in?", criteria: { indonesian: "Indonesian or Malay", english: "English or any other language" } },
   });
-  if (!a) return fail("The chat cannot answer right now. Use the buttons, or email support@feedbaq.my.id.", 503);
+  if (!a) return fail(`The chat cannot answer right now. Use the buttons, or email ${SUPPORT}.`, 503);
   const lang = a.language?.choice === "indonesian" ? "id" : "en";
   const sure = (a.topic?.confidence ?? 0) >= 0.4;
   const key = a.topic?.choice ?? null;

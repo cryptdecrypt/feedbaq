@@ -1,8 +1,9 @@
+import { SUPPORT } from "./site";
 /** The help chat's knowledge. Every answer is written here, so it cannot invent a price; numbers come from the plan limits. Safe in the browser. */
 import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, USD_PLANS } from "./plan-limits";
 
 export const REPO = "https://github.com/cryptdecrypt/feedbaq";
-export const SUPPORT = "support@feedbaq.my.id";
+export { SUPPORT };
 
 export type Lang = "en" | "id";
 type Link = [string, string];

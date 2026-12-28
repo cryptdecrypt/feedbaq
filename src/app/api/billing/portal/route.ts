@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
 import { paddleEnv } from "@/lib/paddle";
+import { SUPPORT } from "@/lib/site";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   await ensureSchema();
   const key = process.env.PADDLE_API_KEY;
   const w = (await db.execute(sql`SELECT paddle_customer_id AS c, paddle_sub_id AS s FROM workspace WHERE id = ${g.user.workspaceId}`)).rows[0] as { c: string | null; s: string | null };
-  if (!key || !w.c || !w.s) return NextResponse.json({ error: "Use the link in your Paddle receipt email, or write to support@feedbaq.my.id." }, { status: 503 });
+  if (!key || !w.c || !w.s) return NextResponse.json({ error: `Use the link in your Paddle receipt email, or write to ${SUPPORT}.` }, { status: 503 });
   const base = paddleEnv() === "production" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
   const res = await fetch(`${base}/customers/${encodeURIComponent(w.c)}/portal-sessions`, {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

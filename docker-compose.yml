@@ -14,7 +14,14 @@ services:
       interval: 5s
       retries: 10
   app:
-    build: .
+    build:
+      context: .
+      args:
+        APP_URL: ${APP_URL:-}
+        DASHBOARD_URL: ${DASHBOARD_URL:-}
+        APP_HOST: ${APP_HOST:-}
+        MARKETING_HOST: ${MARKETING_HOST:-}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
@@ -73,6 +80,10 @@ services:
       DOMAIN: ${DOMAIN:-localhost}
       APP_DOMAIN: ${APP_DOMAIN:-http://app.invalid}
       OPS_DOMAIN: ${OPS_DOMAIN:-http://ops.invalid}
+      OLD_DOMAIN: ${OLD_DOMAIN:-http://old.invalid}
+      OLD_APP_DOMAIN: ${OLD_APP_DOMAIN:-http://old-app.invalid}
+      NEW_DOMAIN: ${DOMAIN:-localhost}
+      NEW_APP_DOMAIN: ${APP_DOMAIN:-${DOMAIN:-localhost}}
     ports: ["80:80", "443:443"]
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
   ollama:

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
+import { SUPPORT } from "@/lib/site";
 
 type Acc = { user: { name: string; email: string; role: string; hasPassword: boolean }; workspace: { name: string; plan: string; createdAt: string | null } };
 const PLAN: Record<string, string> = { trial: "Free", starter: "Starter", pro: "Pro", business: "Business" };
@@ -112,7 +113,7 @@ export default function Settings() {
 
       <p className="px-1 text-xs text-muted">
         <Link href="/legal/privacy" className="underline">Privacy</Link> · <Link href="/legal/terms" className="underline">Terms</Link> · <Link href="/legal/refunds" className="underline">Refunds</Link> ·{" "}
-        <a href="mailto:support@feedbaq.my.id" className="underline">support@feedbaq.my.id</a>
+        <a href={`mailto:${SUPPORT}`} className="underline">{SUPPORT}</a>
       </p>
 
       {admin && (

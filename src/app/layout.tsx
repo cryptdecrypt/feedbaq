@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { AssistantWidget } from "@/components/AssistantWidget";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz", "wdth"] });
 const sans = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 
-const SITE = process.env.APP_URL || "https://feedbaq.my.id";
 const TITLE = "Feedbaq — All-in-one shop app with AI review decisions";
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };

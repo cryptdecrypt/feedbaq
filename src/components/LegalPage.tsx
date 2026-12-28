@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { SUPPORT } from "@/lib/site";
 
 export const UPDATED = "27 December 2026";
-const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "support@feedbaq.my.id";
+const contact = SUPPORT;
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (

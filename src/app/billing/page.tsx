@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { MidtransPlans } from "@/components/MidtransPlans";
 import { ReferralShare } from "@/components/ReferralShare";
 import { api, jsonInit } from "@/lib/client";
+import { SUPPORT } from "@/lib/site";
 
 type Paid = { waiting: number; granted: number; inviteeBonus: number; referrerBonus: number; holdDays: number; yearMax: number };
 type Ref = { code: string; rewarded: number; max: number; bonusEach: number; paid?: Paid };
@@ -128,7 +129,7 @@ export default function Billing() {
           {cfg.subscribed && (
             <section className="rounded-2xl border border-line bg-white p-5 text-sm shadow-sm">
               <h2 className="font-semibold">Change or cancel your plan</h2>
-              <p className="mt-1 text-muted">Cancel at any time; you keep access until the end of the period you paid for. Use the link in your Paddle receipt email, or to cancel or switch plans write to <a className="underline" href="mailto:support@feedbaq.my.id">support@feedbaq.my.id</a> and we will help.</p>
+              <p className="mt-1 text-muted">Cancel at any time; you keep access until the end of the period you paid for. Use the link in your Paddle receipt email, or to cancel or switch plans write to <a className="underline" href="mailto:{SUPPORT}">{SUPPORT}</a> and we will help.</p>
               {cfg.portal && <button type="button" onClick={manage} className="mt-3 min-h-11 rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Manage or cancel subscription</button>}
             </section>
           )}

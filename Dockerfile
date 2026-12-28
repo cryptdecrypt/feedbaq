@@ -8,7 +8,10 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# Pages built ahead of time carry the domain, so the build needs to know it.
+ARG APP_URL DASHBOARD_URL APP_HOST MARKETING_HOST NEXT_PUBLIC_CONTACT_EMAIL
+# Readable whatever the umask of the server that copied the files.
+RUN npm run build && chmod -R a+rX public .next
 
 FROM node:22-alpine
 WORKDIR /app

@@ -1,5 +1,6 @@
 /** What the help chat may answer from, by area of the app. Server only. Keep every line true to the screens. */
 import { BIZ_LIMITS, FREE_REPORT_DAYS } from "./plan-limits";
+import { SITE } from "./site";
 
 export const AREAS = {
   reviews: {
@@ -70,7 +71,7 @@ export const AREAS = {
   account: {
     about: "Team members, roles, password, workspace settings, downloading or deleting data, referrals, promo codes, reporting a bug",
     facts: [
-      "To install on a phone: open app.feedbaq.my.id in the browser, then choose Add to Home Screen from the Share menu (iPhone) or Install app from the browser menu (Android). It opens full screen and still needs internet.",
+      `To install on a phone: open ${process.env.APP_HOST || new URL(SITE).host} in the browser, then choose Add to Home Screen from the Share menu (iPhone) or Install app from the browser menu (Android). It opens full screen and still needs internet.`,
       "Team & employees (menu): an owner adds a member with email, password and role. Viewers only look; managers import, classify and manage reviews; owners also manage topics, rules and users; cashiers and staff see only their own screens. The new member confirms by email. There is an audit log.",
       "Settings (menu): change your name, workspace name and password, download all reviews as CSV, delete all reviews, or delete the workspace (cancel a paid subscription first).",
       "Billing (menu): plan, usage, promo codes and the invite link. When an invited friend classifies a first review, both get 200 bonus reviews.",

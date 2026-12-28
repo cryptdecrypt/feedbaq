@@ -20,3 +20,12 @@ www.{$DOMAIN} {
 	encode gzip
 	reverse_proxy app:3000
 }
+
+# After a domain change the old names keep working, so printed QR codes and saved links still arrive.
+{$OLD_DOMAIN:http://old.invalid} {
+	redir https://{$NEW_DOMAIN:localhost}{uri} 308
+}
+
+{$OLD_APP_DOMAIN:http://old-app.invalid} {
+	redir https://{$NEW_APP_DOMAIN:localhost}{uri} 308
+}
