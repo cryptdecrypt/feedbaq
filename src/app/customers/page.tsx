@@ -9,7 +9,7 @@ type Hist = { sales: { id: number; number: number; total: number; created_at: st
 
 function History({ id, onPaid }: { id: number; onPaid: () => void }) {
   const { data, error, busy, act } = useBiz<Hist>(`history?id=${id}`);
-  const canPay = data?.role === "editor" || data?.role === "admin";
+  const canPay = !!data && data.role !== "viewer";
   const [method, setMethod] = useState("cash");
   const ref = useRef<Record<string, string>>({}); // one reference per attempt, so a retry records once
   async function collect(s: Hist["sales"][number]) {
@@ -41,7 +41,7 @@ export default function Customers() {
   const [f, setF] = useState(empty);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(0);
-  const canEdit = data?.role === "editor" || data?.role === "admin";
+  const canEdit = !!data && data.role !== "viewer";
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (await act({ action: "customer.save", id: f.id || undefined, name: f.name, phone: f.phone, email: f.email, notes: f.notes })) { setF(empty); setOpen(false); }

@@ -32,7 +32,6 @@ export default function IntegrationsPage() {
   }
   const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
   const input = "w-full rounded-lg border border-line px-3 py-2 text-sm";
-  const btn = "rounded-full border border-line bg-white px-4 py-2 text-sm hover:border-brand disabled:opacity-40";
   // Read after mount: the server renders the placeholder, so the first client render must match it.
   const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "https://your-feedbaq");
 

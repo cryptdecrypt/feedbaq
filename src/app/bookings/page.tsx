@@ -23,7 +23,7 @@ export default function Bookings() {
     api<{ items: Opt[] }>("/api/biz/items").then((r) => { if (live && r.ok) setServices(r.data.items.filter((i) => i.kind === "service" && i.active)); });
     return () => { live = false; };
   }, []);
-  const canEdit = data?.role === "editor" || data?.role === "admin";
+  const canEdit = !!data && data.role !== "viewer";
   async function save(e: React.FormEvent, force = false) {
     e.preventDefault();
     const r = await act({ action: "booking.create", customerId: customer?.id ?? null, itemId: Number(f.itemId) || null, staff: f.staff, starts: f.starts, duration: Number(f.duration) || 60, note: f.note, force });

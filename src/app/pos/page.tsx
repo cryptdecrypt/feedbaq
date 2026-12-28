@@ -191,7 +191,7 @@ export default function Pos() {
         </div>
       )}
       {!cartOpen && (lines.length > 0 || receipt) && (
-        <button type="button" onClick={() => setCartOpen(true)} className={`${primary} above-tabs fixed inset-x-3 z-30 m-0! flex! min-h-14 items-center justify-between! px-6! shadow-lg lg:hidden print:hidden`}>
+        <button type="button" onClick={() => setCartOpen(true)} className={`${primary} above-tabs fixed inset-x-3 z-30 m-0! max-lg:flex! min-h-14 items-center justify-between! px-6! shadow-lg lg:hidden print:hidden`}>
           {receipt ? <span>View receipt</span> : <><span>View cart · {lines.reduce((a, l) => a + l.qty, 0)}</span><span>{fmt(total)}</span></>}
         </button>
       )}

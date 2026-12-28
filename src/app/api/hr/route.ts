@@ -189,7 +189,7 @@ export async function POST(req: Request) {
     await tx.execute(sql`UPDATE biz_request SET paid_slip = ${x.id} WHERE user_id = ${u.id} AND type IN ('overtime','claim') AND status = 'approved' AND paid_slip IS NULL AND day <= (${b.month + "-01"}::date + interval '1 month - 1 day')::date`);
     // Wages are a business cost; the loan taken back is not a second one.
     if (d.earned > 0) {
-      const [e] = (await tx.execute(sql`INSERT INTO biz_expense (workspace_id, label, amount, spent_on) VALUES (${ws}, ${`Salary ${b.month}: ${u.name}`.slice(0, 80)}, ${d.earned}, CURRENT_DATE) RETURNING id`)).rows as { id: number }[];
+      const [e] = (await tx.execute(sql`INSERT INTO biz_expense (workspace_id, label, amount, spent_on) VALUES (${ws}, ${`Salary ${b.month}: ${u.name}`.slice(0, 80)}, ${d.earned}, (now() AT TIME ZONE (SELECT timezone FROM biz_settings WHERE workspace_id = ${ws}))::date) RETURNING id`)).rows as { id: number }[];
       await tx.execute(sql`UPDATE biz_payslip SET expense_id = ${e.id} WHERE id = ${x.id}`);
     }
     return null;

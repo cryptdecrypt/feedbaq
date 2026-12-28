@@ -48,7 +48,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("settings.save"), businessName: text(80).min(1), currency: z.enum(["USD", "EUR", "GBP", "AUD", "SGD", "MYR", "IDR"]), timezone: z.enum(["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]), phone: opt(30), address: opt(200), googleUrl: opt(300), bookingOpen: z.boolean(), taxPct: z.number().min(0).max(30).default(0), servicePct: z.number().min(0).max(30).default(0), capacity: z.number().int().min(1).max(50), openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
 /** What the cashier role may look at and do. Everything else is refused. */
-const CASHIER_VIEWS = new Set(["items", "customers", "customer", "sales", "receipt", "holds", "shift", "bookings", "receipt-design"]);
+const CASHIER_VIEWS = new Set(["items", "customers", "customer", "sales", "receipt", "holds", "shift", "bookings", "booking", "history", "receipt-design"]);
 const CASHIER_ACTIONS = new Set(["sale.create", "payment.add", "shift.open", "shift.close", "cash.move", "hold.save", "hold.delete", "customer.save", "booking.create", "booking.status"]);
 const ADMIN = new Set(["receipt.save", "branch.save", "branch.delete", "item.save", "item.import", "customer.delete", "sale.void", "expense.add", "expense.delete", "settings.save"]);
 const logo = async (ws: number) => ((await db.execute(sql`SELECT receipt_logo FROM biz_settings WHERE workspace_id = ${ws}`)).rows[0] as { receipt_logo: string | null } | undefined)?.receipt_logo ?? null;
