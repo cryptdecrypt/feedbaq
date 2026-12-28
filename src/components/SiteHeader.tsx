@@ -4,7 +4,7 @@ import { HeaderAuth } from "./HeaderAuth";
 
 const link = "hover:text-foreground";
 
-const PRODUCTS = [["inbox", "Decision inbox"], ["connect", "Connectors and import"], ["topics", "Topics and rules"], ["draft", "AI reply drafts"], ["alerts", "Alerts and API"], ["team", "Team and audit"], ["refer", "Referrals"], ["bugs", "Bug rewards"], ["pos", "Point of sale"], ["bookings", "Bookings and customers"]].map(([k, n]) => [n, `/#product-${k}`]);
+const PRODUCTS = [["inbox", "Decision inbox"], ["connect", "Connectors and import"], ["topics", "Topics and rules"], ["draft", "AI reply drafts"], ["alerts", "Alerts and API"], ["team", "Team and audit"], ["refer", "Referrals"], ["bugs", "Bug rewards"], ["pos", "Point of sale"], ["bookings", "Bookings and customers"], ["staff", "Attendance and shifts"], ["payroll", "Payroll and branches"]].map(([k, n]) => [n, `/#product-${k}`]);
 
 /** Opens on hover and on keyboard focus. The label itself stays a normal link for touch screens. */
 function Menu({ label, href, items, cols = "w-56" }: { label: string; href: string; items: string[][]; cols?: string }) {

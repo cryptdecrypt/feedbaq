@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 const SLIDES: { tab: string; title: string; shots: { src: string; alt: string }[] }[] = [
   { tab: "Review inbox", title: "The urgent reviews are already on top.", shots: [{ src: "/shots/inbox.png", alt: "Review inbox with reviews marked Escalate now and Reply" }] },
   { tab: "Cashier", title: "Ring up a sale in a few taps.", shots: [{ src: "/shots/pos.png", alt: "Cashier screen with items and a cart" }] },
+  { tab: "Shifts", title: "Plan the week and approve requests.", shots: [{ src: "/shots/schedule.png", alt: "Weekly shift schedule and staff requests" }] },
+  { tab: "Payroll", title: "Check each payslip before you finalise.", shots: [{ src: "/shots/payroll.png", alt: "Monthly payroll screen" }] },
+  { tab: "On your phone", title: "It works like an app on your phone.", shots: [{ src: "/shots/m-pos.png", alt: "Cashier on a phone" }, { src: "/shots/m-team.png", alt: "Attendance on a phone" }] },
   { tab: "Reports", title: "See what sold and what is running low.", shots: [{ src: "/shots/reports.png", alt: "Sales report screen" }] },
   { tab: "Booking and reviews", title: "Customers book and review from their phone.", shots: [{ src: "/shots/booking.png", alt: "Online booking page on a phone" }, { src: "/shots/review.png", alt: "Customer review page on a phone" }] },
   { tab: "Connectors", title: "Bring in reviews from the apps you use.", shots: [{ src: "/shots/connectors.png", alt: "List of connectors for review sources" }] },

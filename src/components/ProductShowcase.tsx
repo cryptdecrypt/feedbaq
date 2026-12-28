@@ -13,6 +13,10 @@ const BLUE = "var(--d-idea)", GREEN = "var(--d-thank)", RED = "var(--d-escalate)
 const ITEMS: { key: string; name: string; line: string; icon: string; demo: ReactNode }[] = [
   { key: "inbox", name: "AI review inbox", line: "AI gives every review a next step and puts the urgent ones first.", icon: "M4 5h16v10h-5l-2 3h-2l-2-3H4z",
     demo: <><Row i={0} c={RED} tag="Escalate">Charged twice and nobody answers.</Row><Row i={1} c={AMBER} tag="Reply">Booked for 9:00, seen at 10:30.</Row><Row i={2} c={BLUE} tag="Idea">Would love Sunday hours.</Row><Row i={3} c={GREEN} tag="Thank">Friendly staff, will be back.</Row></> },
+  { key: "staff", name: "Attendance and shifts", line: "Clock in, leave, weekly shifts, swaps, overtime, claims and loans, with your approval.", icon: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+    demo: <><Row i={0} c={GREEN} tag="Clock in">Sari, 08:58, on time</Row><Row i={1} c={AMBER} tag="Swap">Budi asks to swap Friday with Sari</Row><Row i={2} c={BLUE} tag="Overtime">2 hours, waiting for approval</Row></> },
+  { key: "payroll", name: "Payroll and branches", line: "Monthly payslips from your own records, and a sales total for each branch. Paid plans.", icon: "M3 7h18v10H3zM3 11h18",
+    demo: <><Row i={0} c={BLUE} tag="Payslip">Salary, overtime, claims and loan repayment</Row><Row i={1} c={AMBER} tag="Check">You confirm the amount before it is final</Row><Row i={2} c={GREEN} tag="Branch">Sales and clock-in per location</Row></> },
   { key: "connect", name: "Connectors and import", line: "Pull reviews on a schedule, upload a CSV or push them with the API.", icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     demo: <><Row i={0} c={GREEN} tag="Sheet">Google Form or Sheet, checked on your schedule</Row><Row i={1} c={BLUE} tag="API">Push from your booking tool or store</Row><Row i={2} c={AMBER} tag="CSV">Upload an export once</Row></> },
   { key: "topics", name: "Topics and rules", line: "AI tags reviews with your own topics. Simple rules assign the urgent ones.", icon: "M5 7h14M5 12h14M5 17h9",

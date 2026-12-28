@@ -10,7 +10,6 @@ import { ProductShowcase } from "@/components/ProductShowcase";
 import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SneakPeek } from "@/components/SneakPeek";
-import { StatusDiagram } from "@/components/StatusDiagram";
 import { DECISION_META, type Decision } from "@/lib/decision";
 import FAQ from "@/lib/faq";
 
@@ -34,8 +33,24 @@ const COMPARE = [
   ["Adding a teammate", "Often costs extra", "Unlimited on paid plans, at no extra cost"],
   ["Seeing the price", "Often after a sales call", "On this page"],
   ["Cashier, bookings and customers", "Usually a separate tool", "Included in every plan"],
+  ["Staff attendance and shifts", "Usually a separate tool", "Included in every plan"],
+  ["Payroll and branches", "Usually a separate tool", "Included in paid plans"],
 ];
 
+
+const PILLARS = [
+  { href: "#cashier", name: "Sell", text: "Cashier, barcode, receipts, online booking, customers and reports.", tone: "text-indigo-700" },
+  { href: "#team", name: "Run your team", text: "Roles, attendance, leave, shifts, overtime, claims, payroll and branches.", tone: "text-fuchsia-700" },
+  { href: "#decisions", name: "Grow your reputation", text: "AI gives every review a decision, puts the urgent ones first and drafts your reply.", tone: "text-emerald-700" },
+];
+
+const DAY = [
+  ["Open", "Count the drawer, open the shift. Staff clock in from their own phone."],
+  ["Sell", "Scan or tap, take payment, send the receipt with a review link."],
+  ["Serve", "Online bookings land in the calendar. Swaps and leave wait for your approval."],
+  ["Listen", "A review comes in. AI decides: escalate, reply or thank."],
+  ["Close", "Check the drawer and the day's sales. At month end, finalise payroll."],
+];
 
 const ROWS = [
   { id: "cashier", name: "Point of sale", title: "Sell, take payment and close the day.", tone: "bg-gradient-to-br from-indigo-600 to-violet-600",
@@ -50,6 +65,14 @@ const ROWS = [
     text: "Sales, expenses and estimated profit by day, with best sellers and low stock on the same page.",
     points: ["Takings by payment method and by staff member", "Stock that goes down with each sale", "Download your sales as a spreadsheet file"],
     art: <Tablet src="/shots/reports.png" alt="Feedbaq sales report" /> },
+  { id: "team", name: "Attendance and shifts", title: "Know who is working, and when.", tone: "bg-gradient-to-br from-fuchsia-600 to-purple-700",
+    text: "Each person signs in to their own account. They clock in, see their week and ask for what they need. You approve.",
+    points: ["Clock in and out, lateness, leave and an optional location check on paid plans", "Weekly shift schedule and shift swaps", "Overtime, expense claims and salary advances with your approval"],
+    art: <Tablet src="/shots/schedule.png" alt="Weekly shift schedule and staff requests" /> },
+  { id: "payroll", name: "Payroll and branches", title: "Month end, from the records you already have.", tone: "bg-gradient-to-br from-rose-500 to-fuchsia-700",
+    text: "Salary, overtime, claims, late days, unpaid leave and loan repayments add up to a payslip you check before you finalise.",
+    points: ["On paid plans. Only the owner and the employee see a salary", "Branches with their own clock-in location and sales totals; stock is shared", "Tax and social insurance are not calculated, and no money is transferred"],
+    art: <Tablet src="/shots/payroll.png" alt="Monthly payroll with a payslip breakdown" /> },
 ];
 
 const TYPES = [
@@ -60,7 +83,7 @@ const TYPES = [
 ];
 
 const FOOT = {
-  Product: [["For your shop", "/#business"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
+  Product: [["For your shop", "/#business"], ["For your team", "/#team"], ["AI decisions", "/#decisions"], ["Products", "/#products"], ["What the AI does", "/#ai"], ["Pricing", "/#pricing"], ["Sign in", "/login"]],
   Resources: [["Docs", "/docs"], ["FAQ", "/#faq"], ["Rating calculator", "/tools/review-rating-calculator"], ["Self-hosting", "https://github.com/cryptdecrypt/feedbaq"], ["Support", "mailto:support@feedbaq.my.id"]],
   Legal: [["Privacy", "/legal/privacy"], ["Terms", "/legal/terms"], ["Refunds", "/legal/refunds"]],
 };
@@ -73,15 +96,64 @@ export default function Landing() {
         <main><HeroSlides /></main>
       </div>
 
-      <div className="border-b border-line bg-white">
-        <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-8 gap-y-2 px-6 py-5 text-sm font-semibold text-muted">
-          {["Cash and card", "Cash drawer shifts", "Pay later", "Online booking", "WhatsApp receipts", "Customer reviews", "Sales reports"].map((t) => <li key={t}>{t}</li>)}
-        </ul>
-      </div>
+      <section aria-label="What is inside" className="border-b border-line bg-white">
+        <div className="mx-auto max-w-6xl px-6 py-10">
+          <p className="text-center text-sm font-semibold text-muted">One all-in-one app, three jobs done</p>
+          <ul className="mt-5 grid gap-4 md:grid-cols-3">
+            {PILLARS.map((p) => (
+              <li key={p.name}><a href={p.href} className="block h-full rounded-3xl border border-line p-6 transition-colors hover:border-brand">
+                <h2 className={`text-2xl font-bold ${p.tone}`}>{p.name} <span aria-hidden="true">→</span></h2>
+                <p className="mt-2 text-[15px] text-muted">{p.text}</p>
+              </a></li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-      <SneakPeek />
+      <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <div className={eyebrow}>Our signature: AI decision classification</div>
+          <h2 className={h2}>Not just a sentiment score. A decision.</h2>
+          <p className="mt-3 text-muted">Feelings and star charts tell you what happened. Feedbaq sorts every review into one of six decisions, so you know who to answer first and what can wait.</p>
+        </Reveal>
+        <Reveal className="mt-14"><ReviewFan /></Reveal>
+        <Reveal className="mt-20">
+          <div className="overflow-hidden rounded-3xl border border-line bg-white">
+            {KEY.map((k) => (
+              <div key={k.d} className="grid items-center gap-x-8 gap-y-1 border-b border-line px-6 py-5 last:border-0 md:grid-cols-[180px_1fr_1fr]">
+                <div className="flex items-center gap-3"><span className={`h-8 w-1.5 rounded-full ${DECISION_META[k.d].bar}`} /><span className="font-display text-lg font-semibold">{DECISION_META[k.d].label}</span></div>
+                <p className="text-[15px]">{k.when}</p>
+                <p className="text-[15px] italic text-muted">“{k.quote}”</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 text-center text-sm text-muted">When the AI is not sure, it marks the review with a “?” so a person can take a quick second look.</p>
+        </Reveal>
+      </section>
 
       <AiSection />
+
+      <section aria-labelledby="day" className="bg-white">
+        <div className="mx-auto max-w-6xl px-6 py-20">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <div className={eyebrow}>A day in your shop</div>
+            <h2 id="day" className={h2}>From opening the drawer to closing it.</h2>
+          </Reveal>
+          <Reveal>
+            <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {DAY.map(([t, d], i) => (
+                <li key={t} className="rounded-3xl border border-line p-5">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-bold text-white" aria-hidden="true">{i + 1}</span>
+                  <h3 className="mt-3 text-lg font-semibold">{t}</h3>
+                  <p className="mt-1 text-sm text-muted">{d}</p>
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+        </div>
+      </section>
+
+      <SneakPeek />
 
       <div id="business">
         {ROWS.map((r, i) => (
@@ -121,7 +193,7 @@ export default function Landing() {
       <section id="products" className="mx-auto max-w-6xl px-6 py-16">
         <Reveal className="mx-auto max-w-2xl text-center">
           <div className={eyebrow}>Products</div>
-          <h2 className={h2}>One workspace for every review.</h2>
+          <h2 className={h2}>One workspace for the whole shop.</h2>
           <p className="mt-3 text-muted">Pick a product to see what it does.</p>
         </Reveal>
         <Reveal className="mt-10"><ProductShowcase /></Reveal>
@@ -158,27 +230,6 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      <section id="decisions" className="mx-auto max-w-6xl px-6 py-20">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <div className={eyebrow}>What to do next</div>
-          <h2 className={h2}>Every review gets a clear next step.</h2>
-          <p className="mt-3 text-muted">Charts tell you what happened. Feedbaq tells you who to answer first, so an upset customer is not left waiting.</p>
-        </Reveal>
-        <Reveal className="mt-14"><ReviewFan /></Reveal>
-        <Reveal className="mt-20">
-          <div className="overflow-hidden rounded-3xl border border-line bg-white">
-            {KEY.map((k) => (
-              <div key={k.d} className="grid items-center gap-x-8 gap-y-1 border-b border-line px-6 py-5 last:border-0 md:grid-cols-[180px_1fr_1fr]">
-                <div className="flex items-center gap-3"><span className={`h-8 w-1.5 rounded-full ${DECISION_META[k.d].bar}`} /><span className="font-display text-lg font-semibold">{DECISION_META[k.d].label}</span></div>
-                <p className="text-[15px]">{k.when}</p>
-                <p className="text-[15px] italic text-muted">“{k.quote}”</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-5 text-center text-sm text-muted">When the AI is not sure, it marks the review with a “?” so a person can take a quick second look.</p>
-        </Reveal>
-      </section>
-
       <section className="dark-glow text-white">
         <div className="mx-auto max-w-6xl px-6 py-24">
           <Reveal className="mx-auto max-w-2xl text-center">
@@ -198,34 +249,18 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="topics" className="mx-auto max-w-6xl px-6 py-24">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <Reveal>
+      <section id="topics" className="mx-auto max-w-6xl px-6 pb-24 pt-16">
+        <Reveal className="grid gap-5 md:grid-cols-2">
+          <div className="rounded-3xl border border-line bg-white p-8">
             <div className={eyebrow}>Your categories</div>
-            <h2 className={h2}>Your business. Your categories.</h2>
-            <p className="mt-4 max-w-md text-muted">Every business measures quality differently. Start from a template for services, software or restaurants, or define your own topics, then reclassify your entire history in one click.</p>
-          </Reveal>
-          <Reveal className="mesh-soft space-y-5 rounded-[2rem] p-6 md:p-8">
-            {[["Service business", ["Cleanliness", "Waiting & scheduling", "Staff & attitude", "Price & promos", "Results & effects", "Facilities"]],
-              ["Software or app", ["Bugs & errors", "Performance", "Usability", "Billing", "Support", "Features"]],
-              ["Restaurant or café", ["Food & drinks", "Service", "Cleanliness", "Price", "Waiting", "Ambience"]]].map(([name, chips]) => (
-              <div key={name as string} className="rounded-2xl bg-white p-4 shadow-md shadow-indigo-900/5">
-                <div className="mb-2 text-sm font-semibold">{name as string}</div>
-                <div className="flex flex-wrap gap-2">{(chips as string[]).map((c) => <span key={c} className="rounded-full bg-brand-soft px-3 py-1 text-sm text-brand">{c}</span>)}</div>
-              </div>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="workflow" className="mx-auto max-w-6xl px-6 pb-24">
-        <Reveal className="grid items-center gap-10 rounded-[2rem] border border-line bg-white p-8 md:p-12 lg:grid-cols-2">
-          <div>
-            <div className={eyebrow}>Teamwork</div>
-            <h2 className={h2}>No review gets forgotten.</h2>
-            <p className="mt-4 max-w-md text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail, so your team always knows what has been handled.</p>
+            <h3 className="mt-2 text-2xl font-bold">Your business. Your categories.</h3>
+            <p className="mt-3 text-muted">Start from a template for services, software or restaurants, or define your own topics, then reclassify your whole history in one click.</p>
           </div>
-          <StatusDiagram />
+          <div id="workflow" className="rounded-3xl border border-line bg-white p-8">
+            <div className={eyebrow}>Teamwork</div>
+            <h3 className="mt-2 text-2xl font-bold">No review gets forgotten.</h3>
+            <p className="mt-3 text-muted">Give every review an owner and a status, add internal notes, control access by role and keep a full audit trail.</p>
+          </div>
         </Reveal>
       </section>
 
@@ -290,15 +325,15 @@ export default function Landing() {
 
       <section className="px-4 pb-16 sm:px-6">
         <Reveal className="mesh mx-auto max-w-6xl rounded-[2rem] border border-white px-6 py-16 shadow-xl shadow-indigo-900/5 text-center md:py-20">
-          <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Find out which customer needs you today.</h2>
-          <p className="mx-auto mt-4 max-w-md text-muted">Let AI read your first 100 reviews every month for free. No card, no contract.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See how it works</Link></div>
+          <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-[1.1] md:text-5xl">Run your whole shop. Know who needs you today.</h2>
+          <p className="mx-auto mt-4 max-w-md text-muted">Start free with the cashier, your team and 100 AI-decided reviews every month. No card, no contract.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/signup" className={primary}>Start free</Link><Link href="/#decisions" className={ghost}>See the AI decisions</Link></div>
         </Reveal>
       </section>
 
       <footer className="bg-[var(--ink)] text-white/70">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div><span className="text-white"><Logo size={26} /></span><p className="mt-4 max-w-xs text-sm">Know which customer needs you, and what to say. AI review assistant, cashier and bookings for small businesses.</p></div>
+          <div><span className="text-white"><Logo size={26} /></span><p className="mt-4 max-w-xs text-sm">The all-in-one app for shops and outlets: sell, run your team and grow your reputation with AI that decides what each review needs.</p></div>
           {Object.entries(FOOT).map(([h, items]) => (
             <div key={h}><div className="text-sm font-semibold text-white">{h}</div>
               <ul className="mt-3 space-y-2 text-sm">{items.map(([t, u]) => <li key={t}>{u.startsWith("http") || u.startsWith("mailto") ? <a href={u} className="hover:text-white">{t}</a> : <Link href={u} className="hover:text-white">{t}</Link>}</li>)}</ul></div>

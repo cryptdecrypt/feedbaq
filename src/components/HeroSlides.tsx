@@ -10,13 +10,30 @@ const line = `${cta} border border-white/50 text-white hover:border-white hover:
 
 const SLIDES = [
   {
-    name: "Cashier", title: "Run your shop. Let AI watch your reviews.",
-    text: "Cashier, bookings and customers in one app, with AI that reads each review, flags the urgent ones and drafts your reply.",
+    name: "All-in-one", title: "Run your whole shop from one app.",
+    text: "Sell, manage your team and protect your reputation in one place, with AI that decides what each review needs: escalate, reply or thank.",
     more: ["/#business", "See what it does"],
     art: (
       <div className="relative pb-6 pr-10 sm:pr-16">
         <Tablet src="/shots/pos.png" alt="Feedbaq cashier screen with items and a cart" />
-        <Phone src="/shots/review.png" alt="Customer review page on a phone" className="absolute -bottom-2 right-0 w-[26%]" />
+        <Phone src="/shots/m-pos.png" alt="The cashier on a phone with its cart bar and bottom tabs" className="absolute -bottom-2 right-0 w-[26%]" />
+      </div>
+    ),
+  },
+  {
+    name: "AI decisions", title: "AI doesn't just score reviews. It decides.",
+    text: "Every review gets one next step: Escalate now, Reply, Idea, Thank, No action or Ignore. You always know who to answer first.",
+    more: ["/#decisions", "See the six decisions"],
+    art: <div className="rounded-[2rem] bg-white p-2 text-foreground sm:p-3"><TriageBoard /></div>,
+  },
+  {
+    name: "Team", title: "Shifts, attendance and payroll, together.",
+    text: "Staff clock in from their phone, you plan the week and approve requests, and month end adds itself up.",
+    more: ["/#team", "See team tools"],
+    art: (
+      <div className="relative pb-6 pr-10 sm:pr-16">
+        <Tablet src="/shots/schedule.png" alt="Weekly shift schedule" />
+        <Phone src="/shots/m-team.png" alt="Attendance on a phone with the clock-in button" className="absolute -bottom-2 right-0 w-[26%]" />
       </div>
     ),
   },
@@ -30,12 +47,6 @@ const SLIDES = [
         <Phone src="/shots/review.png" alt="Customer review page on a phone" className="mt-10 w-[46%] max-w-64" />
       </div>
     ),
-  },
-  {
-    name: "Reviews", title: "AI reads every review. You know what to do.",
-    text: "Who is upset, who may not come back and who just said thank you. Urgent ones can ping your phone.",
-    more: ["/#ai", "See what the AI does"],
-    art: <div className="rounded-[2rem] bg-white p-2 text-foreground sm:p-3"><TriageBoard /></div>,
   },
 ] as const;
 
