@@ -5,6 +5,7 @@ import { AREAS, type Area } from "@/lib/assistant-facts";
 import { rateLimited } from "@/lib/auth";
 import { choose } from "@/lib/jev";
 import { helpAnswer } from "@/lib/llm";
+import { foreignOrigin } from "@/lib/origin";
 
 export const runtime = "nodejs";
 const Body = z.object({ message: z.string().trim().min(2).max(500) });
@@ -21,8 +22,7 @@ let day = "", asked = 0, written = 0;
  * from the platform notes. Nothing the visitor types is stored.
  */
 export async function POST(req: Request) {
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host")) return fail("Invalid origin", 403);
+  if (foreignOrigin(req)) return fail("Invalid origin", 403);
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail("Type a question of up to 500 characters.", 400);
   if (rateLimited(`assistant|${req.headers.get("x-forwarded-for") ?? "local"}`)) return fail("Too many questions. Try again in ten minutes, or use the buttons.", 429);

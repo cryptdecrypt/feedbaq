@@ -5,6 +5,7 @@ import { audit, createSession, isHttps, rateLimited } from "@/lib/auth";
 import { createAccount, issueToken, signupOpen } from "@/lib/account";
 import { dashboardUrl, mailConfigured, sendMail } from "@/lib/mail";
 import { HOSTED } from "@/lib/plans";
+import { foreignOrigin } from "@/lib/origin";
 
 export const runtime = "nodejs";
 const Body = z.object({
@@ -17,8 +18,7 @@ const Body = z.object({
 export async function POST(req: Request) {
   await ensureSchema();
   if (!signupOpen()) return NextResponse.json({ error: "Sign-up is not open" }, { status: 403 });
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  if (foreignOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   if (rateLimited(`signup|${req.headers.get("x-forwarded-for") ?? "local"}`)) return NextResponse.json({ error: "Too many attempts, try again later" }, { status: 429 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Enter a name, a valid email, and a password of at least 10 characters" }, { status: 400 });

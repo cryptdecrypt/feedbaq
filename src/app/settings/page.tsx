@@ -104,12 +104,13 @@ export default function Settings() {
         <Note ok={n3.ok} text={n3.t} />
       </Card>
 
-      <Card title="Your data" hint="Your reviews belong to you. Download them any time.">
+      {/* The export is closed to these two roles. */}
+      {acc && !["cashier", "staff"].includes(acc.user.role) && <Card title="Your data" hint="Your reviews belong to you. Download them any time.">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <a href="/api/export" className="rounded-full border border-line px-4 py-2 font-medium hover:border-brand">Download all reviews (CSV)</a>
           <span className="text-muted">Includes the decision, scores and topics for each review.</span>
         </div>
-      </Card>
+      </Card>}
 
       <p className="px-1 text-xs text-muted">
         <Link href="/legal/privacy" className="underline">Privacy</Link> · <Link href="/legal/terms" className="underline">Terms</Link> · <Link href="/legal/refunds" className="underline">Refunds</Link> ·{" "}

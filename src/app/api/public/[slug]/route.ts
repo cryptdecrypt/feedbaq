@@ -7,6 +7,7 @@ import { settingsByPublicId, slotTaken } from "@/lib/biz";
 import { bizLimit, monthlyLimit } from "@/lib/plans";
 import { insertRows } from "@/lib/importer";
 import { classifyPending } from "@/lib/pipeline";
+import { foreignOrigin } from "@/lib/origin";
 
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -26,8 +27,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 }
 
 export async function POST(req: Request, ctx: Ctx) {
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== req.headers.get("host")) return fail("Invalid origin", 403);
+  if (foreignOrigin(req)) return fail("Invalid origin", 403);
   const s = await settingsByPublicId((await ctx.params).slug);
   if (!s) return fail("Not found", 404);
   const p = Body.safeParse(await req.json().catch(() => null));

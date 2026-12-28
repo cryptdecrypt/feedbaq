@@ -133,6 +133,7 @@ export function ensureBiz() {
     CREATE INDEX IF NOT EXISTS biz_sale_ws_idx ON biz_sale(workspace_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS biz_booking_ws_idx ON biz_booking(workspace_id, starts_at);
     CREATE INDEX IF NOT EXISTS biz_customer_ws_idx ON biz_customer(workspace_id, name);
+    CREATE INDEX IF NOT EXISTS biz_item_ws_idx ON biz_item(workspace_id, name);
   `))).catch((e) => { ready = null; throw e; });
   return ready;
 }

@@ -8,6 +8,7 @@ import { db, ensureSchema } from "@/db";
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 import { planKey } from "@/lib/plans";
+import { foreignOrigin } from "@/lib/origin";
 export type Role = "admin" | "editor" | "viewer" | "cashier" | "staff";
 export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plan: string };
 // Cashier and staff rank below viewer: a route refuses them unless it names them.
@@ -61,8 +62,7 @@ export const isHttps = (req: Request) => (req.headers.get("x-forwarded-proto") ?
 /** Pelindung route: peran minimum + pemeriksaan Origin untuk request yang mengubah data. */
 export async function guard(min: Role, req?: Request, also?: readonly Role[]): Promise<{ user: User } | { res: NextResponse }> {
   if (req && !["GET", "HEAD"].includes(req.method)) {
-    const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) return { res: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) };
+    if (foreignOrigin(req)) return { res: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) };
   }
   const user = await currentUser();
   if (!user) return { res: NextResponse.json({ error: "Not signed in" }, { status: 401 }) };
