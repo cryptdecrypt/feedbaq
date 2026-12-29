@@ -1,6 +1,6 @@
 "use client";
-import { BIZ_LABEL, PLAN_NAMES, type BizKind, USD_PLANS, planHighlights, planRows } from "@/lib/plan-limits";
-import { PRODUCTS, PRODUCT_KEYS, isProduct, productOfHost, type Product } from "@/lib/products";
+import { BIZ_LABEL, PLAN_COLS, PLAN_NAMES, type BizKind, usdPlans, planHighlights, planRows } from "@/lib/plan-limits";
+import { OFFERS, PRODUCTS, PRODUCT_KEYS, isOffer, offerName, productOfHost, type Offer, type Product } from "@/lib/products";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { MidtransPlans } from "@/components/MidtransPlans";
@@ -10,7 +10,7 @@ import { SUPPORT } from "@/lib/site";
 
 type Paid = { waiting: number; granted: number; inviteeBonus: number; referrerBonus: number; holdDays: number; yearMax: number };
 type Ref = { code: string; rewarded: number; max: number; bonusEach: number; paid?: Paid };
-type Cfg = { product: Product; plans: Record<Product, string>; subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
+type Cfg = { product: Offer; bundle?: boolean; plans: Record<Product, string>; subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
   workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
@@ -29,13 +29,13 @@ function loadPaddle(): Promise<PaddleJs> {
 
 export default function Billing() {
   const [cfg, setCfg] = useState<Cfg | null>(null); const [msg, setMsg] = useState("");
-  const [yearly, setYearly] = useState(false); const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
+  const [yearly, setYearly] = useState(true); const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
   const [ref, setRef] = useState<Ref | null>(null);
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<Offer | null>(null);
   // ?product=kasora wins, then the subdomain being visited.
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("product");
-    Promise.resolve().then(() => setProduct(isProduct(asked) ? asked : productOfHost(window.location.hostname) ?? "echora"));
+    Promise.resolve().then(() => setProduct(isOffer(asked) ? asked : productOfHost(window.location.hostname) ?? "echora"));
   }, []);
   useEffect(() => {
     const pr = new URLSearchParams(window.location.search).get("promo"); if (pr) Promise.resolve().then(() => { setCode(pr); setDisc(pr); });
@@ -85,12 +85,12 @@ export default function Billing() {
       <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
       {msg && <p className="rounded-xl border border-line bg-white p-3 text-sm text-muted">{msg}</p>}
       {paid && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm text-brand">Thanks! Your plan updates within a minute. Refresh this page to see it.</p>}
-      <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Product">
-        {PRODUCT_KEYS.map((p) => (
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-label="Product">
+        {OFFERS.map((p) => (
           <button key={p} type="button" aria-pressed={p === product} onClick={() => { setMsg(""); setCfg(null); setProduct(p); }} className={`rounded-2xl border p-4 text-left ${p === product ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand"}`}>
-            <span className="block font-display text-lg font-bold">{PRODUCTS[p].name}</span>
-            <span className="block text-xs text-muted">{PRODUCTS[p].what}</span>
-            {cfg && <span className="mt-1 block text-xs font-semibold text-brand">{cfg.plans[p] === "trial" ? "Free" : PLAN_NAMES[["trial", "starter", "pro", "business"].indexOf(cfg.plans[p])] ?? cfg.plans[p]}</span>}
+            <span className="block font-display text-lg font-bold">{offerName(p)}</span>
+            <span className="block text-xs text-muted">{p === "all" ? "All three, one price" : PRODUCTS[p].what}</span>
+            {cfg && p !== "all" && <span className="mt-1 block text-xs font-semibold text-brand">{cfg.plans[p] === "trial" ? "Free" : PLAN_NAMES[["trial", "starter", "pro", "business"].indexOf(cfg.plans[p])] ?? cfg.plans[p]}</span>}
           </button>
         ))}
       </div>
@@ -98,7 +98,7 @@ export default function Billing() {
         <>
           <section className="rounded-2xl border border-line bg-white p-5 shadow-sm text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{PRODUCTS[cfg.product].name} {cfg.plan === "trial" ? "Free" : cfg.plan}</span>
+              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold">{offerName(cfg.product)} {cfg.product === "all" && !cfg.bundle ? `(${PRODUCT_KEYS.map((p) => `${PRODUCTS[p].name} ${PLAN_NAMES[PLAN_COLS.indexOf(cfg.plans[p] as "pro")] ?? cfg.plans[p]}`).join(", ")})` : PLAN_NAMES[PLAN_COLS.indexOf(cfg.plan as "pro")] ?? cfg.plan}</span>
                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>
                 {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
               {!!cfg.bonus && <span className="text-xs text-muted">Bonus reviews: <b>{cfg.bonus.toLocaleString()}</b></span>}
@@ -141,10 +141,13 @@ export default function Billing() {
               )}
             </section>
           )}
-          {cfg.subscribed && (
+          {cfg.subscribed && cfg.product === "all" && !cfg.bundle && (
+            <p className="rounded-2xl border border-line bg-white p-5 text-sm text-muted shadow-sm">To switch to All-in-One, first cancel the subscription you already have (choose that product above), then come back when it has ended. This way you are never charged twice.</p>
+          )}
+          {cfg.subscribed && (cfg.product !== "all" || cfg.bundle) && (
             <section className="rounded-2xl border border-line bg-white p-5 text-sm shadow-sm">
               <h2 className="font-semibold">Change or cancel your plan</h2>
-              <p className="mt-1 text-muted">Cancel at any time; you keep access until the end of the period you paid for. Use the link in your Paddle receipt email, or to cancel or switch plans write to <a className="underline" href="mailto:{SUPPORT}">{SUPPORT}</a> and we will help.</p>
+              <p className="mt-1 text-muted">Cancel at any time; you keep access until the end of the period you paid for. Use the link in your Paddle receipt email, or to cancel or switch plans write to <a className="underline" href={`mailto:${SUPPORT}`}>{SUPPORT}</a> and we will help.</p>
               {cfg.portal && <button type="button" onClick={manage} className="mt-3 min-h-11 rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Manage or cancel subscription</button>}
             </section>
           )}
@@ -154,7 +157,7 @@ export default function Billing() {
                 <div className="flex justify-center">
                   <div className="inline-flex rounded-full border border-line bg-white p-1 text-sm" role="group" aria-label="Billing period">
                     <button onClick={() => setYearly(false)} className={`rounded-full px-4 py-1.5 ${!yearly ? "bg-brand font-semibold text-white" : "text-muted"}`}>Monthly</button>
-                    <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 ${yearly ? "bg-brand font-semibold text-white" : "text-muted"}`}>Annually <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[11px] ${yearly ? "bg-white/25" : "bg-green-100 text-green-800"}`}>Save 20%</span></button>
+                    <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 ${yearly ? "bg-brand font-semibold text-white" : "text-muted"}`}>Annually <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[11px] ${yearly ? "bg-white/25" : "bg-green-100 text-green-800"}`}>Save up to 30%</span></button>
                   </div>
                 </div>
               )}
@@ -164,7 +167,7 @@ export default function Billing() {
                 <p className="w-full text-center text-xs text-muted">Type the code, then press a Choose button below. The discount is applied and shown in the payment window.</p>
               </div>
               <section className="grid gap-4 sm:grid-cols-3">
-                {USD_PLANS.map((p) => {
+                {usdPlans(cfg.product).map((p) => {
                   const ann = yearly && !!cfg.yearlyPrices;
                   return (
                     <div key={p.key} className={`rounded-2xl border bg-white p-5 shadow-sm ${cfg.plan === p.key ? "border-brand ring-1 ring-brand" : "border-line"}`}>
@@ -182,7 +185,7 @@ export default function Billing() {
               </section>
               <section className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare {PRODUCTS[cfg.product].name} plans</th>{PLAN_NAMES.map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
+                  <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare {offerName(cfg.product)} plans</th>{PLAN_NAMES.map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
                   <tbody>
                     {planRows(cfg.product).map((r) => (
                       <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c}</td>)}</tr>
@@ -191,8 +194,8 @@ export default function Billing() {
                 </table>
               </section>
             </>
-          ) : !cfg.midtrans && <p className="text-sm text-muted">Paid {PRODUCTS[cfg.product].name} plans are not on sale yet. The Free plan works as usual.</p>}
-          {cfg.midtrans && !cfg.subscribed && <MidtransPlans key={cfg.product} product={cfg.product} />}
+          ) : !cfg.midtrans && <p className="text-sm text-muted">Paid {offerName(cfg.product)} plans are not on sale yet. The Free plan works as usual.</p>}
+          {cfg.midtrans && !cfg.subscribed && cfg.product !== "all" && <MidtransPlans key={cfg.product} product={cfg.product} />}
           {cfg.enabled && cfg.env === "sandbox" && <p className="text-xs text-muted">Test mode: payments here are simulated and no money is charged.</p>}
         </>
       )}

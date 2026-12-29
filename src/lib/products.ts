@@ -31,3 +31,10 @@ export function productRedirect(host: string, path: string, root: string, app: s
   const to = `${want}.${root}`;
   return to === here ? null : to;
 }
+
+/** What can be bought: one product, or All-in-One, which gives all three the same plan for one price. */
+export const OFFERS = [...PRODUCT_KEYS, "all"] as const;
+export type Offer = (typeof OFFERS)[number];
+export const isOffer = (v: unknown): v is Offer => OFFERS.includes(v as Offer);
+export const offerProducts = (o: Offer): readonly Product[] => (o === "all" ? PRODUCT_KEYS : [o]);
+export const offerName = (o: Offer): string => (o === "all" ? "All-in-One" : PRODUCTS[o].name);

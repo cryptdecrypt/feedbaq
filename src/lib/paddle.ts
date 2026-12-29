@@ -1,26 +1,26 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PRODUCT_KEYS, type Product } from "@/lib/products";
+import { OFFERS, type Offer } from "@/lib/products";
 
 /** Paddle Billing. Everything is configured with env vars so the same image works for sandbox and live. */
 export const paddleEnv = () => (process.env.PADDLE_ENV === "production" ? "production" : "sandbox");
 type Ids = Record<string, string | undefined>;
-/** Echora keeps the original variable names (PADDLE_PRICE_PRO); the others add the product (PADDLE_PRICE_KASORA_PRO). */
-const ids = (suffix: string) => Object.fromEntries(PRODUCT_KEYS.map((p) => {
+/** Echora keeps the original variable names (PADDLE_PRICE_PRO); the others add the offer (PADDLE_PRICE_KASORA_PRO, PADDLE_PRICE_ALL_PRO). */
+const ids = (suffix: string) => Object.fromEntries(OFFERS.map((p) => {
   const env = (plan: string) => process.env[`PADDLE_PRICE_${p === "echora" ? "" : `${p.toUpperCase()}_`}${plan.toUpperCase()}${suffix}`] || undefined;
   return [p, { starter: env("starter"), pro: env("pro"), business: env("business") } as Ids];
-})) as Record<Product, Ids>;
+})) as Record<Offer, Ids>;
 export const PRICES = ids("");
 /** Optional yearly prices (20% off). The annual toggle only appears when all three of a product are set. */
 export const YEARLY_PRICES = ids("_YEARLY");
 const complete = (x: Ids) => !!(x.starter && x.pro && x.business);
-export const yearlyEnabled = (p: Product) => complete(YEARLY_PRICES[p]);
-export const billingEnabled = (p: Product) => !!(process.env.PADDLE_CLIENT_TOKEN && process.env.PADDLE_WEBHOOK_SECRET) && complete(PRICES[p]);
+export const yearlyEnabled = (p: Offer) => complete(YEARLY_PRICES[p]);
+export const billingEnabled = (p: Offer) => !!(process.env.PADDLE_CLIENT_TOKEN && process.env.PADDLE_WEBHOOK_SECRET) && complete(PRICES[p]);
 
-export function planForPrice(priceId: string | undefined): { product: Product; plan: string } | null {
+export function planForPrice(priceId: string | undefined): { offer: Offer; plan: string } | null {
   if (!priceId) return null;
-  for (const product of PRODUCT_KEYS) {
-    const hit = [...Object.entries(PRICES[product]), ...Object.entries(YEARLY_PRICES[product])].find(([, id]) => id === priceId);
-    if (hit) return { product, plan: hit[0] };
+  for (const offer of OFFERS) {
+    const hit = [...Object.entries(PRICES[offer]), ...Object.entries(YEARLY_PRICES[offer])].find(([, id]) => id === priceId);
+    if (hit) return { offer, plan: hit[0] };
   }
   return null;
 }

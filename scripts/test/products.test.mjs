@@ -26,7 +26,7 @@ test("pages move to their product's subdomain, only when the split is on", () =>
 
 test("plan cards list what each plan has, and team size follows Crewora", async () => {
   const { planHighlights, planRows, teamLimit, PLAN_COLS } = await import("../../src/lib/plan-limits.ts");
-  for (const p of ["echora", "kasora", "crewora"]) for (const r of planRows(p)) assert.equal(r.length, PLAN_COLS.length + 1, r[0]);
+  for (const p of ["echora", "kasora", "crewora", "all"]) for (const r of planRows(p)) assert.equal(r.length, PLAN_COLS.length + 1, r[0]);
   assert.ok(!planHighlights("crewora", "trial").some((x) => x.startsWith("Payroll")));
   assert.ok(planHighlights("crewora", "starter").some((x) => x.startsWith("Payroll")));
   assert.ok(!planHighlights("kasora", "trial").some((x) => x.startsWith("Pay later")));
@@ -34,4 +34,14 @@ test("plan cards list what each plan has, and team size follows Crewora", async 
   assert.equal(teamLimit(free), 5);
   assert.equal(teamLimit({ ...free, kasora: "pro" }), 10);
   assert.equal(teamLimit({ ...free, crewora: "pro" }), 50);
+});
+
+test("All-in-One is cheaper than the three, and dearer than any two", async () => {
+  const { usdPlans } = await import("../../src/lib/plan-limits.ts");
+  const [e, k, c, all] = ["echora", "kasora", "crewora", "all"].map(usdPlans);
+  for (let i = 0; i < 3; i++) for (const key of ["price", "yearly"]) {
+    const each = [e[i][key], k[i][key], c[i][key]].sort((a, b) => b - a);
+    assert.ok(all[i][key] < each[0] + each[1] + each[2], `${all[i].key} ${key} saves nothing`);
+    assert.ok(all[i][key] >= each[0] + each[1], `${all[i].key} ${key} undercuts two products`);
+  }
 });

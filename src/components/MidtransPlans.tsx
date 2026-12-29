@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, jsonInit } from "@/lib/client";
-import { CYCLES, PAID_KEYS, PAID_PLANS, isDowngrade, rupiah, type Cycle, type PaidPlan, type Prepaid } from "@/lib/midtrans-plans";
+import { CYCLES, PAID_KEYS, PAID_PLANS, idrPlan, isDowngrade, rupiah, type Cycle, type PaidPlan, type Prepaid } from "@/lib/midtrans-plans";
 import { PRODUCTS, type Product } from "@/lib/products";
 
 type Cfg = { enabled: boolean; env?: string; prepaid?: Prepaid | null; paddleLive?: boolean };
@@ -42,7 +42,7 @@ export function MidtransPlans({ product }: { product: Product }) {
             return (
               <div key={k} className="rounded-xl border border-line p-4">
                 <div className="font-semibold">{PAID_PLANS[k].name}</div>
-                <div className="mt-1 text-xl font-bold">{rupiah(PAID_PLANS[k][cycle])}</div>
+                <div className="mt-1 text-xl font-bold">{rupiah(idrPlan(product, k)[cycle])}</div>
                 <div className="text-xs text-muted">for {CYCLES[cycle].label}</div>
                 <button disabled={!!busy || low} onClick={() => pay(k)} className="mt-3 w-full rounded-full bg-brand px-4 py-2 font-medium text-white disabled:cursor-default disabled:bg-line disabled:text-muted">
                   {busy === k ? "Opening..." : low ? "Available later" : cur?.plan === k ? "Add time" : "Pay in rupiah"}

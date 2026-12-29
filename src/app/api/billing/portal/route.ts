@@ -4,7 +4,7 @@ import { db, ensureSchema } from "@/db";
 import { guard } from "@/lib/auth";
 import { paddleEnv } from "@/lib/paddle";
 import { SUPPORT } from "@/lib/site";
-import { isProduct } from "@/lib/products";
+import { isOffer, offerProducts } from "@/lib/products";
 
 export const runtime = "nodejs";
 
@@ -15,8 +15,8 @@ export async function POST(req: Request) {
   await ensureSchema();
   const key = process.env.PADDLE_API_KEY;
   const product = ((await req.json().catch(() => null)) as { product?: string } | null)?.product;
-  if (!isProduct(product)) return NextResponse.json({ error: "Choose a product" }, { status: 400 });
-  const w = (await db.execute(sql`SELECT paddle_customer_id AS c, paddle_sub_id AS s FROM product_plan WHERE workspace_id = ${g.user.workspaceId} AND product = ${product}`)).rows[0] as { c: string | null; s: string | null } | undefined;
+  if (!isOffer(product)) return NextResponse.json({ error: "Choose a product" }, { status: 400 });
+  const w = (await db.execute(sql`SELECT paddle_customer_id AS c, paddle_sub_id AS s FROM product_plan WHERE workspace_id = ${g.user.workspaceId} AND product IN ${offerProducts(product)} AND paddle_sub_id IS NOT NULL LIMIT 1`)).rows[0] as { c: string | null; s: string | null } | undefined;
   if (!key || !w?.c || !w.s) return NextResponse.json({ error: `Use the link in your Paddle receipt email, or write to ${SUPPORT}.` }, { status: 503 });
   const base = paddleEnv() === "production" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
   const res = await fetch(`${base}/customers/${encodeURIComponent(w.c)}/portal-sessions`, {

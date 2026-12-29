@@ -7,7 +7,7 @@ export const AREAS = {
     about: "The three products Echora, Kasora and Crewora, which pages belong to which, separate subscriptions, switching between them",
     facts: [
       "Feedbaq sells three products with one login. Echora: inbox, topics, rules, connectors, import and alerts. Kasora: point of sale, bookings, customers, products, reports, receipt design and business profile. Crewora: attendance and leave, schedule and requests, payroll.",
-      "Each product has its own plan (Free, Starter, Pro, Business). On the Billing page choose the product at the top, then upgrade or cancel that one.",
+      "Each product has its own plan (Free, Starter, Pro, Business). On the Billing page choose the product at the top, then upgrade or cancel that one. All-in-One, the fourth choice there, gives all three the same plan with one subscription; it needs the single-product subscriptions to have ended first.",
     ],
   },
   reviews: {

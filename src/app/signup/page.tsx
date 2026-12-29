@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
-import { PRODUCTS, isProduct, startFor } from "@/lib/products";
+import { PRODUCTS, isOffer, isProduct, startFor } from "@/lib/products";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
 const btn = "w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark";
@@ -19,7 +19,7 @@ export default function Signup() {
   // Buttons on the landing page arrive with ?product=, and paid plan buttons add ?to=billing.
   const after = () => {
     const q = new URLSearchParams(window.location.search), p = q.get("product");
-    if (q.get("to") === "billing") return isProduct(p) ? `/billing?product=${p}` : "/billing";
+    if (q.get("to") === "billing") return isOffer(p) ? `/billing?product=${p}` : "/billing";
     return isProduct(p) ? PRODUCTS[p].start : startFor(window.location.hostname);
   };
   useEffect(() => {

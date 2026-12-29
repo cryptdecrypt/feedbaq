@@ -14,7 +14,7 @@ export async function overview() {
     (SELECT count(*)::int FROM workspace WHERE created_at > now() - interval '7 days') AS new7,
     (SELECT count(*)::int FROM app_user) AS users,
     (SELECT count(DISTINCT workspace_id)::int FROM product_plan WHERE plan IN ('starter','pro','business')) AS paid,
-    (SELECT count(*)::int FROM product_plan WHERE paddle_status = 'active') AS subs,
+    (SELECT count(DISTINCT paddle_sub_id)::int FROM product_plan WHERE paddle_status = 'active') AS subs,
     (SELECT coalesce(sum(classified),0)::int FROM usage WHERE month = ${month}) AS decided,
     (SELECT coalesce(sum(drafts),0)::int FROM usage WHERE month = ${month}) AS drafts,
     (SELECT count(*)::int FROM biz_sale WHERE created_at > now() - interval '30 days' AND voided_at IS NULL) AS sales,

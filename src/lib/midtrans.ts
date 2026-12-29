@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appBase, notifyOwner } from "@/lib/ops";
 import { HOSTED } from "@/lib/plans";
-import { CYCLES, PAID_PLANS, applyPurchase, isDowngrade, isPaidPlan, rupiah, type Cycle, type PaidPlan, type Prepaid } from "@/lib/midtrans-plans";
+import { CYCLES, PAID_PLANS, applyPurchase, idrPlan, isDowngrade, isPaidPlan, rupiah, type Cycle, type PaidPlan, type Prepaid } from "@/lib/midtrans-plans";
 import { refundReferral, rewardFirstPayment } from "@/lib/referral-paid";
 
 import { PRODUCTS, type Product } from "@/lib/products";
@@ -45,7 +45,7 @@ export async function createCheckout(u: { id: number; workspaceId: number; email
   if (st.prepaid && isDowngrade(st.prepaid, plan, Date.now()))
     return { ok: false, error: `Your ${PAID_PLANS[st.prepaid.plan].name} plan is still running. You can choose ${PAID_PLANS[plan].name} when it ends.`, status: 409 };
 
-  const p = PAID_PLANS[plan], amount = p[cycle], id = "FB-" + randomBytes(12).toString("base64url");
+  const p = idrPlan(product, plan), amount = p[cycle], id = "FB-" + randomBytes(12).toString("base64url");
   await db.execute(sql`INSERT INTO payment_order (id, workspace_id, user_id, product, plan, cycle, days, amount) VALUES (${id}, ${u.workspaceId}, ${u.id}, ${product}, ${plan}, ${cycle}, ${CYCLES[cycle].days}, ${amount})`);
   const res = await fetch(`${host("app")}/snap/v1/transactions`, {
     method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: authHeader() }, signal: AbortSignal.timeout(15_000),
@@ -112,7 +112,7 @@ async function applyStatus(tx: Tx, id: string, st: Remote): Promise<[string, str
       await tx.execute(sql`UPDATE payment_order SET hold_reason = ${hold} WHERE id = ${id}`);
       return o.hold_reason === hold ? null : ["Action needed: paid order is on hold", `${what} was paid but not activated. ${hold} Refund it, or solve the cause and retry it.`];
     }
-    const next = applyPurchase(cur.prepaid, o.plan, o.days, Date.now());
+    const next = applyPurchase(cur.prepaid, o.plan, o.days, Date.now(), o.product);
     const until = new Date(next.until).toISOString();
     await tx.execute(sql`INSERT INTO product_plan (workspace_id, product, plan, prepaid_plan, prepaid_until) VALUES (${o.workspace_id}, ${o.product}, ${next.plan}, ${next.plan}, ${until})
       ON CONFLICT (workspace_id, product) DO UPDATE SET plan = excluded.plan, prepaid_plan = excluded.plan, prepaid_until = excluded.prepaid_until, pro_until = NULL`);

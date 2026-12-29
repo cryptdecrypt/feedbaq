@@ -69,7 +69,7 @@ export default function Docs() {
         <Section id="features" title="Features"><Table head={["Area", "What you get"]} rows={FEATURES} /></Section>
 
         <Section id="plans" title="Plans">
-          <p className="text-muted">The hosted service is sold as three products, each with its own subscription: Echora (reviews), Kasora (cashier and booking) and Crewora (attendance, shifts and pay). Each has a Free plan; Crewora Free covers {FREE_USERS} people and history goes back {FREE_REPORT_DAYS} days. All numbers are on the <Link className="font-semibold text-brand underline" href="/#pricing">pricing table</Link>. A server you run yourself has no plan limits.</p>
+          <p className="text-muted">The hosted service is sold as three products, each with its own plan: Echora (reviews), Kasora (cashier and booking) and Crewora (attendance, shifts and pay). Buy them one by one, or all three as All-in-One for less. Each has a Free plan; Crewora Free covers {FREE_USERS} people and history goes back {FREE_REPORT_DAYS} days. All numbers are on the <Link className="font-semibold text-brand underline" href="/#pricing">pricing table</Link>. A server you run yourself has no plan limits.</p>
         </Section>
 
         <Section id="self-host" title="Self-hosting">

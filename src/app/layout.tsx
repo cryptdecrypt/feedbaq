@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Feedbaq", title: TITLE, url: "/", description: "Three tools for your shop. Buy only the one you need." },
   twitter: { card: "summary_large_image", title: TITLE, description: "Three tools for your shop. Buy only the one you need." },
   description:
-    "Echora decides what each review needs, Kasora takes bookings and sales, Crewora handles staff and pay. Buy one or all. Free plans, paid from $7/month.",
+    "Echora decides what each review needs, Kasora takes bookings and sales, Crewora handles staff and pay. Buy one or all. Free plans, paid from $5/month.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

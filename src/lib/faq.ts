@@ -1,7 +1,7 @@
 // Landing page FAQ. [question, answer]
 export const FAQ: [string, string][] = [
   ["What are Echora, Kasora and Crewora?", "Three products from Feedbaq. Echora reads your customer reviews with AI, Kasora is a cashier with online booking, and Crewora handles staff attendance, shifts and pay. You can use one, two or all three with one login, and each has its own plan."],
-  ["Do I have to buy all three?", "No. Each product is its own subscription with its own Free, Starter, Pro and Business plan. Buy the one you need, add another later, and cancel each on its own."],
+  ["Do I have to buy all three?", "No. Each product has its own Free, Starter, Pro and Business plan. Buy the one you need, add another later, and cancel each on its own. If you want all three, All-in-One is one subscription for less than buying them one by one."],
   ["Can I run my staff too?", "Yes, with Crewora. Each employee gets an account with a role, clocks in, asks for leave, overtime, claims, loans or a shift swap, and you approve. Paid Crewora plans add payroll and branches. Payroll does not calculate tax or social insurance and does not transfer money."],
   ["Which platforms can I connect?", "Connect any Google Form, Sheet or CSV link and Echora pulls new reviews every hour, day or week, as you choose. You can also push reviews from your own system with our API, or upload a CSV export from any platform. Reviews get the same decision and alerts however they arrive."],
   ["How accurate is it?", "Clear praise and clear complaints are usually sorted well, and close calls are marked with a question mark so a person can take a second look. Try it on your own reviews with the free plan before you pay anything."],

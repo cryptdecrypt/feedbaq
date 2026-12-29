@@ -100,6 +100,21 @@ async page => {
   await hook({ workspace_id: String(ws) }, 'canceled', 'sub_crew', 3200, 'pri_e2e_crewora');
   ok('cancelling one keeps the other', (await plan('crewora')) === 'trial' && (await plan('echora')) === 'pro' && (await payroll()) === 402);
   await hook({ workspace_id: String(ws) }, 'canceled', 'sub_echora', 3300, 'pri_e2e_pro');
+  // All-in-One: one subscription gives all three the same plan, ends as one, and can shrink to one product.
+  const three = async () => [await plan('echora'), await plan('kasora'), await plan('crewora')].join();
+  await hook(signed, 'active', 'sub_all', 3400, 'pri_e2e_all');
+  ok('bundle covers all three', (await three()) === 'pro,pro,pro');
+  const all = await (await page.request.get(B + '/api/billing?product=all')).json();
+  ok('bundle blocks a second checkout', all.bundle === true && all.subscribed === true && !all.clientToken && (await (await page.request.get(B + '/api/billing?product=echora')).json()).subscribed === true);
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_all', 3500, 'pri_e2e_all');
+  ok('bundle ends for all three', (await three()) === 'trial,trial,trial');
+  await hook(signed, 'active', 'sub_all2', 3600, 'pri_e2e_all');
+  await hook(signed, 'active', 'sub_all2', 3700, 'pri_e2e_kasora');
+  ok('bundle moved to one product', (await three()) === 'trial,pro,trial');
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_all2', 3800, 'pri_e2e_kasora');
+  await hook(signed, 'active', 'sub_one', 3900, 'pri_e2e_kasora');
+  ok('a single subscription blocks the bundle', (await (await page.request.get(B + '/api/billing?product=all')).json()).subscribed === true);
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_one', 3950, 'pri_e2e_kasora');
 
   // webhook targets inside the server are refused
   for (const url of ['https://[::ffff:127.0.0.1]/', 'https://[::1]/', 'https://127.0.0.1/', 'https://100.64.0.1/'])
@@ -217,5 +232,13 @@ async page => {
   await page.getByRole('button', { name: 'History' }).first().click();
   await page.getByText(/No purchases or bookings yet|sale #/).first().waitFor();
   ok('history opens', true);
+  await hook(signed, 'active', 'sub_all3', 100000, 'pri_e2e_all');
+  await hook(signed, 'active', 'sub_two', 110000, 'pri_e2e_kasora');
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_two', 120000, 'pri_e2e_kasora');
+  ok('a second subscription cannot take a product from a live one', (await three()) === 'pro,pro,pro');
+  await hook(signed, 'active', 'sub_all3', 160000, 'pri_e2e_kasora');
+  await hook(signed, 'active', 'sub_all3', 140000, 'pri_e2e_all');
+  ok('a late event does not restore a dropped product', (await three()) === 'trial,pro,trial');
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_all3', 170000, 'pri_e2e_kasora');
   return out.filter(x => x.startsWith('FAIL')).join('\n') + '\npassed ' + out.filter(x => x.startsWith('PASS')).length;
 }

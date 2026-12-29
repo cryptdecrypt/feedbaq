@@ -1,6 +1,6 @@
 import { SUPPORT } from "./site";
 /** The help chat's knowledge. Every answer is written here, so it cannot invent a price; numbers come from the plan limits. Safe in the browser. */
-import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, TEAM_LIMITS, USD_PLANS } from "./plan-limits";
+import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, TEAM_LIMITS, usdPlans } from "./plan-limits";
 
 export const REPO = "https://github.com/cryptdecrypt/feedbaq";
 export { SUPPORT };
@@ -11,9 +11,9 @@ export type Topic = { about: string; q: [string, string]; a: [string, string]; l
 
 const n = (x: number) => x.toLocaleString("en-US");
 const R = REVIEW_LIMITS, D = DRAFT_LIMITS;
-const [s, p, b] = USD_PLANS;
-const price = (x: (typeof USD_PLANS)[number]) => `$${x.price}/month or $${x.yearly}/year`;
-const harga = (x: (typeof USD_PLANS)[number]) => `$${x.price}/bulan atau $${x.yearly}/tahun`;
+const [E, , C, A] = (["echora", "kasora", "crewora", "all"] as const).map(usdPlans);
+const price = (x: ReturnType<typeof usdPlans>[number]) => `$${x.price}/month or $${x.yearly}/year`;
+const harga = (x: ReturnType<typeof usdPlans>[number]) => `$${x.price}/bulan atau $${x.yearly}/tahun`;
 
 export const TOPICS = {
   greeting: {
@@ -23,10 +23,10 @@ export const TOPICS = {
       "Halo, Baqi di sini! Mau tanya apa soal Feedbaq? Tanyakan cara melakukan sesuatu, atau pilih pertanyaan di bawah."],
   },
   plans: {
-    about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose, the three products Echora, Kasora and Crewora, buying only one",
+    about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose, the three products Echora, Kasora and Crewora, buying only one, the All-in-One bundle",
     q: ["What plans and prices are there?", "Apa saja paket dan harganya?"],
-    a: [`There are three products, each with its own subscription and the same prices: Free $0, Starter ${price(s)}, Pro ${price(p)}, Business ${price(b)}. Echora (reviews with AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)} and ${n(R.business)} reviews a month. Kasora (cashier and booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)} and ${n(BIZ_LIMITS.business.sales)} sales a month. Crewora (staff and pay): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro} and ${TEAM_LIMITS.business} people.`,
-      `Ada tiga produk, masing-masing berlangganan sendiri dengan harga yang sama: Free $0, Starter ${harga(s)}, Pro ${harga(p)}, Business ${harga(b)}. Echora (ulasan dengan AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)}, dan ${n(R.business)} ulasan per bulan. Kasora (kasir dan booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)}, dan ${n(BIZ_LIMITS.business.sales)} penjualan per bulan. Crewora (karyawan dan gaji): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro}, dan ${TEAM_LIMITS.business} orang.`],
+    a: [`There are three products, sold one by one, plus All-in-One for all three. Every product has Free $0, Starter ${price(E[0])} and Business ${price(E[2])}. Pro is ${price(E[1])} for Echora and Kasora and ${price(C[1])} for Crewora. All-in-One: Starter ${price(A[0])}, Pro ${price(A[1])}, Business ${price(A[2])}. Echora (reviews with AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)} and ${n(R.business)} reviews a month. Kasora (cashier and booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)} and ${n(BIZ_LIMITS.business.sales)} sales a month. Crewora (staff and pay): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro} and ${TEAM_LIMITS.business} people.`,
+      `Ada tiga produk yang dijual satuan, ditambah All-in-One untuk ketiganya. Setiap produk punya Free $0, Starter ${harga(E[0])}, dan Business ${harga(E[2])}. Pro ${harga(E[1])} untuk Echora dan Kasora, ${harga(C[1])} untuk Crewora. All-in-One: Starter ${harga(A[0])}, Pro ${harga(A[1])}, Business ${harga(A[2])}. Echora (ulasan dengan AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)}, dan ${n(R.business)} ulasan per bulan. Kasora (kasir dan booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)}, dan ${n(BIZ_LIMITS.business.sales)} penjualan per bulan. Crewora (karyawan dan gaji): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro}, dan ${TEAM_LIMITS.business} orang.`],
     links: [["See pricing", "/#pricing"]],
   },
   free_plan: {

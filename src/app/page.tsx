@@ -129,7 +129,7 @@ export default function Landing() {
         <main>
           <section id="products" className="mx-auto max-w-6xl px-6 pb-14 pt-12 text-center lg:pt-16">
             <h1 className="mx-auto max-w-3xl text-balance text-[clamp(2.4rem,5.2vw,4rem)] font-bold leading-[1.02]">Three tools for your shop. Buy only the one you need.</h1>
-            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/80">Each has its own plan and works on its own. One login when you use more than one.</p>
+            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/80">Each works on its own, from $5 a month. Or take all three from $11 a month.</p>
             <ul className="mt-10 grid gap-5 text-left text-foreground md:grid-cols-3">
               {PRODUCT_KEYS.map((p) => (
                 <li key={p} className="flex flex-col rounded-3xl bg-white p-5 shadow-2xl shadow-indigo-950/20">
@@ -141,7 +141,7 @@ export default function Landing() {
                   <h2 className="mt-3 text-xl font-bold">{PRODUCTS[p].tagline}</h2>
                   <p className="mt-2 text-[15px] text-muted">{CARDS[p].text}</p>
                   <ul className="mb-5 mt-3 space-y-1 text-sm">{CARDS[p].points.map((t) => <li key={t} className="flex gap-2"><span className="text-[var(--d-thank)]" aria-hidden="true">✓</span>{t}</li>)}</ul>
-                  <p className="mt-auto text-sm text-muted">Free plan, then from $7 a month.</p>
+                  <p className="mt-auto text-sm text-muted">Free plan, then from $5 a month.</p>
                   <Link href={`/signup?product=${p}`} className={`${primary} mt-3 min-h-12`}>Start {PRODUCTS[p].name} free</Link>
                   <a href={`#${p}`} className="mt-2 inline-flex min-h-11 items-center justify-center text-sm font-semibold text-brand hover:underline">See how it works</a>
                 </li>
@@ -297,7 +297,7 @@ export default function Landing() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <div className={eyebrow}>Pricing</div>
             <h2 className={h2}>Pay only for the product you use.</h2>
-            <p className="mt-3 text-muted">Three products, the same four plans and the same prices. Start free on any of them. No contract, no per-seat or per-location fees.</p>
+            <p className="mt-3 text-muted">Three products, each with four plans. Start free on any of them. No contract, no per-seat or per-location fees.</p>
           </Reveal>
           <Pricing />
 
