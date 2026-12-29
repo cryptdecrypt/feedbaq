@@ -4,12 +4,14 @@ import { db } from "@/db";
 import { classifyNew } from "@/lib/pipeline";
 import { insertRows, parseDate, pickColumns, type Row } from "@/lib/importer";
 import { safeGet } from "@/lib/safefetch";
-import { fetchAppleReviews, fetchPlayReviews, fetchTrustpilotReviews, fetchWooReviews, type AppleCreds, type ConnectorType, type PlayCreds, type WooCreds } from "@/lib/connectors";
+import { appleToken, fetchAppleReviews, fetchPlayReviews, playToken, fetchTrustpilotReviews, fetchWooReviews, type AppleCreds, type ConnectorType, type PlayCreds, type WooCreds } from "@/lib/connectors";
+import { businessAccess, fetchGoogleReviews } from "@/lib/google-business";
 import { open } from "@/lib/secrets";
+import type { ReplySource } from "@/lib/store-reply";
 import { settingsFor } from "@/lib/biz";
 
-export type SourceType = "feed_url" | ConnectorType;
-const SOURCE_LABEL: Record<string, "csv" | "appstore" | "playstore" | "trustpilot" | "woocommerce"> = { woocommerce: "woocommerce", feed_url: "csv", appstore_connect: "appstore", google_play: "playstore", trustpilot: "trustpilot" };
+export type SourceType = "feed_url" | "google_business" | ConnectorType;
+const SOURCE_LABEL: Record<string, "csv" | "appstore" | "playstore" | "trustpilot" | "woocommerce" | "google"> = { google_business: "google", woocommerce: "woocommerce", feed_url: "csv", appstore_connect: "appstore", google_play: "playstore", trustpilot: "trustpilot" };
 export const SCHEDULES = { hourly: 60, daily: 1440, weekly: 10080 } as const;
 export async function fetchFeedUrl(url: string, dayFirst = false): Promise<{ rows: Row[] } | { error: string }> {
   const g = await safeGet(url);
@@ -37,7 +39,8 @@ export async function fetchSource(s: Pick<Src, "type" | "config" | "secret">, da
   let plain: string;
   try { plain = open(s.secret); } catch { return { error: "Stored credentials could not be read. Connect this source again." }; }
   try {
-    const r = s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
+    const r = s.type === "google_business" ? await fetchGoogleReviews(s.config.location, plain)
+    : s.type === "appstore_connect" ? await fetchAppleReviews(s.config.appId, JSON.parse(plain) as AppleCreds)
     : s.type === "google_play" ? await fetchPlayReviews(s.config.packageName, JSON.parse(plain) as PlayCreds)
     : s.type === "woocommerce" ? await fetchWooReviews(s.config.storeUrl, JSON.parse(plain) as WooCreds)
     : await fetchTrustpilotReviews(s.config.businessUnitId, plain);
@@ -45,6 +48,16 @@ export async function fetchSource(s: Pick<Src, "type" | "config" | "secret">, da
   } catch {
     return { error: "The platform did not answer as expected. Try again in a few minutes." };
   }
+}
+
+/** A short-lived access token for answering reviews of one source. */
+export async function replyToken(type: ReplySource, secret: string | null): Promise<string | null> {
+  if (!secret) return null;
+  const plain = open(secret);
+  if (type === "google_business") return businessAccess(plain);
+  if (type === "appstore_connect") return appleToken(JSON.parse(plain) as AppleCreds);
+  const t = await playToken(JSON.parse(plain) as PlayCreds);
+  return t.ok ? t.access : null;
 }
 
 /** Pull one source, store new reviews, then classify what arrived. The scheduler does not wait for the analysis. */
@@ -57,7 +70,7 @@ export async function runSource(s: Src, wait = true): Promise<{ added: number; e
   } catch (e) { error = (e as Error).message.slice(0, 160); }
 
   let added = 0;
-  if (!error) added = (await insertRows(s.workspace_id, SOURCE_LABEL[s.type] ?? "csv", rows, true)).inserted;
+  if (!error) added = (await insertRows(s.workspace_id, SOURCE_LABEL[s.type] ?? "csv", rows, true, s.id)).inserted;
   const fails = error ? s.fail_count + 1 : 0;
   await db.execute(sql`UPDATE source_conn SET last_run_at = now(), last_status = ${error ? "error" : "ok"}, last_error = ${error ?? null}, last_new = ${added},
     total_new = total_new + ${added}, fail_count = ${fails}, enabled = ${fails < 5} WHERE id = ${s.id}`);

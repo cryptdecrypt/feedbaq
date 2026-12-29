@@ -16,7 +16,7 @@ export function consentUrl(base: string, state: string, verifier: string) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
-async function token(params: Record<string, string>): Promise<{ access_token?: string; refresh_token?: string; scope?: string } | null> {
+export async function googleToken(params: Record<string, string>): Promise<{ access_token?: string; refresh_token?: string; scope?: string } | null> {
   const r = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15_000),
     body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!, ...params }),
@@ -25,7 +25,7 @@ async function token(params: Record<string, string>): Promise<{ access_token?: s
 }
 /** The refresh token, or null when Google refused or the customer did not tick the file permission. */
 export async function exchangeCode(base: string, code: string, verifier: string): Promise<string | null> {
-  const t = await token({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: sheetsRedirect(base) });
+  const t = await googleToken({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: sheetsRedirect(base) });
   return t?.refresh_token && t.scope?.split(" ").includes(SHEETS_SCOPE) ? t.refresh_token : null;
 }
 export const revokeGoogle = (refresh: string) => fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: refresh }), signal: AbortSignal.timeout(10_000) }).catch(() => null);
@@ -35,7 +35,7 @@ const API = "https://sheets.googleapis.com/v4/spreadsheets";
 
 /** Writes the tabs into the customer's spreadsheet, creating it the first time or when it was deleted. */
 export async function writeSheet(refresh: string, spreadsheetId: string | null, name: string, tabs: Tab[]): Promise<{ ok: true; id: string } | { ok: false; error: string; reconnect?: boolean }> {
-  const t = await token({ refresh_token: refresh, grant_type: "refresh_token" });
+  const t = await googleToken({ refresh_token: refresh, grant_type: "refresh_token" });
   if (!t?.access_token) return { ok: false, error: "Google no longer accepts this connection. Connect Google Sheets again.", reconnect: true };
   const call = async <T>(url: string, method = "GET", body?: object): Promise<{ status: number; data: T | null }> => {
     const r = await fetch(url, { method, headers: { authorization: `Bearer ${t.access_token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(60_000) });

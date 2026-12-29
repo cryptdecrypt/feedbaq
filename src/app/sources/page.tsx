@@ -10,13 +10,31 @@ type Src = { id: number; type: string; name: string; every_minutes: number; enab
 type List = { sources: Src[]; connectors: string[]; plan: string; hosted: boolean; max: number };
 
 const EVERY: Record<number, string> = { 60: "Every hour", 1440: "Every day", 10080: "Every week" };
-const LABEL: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_play: "Google Play", trustpilot: "Trustpilot", woocommerce: "WooCommerce" };
-const HELP: Record<string, string> = {
-  appstore_connect: "In App Store Connect: Users and Access → Integrations → App Store Connect API → generate a key with the Customer Support role. Paste the Issuer ID, Key ID and the contents of the .p8 file.",
-  google_play: "In Google Cloud create a service account and a JSON key, then in Play Console → Users and permissions invite its email with the 'Reply to reviews' permission. Google only shares reviews from the last 7 days.",
-  trustpilot: "From your Trustpilot Business account, use your API key and your Business Unit ID.",
-  woocommerce: "In your store admin open WooCommerce, Settings, Advanced, REST API. Add a key with Read permission and paste both parts here.",
+const LABEL: Record<string, string> = { feed_url: "Sheet or CSV link", appstore_connect: "App Store", google_business: "Google reviews", google_play: "Google Play", trustpilot: "Trustpilot", woocommerce: "WooCommerce" };
+const STEPS: Record<string, { link: [string, string]; steps: string[] }> = {
+  appstore_connect: { link: ["https://appstoreconnect.apple.com/access/integrations/api", "Open App Store Connect"], steps: [
+    "Go to Users and Access, then Integrations, then App Store Connect API.",
+    "Press + to make a key. Choose the Customer Support role, which can also answer reviews.",
+    "Download the .p8 file. Apple lets you download it only once.",
+    "Copy the Issuer ID (above the list) and the Key ID (next to your key) into the boxes below.",
+    "Open the .p8 file in a text editor and paste everything into Private key.",
+    "The App ID is the number under App Information, in Apple ID."] },
+  google_play: { link: ["https://console.cloud.google.com/iam-admin/serviceaccounts", "Open Google Cloud service accounts"], steps: [
+    "In Google Cloud, pick or make a project and enable the Google Play Android Developer API.",
+    "Create a service account, open it, then Keys, Add key, JSON. A file downloads.",
+    "In Play Console open Users and permissions, Invite new users, and enter the service account email.",
+    "Give it the permissions View app information and Reply to reviews, then send the invite.",
+    "Paste the package name of your app and the whole JSON file below. Google only shares reviews from the last 7 days."] },
+  trustpilot: { link: ["https://businessapp.b2b.trustpilot.com", "Open Trustpilot Business"], steps: [
+    "In your Trustpilot Business account, open the API or integrations settings and create an API key.",
+    "Copy your Business Unit ID.",
+    "Paste both below."] },
+  woocommerce: { link: ["https://woocommerce.com/document/woocommerce-rest-api/", "How WooCommerce keys work"], steps: [
+    "In your store admin open WooCommerce, Settings, Advanced, REST API.",
+    "Add a key and choose Read permission.",
+    "Paste your store address, the consumer key and the consumer secret below."] },
 };
+const GOOGLE_RESULT: Record<string, string> = { connected: "Google reviews connected. The first reviews arrive with the next sync, or press Sync now.", noshop: "That Google account does not manage any business profile.", denied: "Google did not give permission. Try again and tick the business permission.", failed: "The Google sign-in did not finish. Try again." };
 const ago = (s: string | null) => {
   if (!s) return "not yet";
   const m = Math.round((Date.now() - new Date(s).getTime()) / 60000);
@@ -30,7 +48,8 @@ export default function SourcesPage() {
   const [kind, setKind] = useState("feed_url");
   const blank = { name: "", url: "", appId: "", issuerId: "", keyId: "", privateKey: "", packageName: "", serviceAccount: "", businessUnitId: "", apiKey: "", storeUrl: "", consumerKey: "", consumerSecret: "", every: "daily" };
   const [f, setF] = useState(blank);
-  useEffect(() => { const k = new URLSearchParams(window.location.search).get("add"); if (k) Promise.resolve().then(() => setKind(k)); }, []);
+  useEffect(() => { const k = new URLSearchParams(window.location.search).get("add"); if (k) Promise.resolve().then(() => setKind(k));
+    const g = new URLSearchParams(window.location.search).get("google"); if (g) Promise.resolve().then(() => setMsg(GOOGLE_RESULT[g] ?? GOOGLE_RESULT.failed)); }, []);
   const load = useCallback(async () => { const r = await api<List>("/api/sources"); if (r.ok) setD(r.data); }, []);
   useEffect(() => { let live = true; Promise.resolve().then(() => { if (live) load(); }); const t = setInterval(load, 30000); return () => { live = false; clearInterval(t); }; }, [load]);
 
@@ -108,7 +127,11 @@ export default function SourcesPage() {
             ))}
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">{kind === "feed_url" ? "Collect reviews with a Google Form or a Sheet (or any CSV link), publish it, and paste the link. Feedbaq reads it on your schedule." : HELP[kind]}</p>
+        {kind === "feed_url" && <p className="mt-3 text-sm text-muted">Collect reviews with a Google Form or a Sheet (or any CSV link), publish it, and paste the link. Feedbaq reads it on your schedule.</p>}
+        {STEPS[kind] && (<div className="mt-3 rounded-xl bg-brand-soft p-4 text-sm">
+          <ol className="list-decimal space-y-1 pl-5">{STEPS[kind].steps.map((x) => <li key={x}>{x}</li>)}</ol>
+          <a href={STEPS[kind].link[0]} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-brand underline">{STEPS[kind].link[1]}</a>
+        </div>)}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {kind === "feed_url" && (
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Link to the CSV</span><input className={input} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" />

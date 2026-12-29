@@ -14,7 +14,7 @@ export const AREAS = {
     about: "Inbox, review decisions and statuses, reply drafts, topics, automation rules, reclassifying",
     facts: [
       "The Inbox (menu: Inbox) lists reviews with one recommended action each: Escalate now, Reply, Log idea, Thank, No action or Ignore. A question mark means a person should double-check.",
-      "In the Inbox you can search reviews, open one, ask for a reply draft, edit and copy it, change its status, assign it and add internal notes. Feedbaq never sends the reply for you.",
+      "In the Inbox you can search reviews, open one, ask for a reply draft, edit and copy it, change its status, assign it and add internal notes. For reviews pulled from a connected Google Play or App Store source you can press Post reply, which publishes the text you approved on that platform. Feedbaq never sends a reply on its own; for other sources you copy it.",
       "Topics (menu: Topics): admins add a topic with a short description in English, or start from a template for services, software or restaurants. New reviews use the change right away; Reclassify applies it to old reviews.",
       "Rules (menu: Rules): conditions on urgency, sentiment, topic or need for a reply can assign a review, change its status or email someone. All conditions in a rule must match, the first matching rule wins, and only untouched reviews are changed.",
       "A review that says it is waiting is analyzed automatically or with the classify button; it waits while the monthly limit is used up.",

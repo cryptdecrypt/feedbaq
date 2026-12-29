@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { feedback } from "@/db/schema";
 
-export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "woocommerce", "api", "form"] as const;
+export const SOURCES = ["csv", "trustpilot", "appstore", "playstore", "woocommerce", "api", "form", "google"] as const;
 export type Source = (typeof SOURCES)[number];
 
 const TEXT_COLS = ["text", "review", "content", "body", "comment", "feedback", "message", "review text", "review content", "review body", "ulasan"];
@@ -24,7 +24,7 @@ export function pickColumns(cols: string[]) {
   return { text: find(TEXT_COLS), title: find(TITLE_COLS), rating: find(RATING_COLS), textCols: TEXT_COLS };
 }
 
-export type Row = { text: string; rating: number | null; createdAt?: Date | null };
+export type Row = { text: string; rating: number | null; createdAt?: Date | null; /** The platform's id of the review, needed to answer it. */ extId?: string };
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -32,7 +32,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
  * Insert deduplicated rows for a workspace; only text + rating are stored (no reviewer names).
  * The same words on a different date are a different review. `auto` marks rows the scheduler may analyse again if a first try failed.
  */
-export async function insertRows(workspaceId: number, source: Source, rows: Row[], auto = false) {
+export async function insertRows(workspaceId: number, source: Source, rows: Row[], auto = false, sourceId: number | null = null) {
   const all = rows
     .map((r) => ({ ...r, text: r.text.trim().slice(0, 5000) }))
     .filter((r) => r.text.length > 0);
@@ -51,6 +51,7 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
       textHash: sha(r.createdAt ? `${r.text}|${r.createdAt.toISOString()}` : r.text),
       source,
       autoClassify: auto,
+      ...(sourceId && r.extId ? { extId: r.extId, sourceId } : {}),
       ...(r.createdAt ? { createdAt: r.createdAt } : {}),
       rating: r.rating != null && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null,
     }));
@@ -59,6 +60,10 @@ export async function insertRows(workspaceId: number, source: Source, rows: Row[
     const res = await db.insert(feedback).values(clean.slice(i, i + 500)).onConflictDoNothing().returning({ id: feedback.id });
     inserted += res.length;
   }
+  // Reviews pulled before their id was kept, or by a source that was removed and added again: attach it now.
+  const known = sourceId ? clean.filter((r) => "extId" in r).map((r) => ({ h: r.textHash, e: (r as { extId?: string }).extId })) : [];
+  if (known.length) await db.execute(sql`UPDATE feedback f SET ext_id = k.e, source_id = ${sourceId} FROM jsonb_to_recordset(${JSON.stringify(known)}::jsonb) AS k(h text, e text)
+    WHERE f.workspace_id = ${workspaceId} AND f.text_hash = k.h AND f.source_id IS NULL`);
   return { received: all.length, inserted, duplicates: all.length - inserted };
 }
 

@@ -22,6 +22,8 @@ export const feedback = pgTable("feedback", {
   workflow: text("workflow").notNull().default("new"), // new | reviewed | replied | resolved
   assigneeId: integer("assignee_id"),
   error: text("error"),
+  extId: text("ext_id"),
+  sourceId: integer("source_id"),
 });
 
 export const topic = pgTable("topic", {

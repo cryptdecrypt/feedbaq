@@ -116,6 +116,8 @@ export function ensureSchema() {
         fail_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       ALTER TABLE source_conn ADD COLUMN IF NOT EXISTS secret TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS ext_id TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS source_id INTEGER REFERENCES source_conn(id) ON DELETE SET NULL;
       CREATE TABLE IF NOT EXISTS connector_vote (
         workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, connector TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (workspace_id, connector)

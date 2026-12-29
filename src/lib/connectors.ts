@@ -24,7 +24,7 @@ const get = (url: string, headers: Record<string, string>) => fetch(url, { heade
 
 // ---- Apple: App Store Connect API (customer reviews), ES256 JWT from the customer's .p8 key
 export type AppleCreds = { issuerId: string; keyId: string; privateKey: string };
-function appleToken(c: AppleCreds) {
+export function appleToken(c: AppleCreds) {
   const head = b64u(JSON.stringify({ alg: "ES256", kid: c.keyId, typ: "JWT" }));
   const now = Math.floor(Date.now() / 1000);
   const body = b64u(JSON.stringify({ iss: c.issuerId, iat: now, exp: now + 600, aud: "appstoreconnect-v1" }));
@@ -38,16 +38,16 @@ export async function fetchAppleReviews(appId: string, c: AppleCreds): Promise<R
   if (r.status === 401 || r.status === 403) return { ok: false, error: "Apple rejected the API key. Check the Issuer ID, Key ID and that the key has the Customer Support or Admin role." };
   if (r.status === 404) return { ok: false, error: "App not found. Check the numeric App ID." };
   if (!r.ok) return { ok: false, error: `App Store Connect returned HTTP ${r.status}.` };
-  const j = (await r.json()) as { data?: { attributes: { rating?: number; title?: string; body?: string; createdDate?: string } }[] };
+  const j = (await r.json()) as { data?: { id?: string; attributes: { rating?: number; title?: string; body?: string; createdDate?: string } }[] };
   return { ok: true, rows: (j.data ?? []).map((d) => {
     const a = d.attributes, title = (a.title ?? "").trim(), body = (a.body ?? "").trim();
-    return { text: title && body ? `${title}. ${body}` : body || title, rating: a.rating ?? null, createdAt: a.createdDate ? new Date(a.createdDate) : null };
+    return { text: title && body ? `${title}. ${body}` : body || title, rating: a.rating ?? null, createdAt: a.createdDate ? new Date(a.createdDate) : null, extId: d.id };
   }).filter((x) => x.text) };
 }
 
 // ---- Google Play: Android Publisher API (reviews of the last 7 days), service account JWT (RS256)
 export type PlayCreds = { client_email: string; private_key: string };
-export async function fetchPlayReviews(packageName: string, c: PlayCreds): Promise<Res<Row>> {
+export async function playToken(c: PlayCreds): Promise<{ ok: true; access: string } | { ok: false; error: string }> {
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const body = b64u(JSON.stringify({ iss: c.client_email, scope: "https://www.googleapis.com/auth/androidpublisher", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3000 }));
@@ -59,15 +59,21 @@ export async function fetchPlayReviews(packageName: string, c: PlayCreds): Promi
   if (!t.ok) return { ok: false, error: "Google rejected the service account key." };
   const access = ((await t.json()) as { access_token?: string }).access_token;
   if (!access) return { ok: false, error: "Google did not return an access token." };
+  return { ok: true, access };
+}
+export async function fetchPlayReviews(packageName: string, c: PlayCreds): Promise<Res<Row>> {
+  const t = await playToken(c);
+  if (!t.ok) return t;
+  const access = t.access;
   const r = await get(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/reviews?maxResults=100`, { authorization: `Bearer ${access}` });
   if (r.status === 401 || r.status === 403) return { ok: false, error: "The service account has no access to this app. In Play Console, invite its email under Users and permissions with the 'Reply to reviews' permission." };
   if (r.status === 404) return { ok: false, error: "App not found. Check the package name." };
   if (!r.ok) return { ok: false, error: `Google Play returned HTTP ${r.status}.` };
-  const j = (await r.json()) as { reviews?: { comments?: { userComment?: { text?: string; starRating?: number; lastModified?: { seconds?: string } } }[] }[] };
+  const j = (await r.json()) as { reviews?: { reviewId?: string; comments?: { userComment?: { text?: string; starRating?: number; lastModified?: { seconds?: string } } }[] }[] };
   return { ok: true, rows: (j.reviews ?? []).flatMap((rv) => {
     const u = rv.comments?.find((c) => c.userComment)?.userComment;
     const text = (u?.text ?? "").replace(/\t/g, " ").trim();
-    return u && text ? [{ text, rating: u.starRating ?? null, createdAt: u.lastModified?.seconds ? new Date(Number(u.lastModified.seconds) * 1000) : null }] : [];
+    return u && text ? [{ text, rating: u.starRating ?? null, createdAt: u.lastModified?.seconds ? new Date(Number(u.lastModified.seconds) * 1000) : null, extId: rv.reviewId }] : [];
   }) };
 }
 

@@ -1,4 +1,5 @@
 import { sheetsEnabled } from "@/lib/sheets";
+import { businessEnabled } from "@/lib/google-business";
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, ensureSchema } from "@/db";
@@ -60,6 +61,7 @@ export async function GET() {
     const linked = ((await db.execute(sql`SELECT 1 FROM google_sheet WHERE workspace_id = ${ws}`)).rows.length) > 0;
     tiles.push({ key: "google_sheets", name: "Google Sheets", desc: "Send your reviews and sales to a spreadsheet in your Drive.", group: "Google apps", href: "/integrations#sheets", action: linked ? "Manage" : "Set up", connected: linked ? 1 : 0 });
   }
-  for (const [key, name, group, desc] of soon.filter(([k]) => !(k === "google_sheets" && sheetsEnabled()))) tiles.push({ key, name, desc, group, href: "", action: "Request", connected: null, soon: true, wanted: wanted.has(key) });
+  if (businessEnabled()) tiles.push({ key: "google_business", name: "Google reviews", desc: "Sign in with Google to pull and answer the reviews of your shop.", group: "Review sources", href: "/api/google-business/start", action: "Sign in with Google", connected: counts.get("google_business") ?? 0 });
+  for (const [key, name, group, desc] of soon.filter(([k]) => !(k === "google_sheets" && sheetsEnabled()) && !(k === "google_business" && businessEnabled()))) tiles.push({ key, name, desc, group, href: "", action: "Request", connected: null, soon: true, wanted: wanted.has(key) });
   return NextResponse.json({ tiles });
 }

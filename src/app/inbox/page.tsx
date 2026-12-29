@@ -1,14 +1,17 @@
 "use client";
+import { REPLY_LIMIT, type ReplySource } from "@/lib/store-reply";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { WORKFLOW, api, jsonInit } from "@/lib/client";
 import { DECISIONS, DECISION_META, type Decision } from "@/lib/decision";
 import { Skeleton } from "@/components/Mobile";
 
+const REPLY_SOURCE: Record<string, ReplySource> = { playstore: "google_play", appstore: "appstore_connect", google: "google_business" };
 type Item = {
   id: number; text: string; status: string; category: string | null; topics: string[] | null; workflow: string; assigneeId: number | null; notes: number;
   urgency: number | null; sentiment: number | null; churnRisk: number | null; needsHuman: boolean | null;
   decision: Decision | null; decisionUnsure: boolean | null;
+  source: string; sourceId: number | null; extId: string | null;
 };
 type Data = {
   items: Item[]; stats: { status: string; n: number }[]; categories: { category: string; n: number }[];
@@ -40,6 +43,7 @@ export default function Inbox() {
   const [open, setOpen] = useState<number | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState("");
+  const [posting, setPosting] = useState(false);
   const [reply, setReply] = useState<{ id: number; text: string; loading: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState("");
@@ -111,6 +115,15 @@ export default function Inbox() {
     const r = await api<{ draft?: string; error?: string }>(`/api/items/${id}/draft`, jsonInit("POST", {}));
     if (r.ok && r.data.draft) setReply({ id, text: r.data.draft, loading: false });
     else { setReply(null); setMsg(r.data.error ?? "Could not write a draft"); }
+  }
+  async function postReply(i: Item, text: string) {
+    const max = REPLY_LIMIT[REPLY_SOURCE[i.source]];
+    if (text.trim().length > max) return setMsg(`This platform accepts at most ${max} characters. Shorten the reply first.`);
+    if (!confirm("Post this reply publicly on the platform? It replaces an earlier reply to the same review.")) return;
+    setPosting(true);
+    const r = await api<{ error?: string }>(`/api/items/${i.id}/reply`, jsonInit("POST", { text }));
+    setPosting(false);
+    if (r.ok) { setReply(null); setMsg("Reply posted."); reload(); } else setMsg(r.data.error ?? "The reply was not posted.");
   }
   async function addNote(id: number) {
     const r = await api<{ error?: string }>(`/api/items/${id}/notes`, jsonInit("POST", { body: draft }));
@@ -269,8 +282,10 @@ export default function Inbox() {
                           {reply.loading ? <div className="text-sm text-muted">Writing a draft…</div> : (
                             <>
                               <textarea aria-label="Reply draft" className="w-full rounded-lg border border-line bg-white px-3 py-2 text-base outline-none focus:border-brand sm:text-sm" rows={4} value={reply.text} onChange={(e) => setReply({ ...reply, text: e.target.value })} />
-                              <div className="mt-2 flex gap-2">
-                                <button onClick={() => navigator.clipboard.writeText(reply.text).then(() => setCopied(true))} className={primary}>{copied ? "Copied" : "Copy"}</button>
+                              {i.sourceId && i.extId && <div className="mt-1 text-xs text-muted">{reply.text.trim().length} of {REPLY_LIMIT[REPLY_SOURCE[i.source]]} characters</div>}
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {i.sourceId && i.extId && <button disabled={posting || !reply.text.trim()} onClick={() => postReply(i, reply.text)} className={primary}>{posting ? "Posting…" : "Post reply"}</button>}
+                                <button onClick={() => navigator.clipboard.writeText(reply.text).then(() => setCopied(true))} className={i.sourceId && i.extId ? quiet : primary}>{copied ? "Copied" : "Copy"}</button>
                                 <button onClick={() => { setCopied(false); draftReply(i.id); }} className={quiet}>Rewrite</button>
                               </div>
                             </>

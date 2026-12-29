@@ -21,7 +21,7 @@ const ICON: Record<string, { bg: string; d: string }> = {
 };
 const GROUPS = ["Review sources", "Alerts", "Google apps", "Marketplaces", "Developers"] as const;
 const FILTERS = ["All", "Connected", ...GROUPS] as const;
-const SOURCES = ["feed_url", "appstore_connect", "google_play", "trustpilot", "woocommerce"];
+const SOURCES = ["feed_url", "google_business", "appstore_connect", "google_play", "trustpilot", "woocommerce"];
 const button = "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 text-sm font-semibold transition-colors";
 
 export default function ConnectorsPage() {
