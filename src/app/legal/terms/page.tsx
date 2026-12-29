@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of Service" };
 export default function Terms() {
   return (
     <LegalPage title="Terms of Service">
-      <p>By creating an account or using the hosted Feedbaq service you agree to these terms.</p>
+      <p>The hosted Feedbaq service is operated by Renjana Global Mandiri, a business registered in Indonesia. By creating an account or using the service you agree to these terms.</p>
       <div><h2>The service</h2>
         <p>Feedbaq classifies customer reviews by sentiment, topic and urgency and helps your team work through them. Results are produced by AI and can be wrong. Treat them as decision support, and review AI-written reply drafts before you send them.</p></div>
       <div><h2>Your account and content</h2><ul>

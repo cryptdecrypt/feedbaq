@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 export default function Privacy() {
   return (
     <LegalPage title="Privacy Policy">
-      <p>This policy explains what Feedbaq collects, why, and who processes it. It applies to the hosted service.</p>
+      <p>This policy explains what Feedbaq collects, why, and who processes it. It applies to the hosted service, which is operated by Renjana Global Mandiri, a business registered in Indonesia.</p>
       <div><h2>What we collect</h2><ul>
         <li>Account data: your name, email address and a salted hash of your password (we never store the password itself). If you sign in with Google, we receive your name and email address from Google and nothing else.</li>
         <li>Review content you import or connect: the review text, optional rating and source, and the labels we generate (sentiment, topics, urgency).</li>
