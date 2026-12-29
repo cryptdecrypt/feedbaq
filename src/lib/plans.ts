@@ -1,9 +1,14 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { BIZ_LIMITS, DRAFT_LIMITS, REVIEW_LIMITS, type BizKind } from "@/lib/plan-limits";
+import { plansOf, type Plans } from "@/lib/products";
 
-/** The plan used for limits (query must alias workspace as w): older Free workspaces count as "legacy". */
-export const planKey = sql`CASE WHEN w.plan = 'trial' AND w.legacy_free THEN 'legacy' ELSE w.plan END`;
+/** The stored plan per product (query must alias workspace as w). Pass the result through plansOf. */
+export const plansSql = sql`(SELECT json_object_agg(product, plan) FROM product_plan WHERE workspace_id = w.id)`;
+export async function plansFor(ws: number): Promise<Plans> {
+  const r = await db.execute(sql`SELECT ${plansSql} AS plans FROM workspace w WHERE w.id = ${ws}`);
+  return plansOf((r.rows[0] as { plans?: Record<string, string> } | undefined)?.plans);
+}
 
 /** HOSTED=true turns on plan limits. Self-hosted installs are unlimited. */
 export const HOSTED = process.env.HOSTED === "true";

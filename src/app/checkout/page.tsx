@@ -28,24 +28,25 @@ export default function Checkout() {
     (async () => {
       const sp = new URLSearchParams(window.location.search);
       const plan = sp.get("plan") ?? "", yearly = sp.get("cycle") === "year", promo = sp.get("promo") ?? "";
-      const r = await api<Cfg>("/api/billing");
+      const product = sp.get("product") ?? "echora";
+      const r = await api<Cfg>(`/api/billing?product=${encodeURIComponent(product)}`);
       if (!live) return;
       if (!r.ok) { setErr("Please sign in as a workspace admin to change plans."); return; }
       const c = r.data, dash = c.dashboardUrl || "";
-      setBack(`${dash}/billing`);
+      setBack(`${dash}/billing?product=${encodeURIComponent(product)}`);
       if (c.subscribed) { setErr("You already have a subscription. Change or cancel it on the Billing page, so you are not charged twice."); return; }
       const price = (yearly && c.yearlyPrices ? c.yearlyPrices : c.prices)?.[plan];
       if (!c.enabled || !c.clientToken || !price) { setErr("That plan is not available right now."); return; }
       try {
         const p = await loadPaddle();
         if (c.env === "sandbox") p.Environment.set("sandbox");
-        p.Initialize({ token: c.clientToken, eventCallback: (e: { name?: string }) => { if (e.name === "checkout.closed") window.location.assign(`${dash}/billing`); } });
+        p.Initialize({ token: c.clientToken, eventCallback: (e: { name?: string }) => { if (e.name === "checkout.closed") window.location.assign(`${dash}/billing?product=${encodeURIComponent(product)}`); } });
         p.Checkout.open({
           items: [{ priceId: price, quantity: 1 }],
           customData: { workspace_id: String(c.workspaceId), sig: c.workspaceSig },
           customer: { email: c.email },
           ...(promo ? { discountCode: promo } : {}),
-          settings: { displayMode: "overlay", successUrl: `${dash}/billing?paid=1` },
+          settings: { displayMode: "overlay", successUrl: `${dash}/billing?product=${encodeURIComponent(product)}&paid=1` },
         });
       } catch (e) { setErr(e instanceof Error ? e.message : "Checkout failed."); }
     })();

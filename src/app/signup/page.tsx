@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { Logo } from "@/components/Logo";
 import { jsonInit } from "@/lib/client";
+import { PRODUCTS, isProduct, startFor } from "@/lib/products";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
 const btn = "w-full rounded-full bg-brand py-2 text-sm font-semibold text-white hover:bg-brand-dark";
@@ -15,8 +16,12 @@ export default function Signup() {
   const [src, setSrc] = useState("");
   const [google, setGoogle] = useState(false);
   const [msg, setMsg] = useState(""); const [sent, setSent] = useState(false);
-  // Paid plan buttons on the landing page arrive with ?to=billing.
-  const after = () => (new URLSearchParams(window.location.search).get("to") === "billing" ? "/billing" : "/inbox");
+  // Buttons on the landing page arrive with ?product=, and paid plan buttons add ?to=billing.
+  const after = () => {
+    const q = new URLSearchParams(window.location.search), p = q.get("product");
+    if (q.get("to") === "billing") return isProduct(p) ? `/billing?product=${p}` : "/billing";
+    return isProduct(p) ? PRODUCTS[p].start : startFor(window.location.hostname);
+  };
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     Promise.resolve().then(() => { setRef(q.get("ref") ?? ""); setSrc([q.get("utm_source"), q.get("utm_campaign")].filter(Boolean).join("/")); const pr = q.get("promo"); if (pr) setF((x) => ({ ...x, promo: pr })); });
@@ -37,7 +42,7 @@ export default function Signup() {
       : (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-6 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight">Create your workspace</h1>
-          <p className="text-sm text-muted">Free to start: 100 AI-analyzed reviews a month, no card needed.</p>
+          <p className="text-sm text-muted">One account for Echora, Kasora and Crewora. Each has a Free plan, no card needed.</p>
           {google && (
             <>
               <a href={`/api/auth/google/start?${new URLSearchParams({ ...(ref ? { ref } : {}), ...(f.promo ? { promo: f.promo } : {}) })}`}

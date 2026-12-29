@@ -11,11 +11,11 @@ export async function GET() {
   const g = await guard("viewer", undefined, ["cashier", "staff"]);
   if ("res" in g) return g.res;
   await ensureSchema();
-  const w = (await db.execute(sql`SELECT name, plan, created_at FROM workspace WHERE id = ${g.user.workspaceId}`)).rows[0] as { name: string; plan: string; created_at: string } | undefined;
+  const w = (await db.execute(sql`SELECT name, created_at FROM workspace WHERE id = ${g.user.workspaceId}`)).rows[0] as { name: string; created_at: string } | undefined;
   const u = (await db.execute(sql`SELECT (password_hash IS NOT NULL AND password_hash <> '') AS has_password FROM app_user WHERE id = ${g.user.id}`)).rows[0] as { has_password: boolean } | undefined;
   return NextResponse.json({
     user: { name: g.user.name, email: g.user.email, role: g.user.role, hasPassword: Boolean(u?.has_password) },
-    workspace: { name: w?.name ?? "", plan: w?.plan ?? "", createdAt: w?.created_at ?? null },
+    workspace: { name: w?.name ?? "", plans: g.user.plans, createdAt: w?.created_at ?? null },
   });
 }
 

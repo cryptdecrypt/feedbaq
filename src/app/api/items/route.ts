@@ -45,6 +45,6 @@ export async function GET(req: Request) {
     db.execute(sql`SELECT decision, count(*)::int AS n, count(*) FILTER (WHERE decision_unsure)::int AS unsure FROM feedback WHERE workspace_id = ${ws} AND status='done' GROUP BY decision`),
     db.execute(sql`SELECT rating, count(*)::int AS n FROM feedback WHERE workspace_id = ${ws} AND rating IS NOT NULL GROUP BY rating`),
   ]);
-  const usage = { plan: g.user.plan, used: await usedThisMonth(ws), limit: monthlyLimit(g.user.plan), bonus: await getBonus(ws) };
+  const usage = { plan: g.user.plans.echora, used: await usedThisMonth(ws), limit: monthlyLimit(g.user.plans.echora), bonus: await getBonus(ws) };
   return NextResponse.json({ items, stats: stats.rows, categories: byCat.rows, topicStats: byTopic.rows, workflowStats: byWf.rows, decisionStats: byDec.rows, ratingStats: byRating.rows, topics, me: g.user, usage });
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser, rateLimited } from "@/lib/auth";
 import { midtransReady, orderFor, refreshOrder } from "@/lib/midtrans";
 import { CYCLES, PAID_PLANS, rupiah } from "@/lib/midtrans-plans";
+import { PRODUCTS } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function MidtransStatus({ searchParams }: { searchParams: P
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 p-6 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="text-sm text-muted">{text}</p>
-      {o && <p className="text-xs text-muted">{PAID_PLANS[o.plan].name}, {CYCLES[o.cycle].label}, {rupiah(o.amount)}<br />Order {o.id}</p>}
+      {o && <p className="text-xs text-muted">{PRODUCTS[o.product].name} {PAID_PLANS[o.plan].name}, {CYCLES[o.cycle].label}, {rupiah(o.amount)}<br />Order {o.id}</p>}
       <Link href="/billing" className="text-sm font-semibold text-brand underline">Back to billing</Link>
     </main>
   );

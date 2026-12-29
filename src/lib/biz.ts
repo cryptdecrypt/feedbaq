@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { planKey } from "@/lib/plans";
+import { plansSql } from "@/lib/plans";
+import { plansOf, type Plans } from "@/lib/products";
 import { db, ensureSchema } from "@/db";
 
 export const METHODS = ["cash", "qris", "transfer", "card"] as const;
@@ -172,7 +173,8 @@ export async function settingsFor(ws: number): Promise<Settings> {
   return row;
 }
 
-export async function settingsByPublicId(id: string): Promise<(Settings & { plan: string }) | null> {
+export async function settingsByPublicId(id: string): Promise<(Settings & { plans: Plans }) | null> {
   await ensureBiz();
-  return ((await db.execute(sql`SELECT s.*, ${planKey} AS plan FROM biz_settings s JOIN workspace w ON w.id = s.workspace_id WHERE s.public_id = ${id}`)).rows[0] as (Settings & { plan: string }) | undefined) ?? null;
+  const row = (await db.execute(sql`SELECT s.*, ${plansSql} AS plans FROM biz_settings s JOIN workspace w ON w.id = s.workspace_id WHERE s.public_id = ${id}`)).rows[0] as (Settings & { plans: Plans }) | undefined;
+  return row ? { ...row, plans: plansOf(row.plans) } : null;
 }

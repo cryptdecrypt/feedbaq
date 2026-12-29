@@ -19,7 +19,7 @@ const FEATURES: [string, string][] = [
   ["Bookings and customers", "Staff bookings, an online booking page, customer history and unpaid balances."],
   ["Employees", "Owner, manager, viewer, cashier and staff roles. Clock in and out, lateness, optional location check, leave requests and approval, monthly summary."],
   ["Shifts and requests", "Weekly shift schedule, shift swaps, overtime, expense claims and salary loans with owner approval."],
-  ["Payroll and branches", "Monthly payslips from salary, overtime, claims, late days, unpaid leave and loans. Branches with their own clock-in location and sales totals. Paid plans and self-hosted servers."],
+  ["Payroll and branches", "Monthly payslips from salary, overtime, claims, late days, unpaid leave and loans. Branches with their own clock-in location and sales totals. Paid Crewora plans and self-hosted servers."],
   ["Phone app", "On a phone the app has bottom tabs and swipe-down sheets. Add it to the home screen to open it full screen, with pull to refresh. It needs an internet connection."],
   ["Reports and records", "Sales, expenses and best sellers, CSV and Google Sheets export, audit log."],
 ];
@@ -33,6 +33,7 @@ const ENV: [string, string][] = [
   ["SECRETS_KEY", "Needed for connectors and Telegram: openssl rand -hex 32"],
   ["RESEND_API_KEY, MAIL_FROM", "Email confirmation and password reset. Without them, reset links are written to the server log."],
   ["HOSTED, ALLOW_SIGNUP", "Leave unset for your own shop. They turn on plan limits and public sign-up."],
+  ["PRODUCT_ROOT, PRODUCT_DOMAINS", "Optional. One subdomain per product; see .env.example."],
 ];
 
 const code = "overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs leading-relaxed text-slate-100";
@@ -68,7 +69,7 @@ export default function Docs() {
         <Section id="features" title="Features"><Table head={["Area", "What you get"]} rows={FEATURES} /></Section>
 
         <Section id="plans" title="Plans">
-          <p className="text-muted">The hosted Free plan includes {FREE_USERS} team members, attendance and leave, and {FREE_REPORT_DAYS} days of sales and attendance history. All numbers are on the <Link className="font-semibold text-brand underline" href="/#pricing">pricing table</Link>. A server you run yourself has no plan limits.</p>
+          <p className="text-muted">The hosted service is sold as three products, each with its own subscription: Echora (reviews), Kasora (cashier and booking) and Crewora (attendance, shifts and pay). Each has a Free plan; Crewora Free covers {FREE_USERS} people and history goes back {FREE_REPORT_DAYS} days. All numbers are on the <Link className="font-semibold text-brand underline" href="/#pricing">pricing table</Link>. A server you run yourself has no plan limits.</p>
         </Section>
 
         <Section id="self-host" title="Self-hosting">

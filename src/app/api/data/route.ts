@@ -22,9 +22,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, deleted: r.rows.length });
   }
 
-  const w = (await db.execute(sql`SELECT paddle_sub_id, paddle_status FROM workspace WHERE id = ${ws}`)).rows[0] as { paddle_sub_id: string | null; paddle_status: string | null } | undefined;
-  if (w?.paddle_sub_id && w.paddle_status && !["canceled", "cancelled"].includes(w.paddle_status))
-    return NextResponse.json({ error: "Cancel your paid subscription first (Billing), then delete the workspace." }, { status: 409 });
+  const live = await db.execute(sql`SELECT 1 FROM product_plan WHERE workspace_id = ${ws} AND paddle_sub_id IS NOT NULL
+    AND paddle_status IS NOT NULL AND paddle_status NOT IN ('canceled', 'cancelled')`);
+  if (live.rows.length) return NextResponse.json({ error: "Cancel your paid subscriptions first (Billing), then delete the workspace." }, { status: 409 });
   await dropUnpaidOrders(ws);
   await destroySession();
   await db.execute(sql`DELETE FROM app_user WHERE workspace_id = ${ws}`);

@@ -5,28 +5,29 @@ import { getClassifier, JevError } from "@/lib/jev";
 import { buildQuestions, derive } from "@/lib/rubric";
 import { decide } from "@/lib/decision";
 import { addBonus, maybeRewardReferral, takeBonus } from "@/lib/promo";
-import { addUsage, monthlyLimit, planKey, usedThisMonth } from "@/lib/plans";
+import { addUsage, monthlyLimit, plansFor, plansSql, usedThisMonth } from "@/lib/plans";
 import { applyRules } from "@/lib/rules";
 import { notifyEscalation } from "@/lib/notify";
+import { plansOf } from "@/lib/products";
 
 const running = new Map<number, Promise<unknown>>();
 
 /** Analyses newly arrived reviews until none are left or the plan limit is reached. Never throws: reviews just stay pending. */
 export async function classifyNew(ws: number) {
   try {
-    const plan = ((await db.execute(sql`SELECT ${planKey} AS plan FROM workspace w WHERE w.id = ${ws}`)).rows[0] as { plan: string }).plan;
+    const plan = (await plansFor(ws)).echora;
     for (let i = 0; i < 20; i++) { const r = await classifyPending(ws, plan, 25); if (r.remaining === 0 || r.stopped || r.done === 0) break; }
   } catch (e) { console.error("auto classify:", (e as Error).message); }
 }
 const retrying = new Set<number>();
 /** Reviews that arrived by themselves and are still waiting (the service refused or the app restarted). Called by the scheduler; does not block it. */
 export async function retryPending() {
-  const r = await db.execute(sql`SELECT w.id, ${planKey} AS plan FROM workspace w WHERE EXISTS
+  const r = await db.execute(sql`SELECT w.id, ${plansSql} AS plans FROM workspace w WHERE EXISTS
     (SELECT 1 FROM feedback f WHERE f.workspace_id = w.id AND f.status = 'pending' AND f.auto_classify AND f.created_at < now() - interval '2 minutes') ORDER BY random() LIMIT 5`);
-  for (const w of r.rows as { id: number; plan: string }[]) {
+  for (const w of r.rows as { id: number; plans: Record<string, string> | null }[]) {
     if (retrying.has(w.id)) continue;
     retrying.add(w.id);
-    void classifyPending(w.id, w.plan, 25, true).catch((e) => console.error("retry classify:", (e as Error).message)).finally(() => retrying.delete(w.id));
+    void classifyPending(w.id, plansOf(w.plans).echora, 25, true).catch((e) => console.error("retry classify:", (e as Error).message)).finally(() => retrying.delete(w.id));
   }
 }
 /** Classifies up to `batch` pending reviews of a workspace: decision, rules, escalation alert. Shared by the inbox button and the scheduler. */

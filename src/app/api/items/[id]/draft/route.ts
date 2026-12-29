@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const g = await guard("editor", req);
   if ("res" in g) return g.res;
-  const cap = draftLimit(g.user.plan);
+  const cap = draftLimit(g.user.plans.echora);
   if (cap != null && (await usedDrafts(g.user.workspaceId)) >= cap)
     return NextResponse.json({ error: `You have used all ${cap.toLocaleString()} AI reply drafts for this month. They renew next month, or upgrade for more.` }, { status: 402 });
   const id = Number((await ctx.params).id);

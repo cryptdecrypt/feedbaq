@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { HeaderAuth } from "./HeaderAuth";
+import { PRODUCTS, PRODUCT_KEYS } from "@/lib/products";
 
 const link = "hover:text-foreground";
 
-const PRODUCTS = [["inbox", "Decision inbox"], ["connect", "Connectors and import"], ["topics", "Topics and rules"], ["draft", "AI reply drafts"], ["alerts", "Alerts and API"], ["team", "Team and audit"], ["refer", "Referrals"], ["bugs", "Bug rewards"], ["pos", "Point of sale"], ["bookings", "Bookings and customers"], ["staff", "Attendance and shifts"], ["payroll", "Payroll and branches"]].map(([k, n]) => [n, `/#product-${k}`]);
+const MENU = PRODUCT_KEYS.map((p) => [`${PRODUCTS[p].name}: ${PRODUCTS[p].what}`, `/#${p}`]);
 
 /** Opens on hover and on keyboard focus. The label itself stays a normal link for touch screens. */
 function Menu({ label, href, items, cols = "w-56" }: { label: string; href: string; items: string[][]; cols?: string }) {
@@ -27,7 +28,7 @@ export function SiteHeader() {
       <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-white/70 bg-white/85 px-4 py-2.5 shadow-lg shadow-indigo-900/5 backdrop-blur-md sm:px-6">
         <Link href="/"><Logo /></Link>
         <div className="hidden gap-7 text-[15px] font-medium text-muted md:flex">
-          <Menu label="Products" href="/#products" items={PRODUCTS} cols="grid w-[26rem] grid-cols-2" />
+          <Menu label="Products" href="/#products" items={MENU} cols="w-72" />
           <Link href="/#ai" className={link}>What the AI does</Link>
           <Link href="/#pricing" className={link}>Pricing</Link>
           <Link href="/#faq" className={link}>FAQ</Link>

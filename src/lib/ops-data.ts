@@ -13,8 +13,8 @@ export async function overview() {
     (SELECT count(*)::int FROM workspace) AS workspaces,
     (SELECT count(*)::int FROM workspace WHERE created_at > now() - interval '7 days') AS new7,
     (SELECT count(*)::int FROM app_user) AS users,
-    (SELECT count(*)::int FROM workspace WHERE plan IN ('starter','pro','business')) AS paid,
-    (SELECT count(*)::int FROM workspace WHERE paddle_status = 'active') AS subs,
+    (SELECT count(DISTINCT workspace_id)::int FROM product_plan WHERE plan IN ('starter','pro','business')) AS paid,
+    (SELECT count(*)::int FROM product_plan WHERE paddle_status = 'active') AS subs,
     (SELECT coalesce(sum(classified),0)::int FROM usage WHERE month = ${month}) AS decided,
     (SELECT coalesce(sum(drafts),0)::int FROM usage WHERE month = ${month}) AS drafts,
     (SELECT count(*)::int FROM biz_sale WHERE created_at > now() - interval '30 days' AND voided_at IS NULL) AS sales,
@@ -37,11 +37,12 @@ export const system = (dbsize: string) => ({
   "Connectors on": enabledConnectors().join(", ") || "none",
 });
 
-export type Customer = { id: number; name: string; plan: string; legacy_free: boolean; created_at: string; owner: string | null; members: number; decided: number; sales: number; sources: number; last: string | null };
+export type Customer = { id: number; name: string; plan: string | null; created_at: string; owner: string | null; members: number; decided: number; sales: number; sources: number; last: string | null };
 export async function customers(id?: number): Promise<Customer[]> {
   await ensureBiz();
   const month = new Date().toISOString().slice(0, 7);
-  return (await db.execute(sql`SELECT w.id, w.name, w.plan, w.legacy_free, w.created_at,
+  return (await db.execute(sql`SELECT w.id, w.name, w.created_at,
+    (SELECT string_agg(initcap(product) || ' ' || plan, ', ' ORDER BY product) FROM product_plan WHERE workspace_id = w.id AND plan <> 'trial') AS plan,
     (SELECT email FROM app_user WHERE workspace_id = w.id AND role = 'admin' ORDER BY id LIMIT 1) AS owner,
     (SELECT count(*)::int FROM app_user WHERE workspace_id = w.id) AS members,
     coalesce((SELECT classified FROM usage WHERE workspace_id = w.id AND month = ${month}), 0)::int AS decided,
@@ -50,7 +51,7 @@ export async function customers(id?: number): Promise<Customer[]> {
     greatest((SELECT max(created_at) FROM biz_sale WHERE workspace_id = w.id), (SELECT max(created_at) FROM feedback WHERE workspace_id = w.id)) AS last
     FROM workspace w ${id ? sql`WHERE w.id = ${id}` : sql``} ORDER BY w.id DESC LIMIT 500`)).rows as unknown as Customer[];
 }
-export const planName = (w: Pick<Customer, "plan" | "legacy_free">) => (w.plan === "trial" || w.plan === "free" ? (w.plan === "trial" && w.legacy_free ? "Free (earlier limits)" : "Free") : w.plan);
+export const planName = (w: Pick<Customer, "plan">) => w.plan ?? "Free";
 
 export type Source = { id: number; workspace_id: number; workspace: string; type: string; name: string; enabled: boolean; last_status: string | null; last_error: string | null; last_run_at: string | null; total_new: number };
 export async function sources(workspaceId?: number): Promise<Source[]> {
@@ -60,7 +61,7 @@ export async function sources(workspaceId?: number): Promise<Source[]> {
 }
 
 export async function orders() {
-  return (await db.execute(sql`SELECT id, workspace_id, plan, cycle, amount, status, hold_reason, created_at, paid_at, fulfilled_at FROM payment_order ORDER BY created_at DESC LIMIT 200`)).rows;
+  return (await db.execute(sql`SELECT id, workspace_id, product, plan, cycle, amount, status, hold_reason, created_at, paid_at, fulfilled_at FROM payment_order ORDER BY created_at DESC LIMIT 200`)).rows;
 }
 
 export async function members(workspaceId: number) {

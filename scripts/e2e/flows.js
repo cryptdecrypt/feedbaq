@@ -52,7 +52,7 @@ async page => {
   const book = n => page.request.post(B + '/api/public/' + pid, { data: { action: 'book', name: 'Tamu ' + n, phone: '0812999999', itemId: svc.id, starts: '2027-02-02T10:00' }, headers: H }).then(r => r.status());
   const race = (await Promise.all([book(1), book(2), book(3)])).sort();
   ok('one booking per slot', race.join() === '200,409,409', race.join());
-  const bill = await (await page.request.get(B + '/api/billing')).json();
+  const bill = await (await page.request.get(B + '/api/billing?product=kasora')).json();
   ok('online booking leaves staff quota', bill.business.find(x => x.kind === 'bookings').used === 0 && bill.business.find(x => x.kind === 'customers').used === 0);
 
   // reviews: simultaneous public reviews are all stored once
@@ -73,20 +73,33 @@ async page => {
 
   // Paddle: a signed event is needed to attach a subscription to a workspace
   const ws = bill.workspaceId;
-  const hook = (custom, status, sub = 'sub_e2e', offset = 0) => page.evaluate(async ([custom, status, sub, offset]) => {
-    const body = JSON.stringify({ event_type: 'subscription.updated', occurred_at: new Date(Date.now() + offset).toISOString(), data: { id: sub, status, custom_data: custom, items: [{ price: { id: 'pri_e2e_pro' } }] } });
+  const hook = (custom, status, sub = 'sub_e2e', offset = 0, price = 'pri_e2e_kasora') => page.evaluate(async ([custom, status, sub, offset, price]) => {
+    const body = JSON.stringify({ event_type: 'subscription.updated', occurred_at: new Date(Date.now() + offset).toISOString(), data: { id: sub, status, custom_data: custom, items: [{ price: { id: price } }] } });
     const ts = Math.floor(Date.now() / 1000), enc = new TextEncoder();
     const key = await crypto.subtle.importKey('raw', enc.encode('e2e-webhook-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const h1 = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(ts + ':' + body)))].map(b => b.toString(16).padStart(2, '0')).join('');
     return (await fetch('/api/paddle/webhook', { method: 'POST', headers: { 'paddle-signature': `ts=${ts};h1=${h1}` }, body })).json();
-  }, [custom, status, sub, offset]);
+  }, [custom, status, sub, offset, price]);
   await page.goto(B + '/legal/terms');
-  const plan = async () => (await (await page.request.get(B + '/api/billing')).json()).plan;
+  const plan = async (p = 'kasora') => (await (await page.request.get(B + '/api/billing?product=' + p)).json()).plan;
   ok('unsigned subscription ignored', (await hook({ workspace_id: String(ws) }, 'active')).ignored === 'not verified' && (await plan()) === 'trial');
   ok('wrong signature ignored', (await hook({ workspace_id: String(ws), sig: 'a'.repeat(64) }, 'active')).ignored === 'not verified');
   ok('signed subscription applies', (await hook({ workspace_id: String(ws), sig: bill.workspaceSig }, 'active')).applied === true && (await plan()) === 'pro');
   ok('stranger cannot cancel it', (await hook({ workspace_id: String(ws), sig: bill.workspaceSig }, 'canceled', 'sub_other', 1000)).ignored === 'not verified' && (await plan()) === 'pro');
   ok('own cancel works', (await hook({ workspace_id: String(ws) }, 'canceled', 'sub_e2e', 2000)).applied === true && (await plan()) === 'trial');
+
+  // each product is its own subscription
+  const signed = { workspace_id: String(ws), sig: bill.workspaceSig };
+  const payroll = () => page.request.post(B + '/api/hr', { data: { action: 'pay.profile', userId: 1, base: 0, allowance: 0, rate: 0, penalty: 0 }, headers: H }).then(r => r.status());
+  await hook(signed, 'active', 'sub_echora', 3000, 'pri_e2e_pro');
+  ok('echora paid, others free', (await plan('echora')) === 'pro' && (await plan('kasora')) === 'trial' && (await plan('crewora')) === 'trial');
+  ok('echora does not unlock payroll', (await payroll()) === 402);
+  ok('echora does not unlock sales csv', (await page.request.get(B + '/api/biz/export?kind=sales')).status() === 402);
+  await hook(signed, 'active', 'sub_crew', 3100, 'pri_e2e_crewora');
+  ok('crewora unlocks payroll', (await plan('crewora')) === 'pro' && (await payroll()) !== 402);
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_crew', 3200, 'pri_e2e_crewora');
+  ok('cancelling one keeps the other', (await plan('crewora')) === 'trial' && (await plan('echora')) === 'pro' && (await payroll()) === 402);
+  await hook({ workspace_id: String(ws) }, 'canceled', 'sub_echora', 3300, 'pri_e2e_pro');
 
   // webhook targets inside the server are refused
   for (const url of ['https://[::ffff:127.0.0.1]/', 'https://[::1]/', 'https://127.0.0.1/', 'https://100.64.0.1/'])

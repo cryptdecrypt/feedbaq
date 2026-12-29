@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if ("res" in g) return g.res;
   await ensureSchema();
   try {
-    return NextResponse.json(await classifyPending(g.user.workspaceId, g.user.plan, BATCH));
+    return NextResponse.json(await classifyPending(g.user.workspaceId, g.user.plans.echora, BATCH));
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

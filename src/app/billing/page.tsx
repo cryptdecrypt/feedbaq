@@ -1,5 +1,6 @@
 "use client";
-import { BIZ_LABEL, BIZ_LIMITS, DRAFT_LIMITS, PAID_ROWS, REVIEW_LIMITS, type BizKind, USD_PLANS } from "@/lib/plan-limits";
+import { BIZ_LABEL, PLAN_NAMES, type BizKind, USD_PLANS, planHighlights, planRows } from "@/lib/plan-limits";
+import { PRODUCTS, PRODUCT_KEYS, isProduct, productOfHost, type Product } from "@/lib/products";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { MidtransPlans } from "@/components/MidtransPlans";
@@ -9,13 +10,10 @@ import { SUPPORT } from "@/lib/site";
 
 type Paid = { waiting: number; granted: number; inviteeBonus: number; referrerBonus: number; holdDays: number; yearMax: number };
 type Ref = { code: string; rewarded: number; max: number; bonusEach: number; paid?: Paid };
-const bizRow = (kind: BizKind) => [BIZ_LABEL[kind], ...(["trial", "starter", "pro", "business"] as const).map((p) => BIZ_LIMITS[p][kind].toLocaleString("en-US"))];
-type Cfg = { subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; legacy?: boolean; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
+type Cfg = { product: Product; plans: Record<Product, string>; subscribed?: boolean; portal?: boolean; bonus?: number; hosted: boolean; midtrans?: boolean; enabled: boolean; env: "sandbox" | "production"; plan: string; status: string | null; used: number; limit: number | null; business: { kind: BizKind; used: number; limit: number | null }[];
   workspaceId: number; workspaceSig: string; email: string; checkoutOrigin?: string; dashboardUrl?: string; clientToken?: string; prices?: Record<string, string>; yearlyPrices?: Record<string, string> };
 type PaddleJs = { Environment: { set(e: string): void }; Initialize(o: object): void; Checkout: { open(o: object): void } };
 
-
-const limitRow = (limits: Record<string, number>) => ["trial", "starter", "pro", "business"].map((k) => limits[k].toLocaleString("en-US"));
 
 function loadPaddle(): Promise<PaddleJs> {
   const w = window as unknown as { Paddle?: PaddleJs };
@@ -33,6 +31,12 @@ export default function Billing() {
   const [cfg, setCfg] = useState<Cfg | null>(null); const [msg, setMsg] = useState("");
   const [yearly, setYearly] = useState(false); const [code, setCode] = useState(""); const [disc, setDisc] = useState("");
   const [ref, setRef] = useState<Ref | null>(null);
+  const [product, setProduct] = useState<Product | null>(null);
+  // ?product=kasora wins, then the subdomain being visited.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("product");
+    Promise.resolve().then(() => setProduct(isProduct(asked) ? asked : productOfHost(window.location.hostname) ?? "echora"));
+  }, []);
   useEffect(() => {
     const pr = new URLSearchParams(window.location.search).get("promo"); if (pr) Promise.resolve().then(() => { setCode(pr); setDisc(pr); });
     api<Ref>("/api/referral").then((r) => { if (r.ok) setRef(r.data); });
@@ -40,22 +44,25 @@ export default function Billing() {
   async function redeem() {
     setMsg("");
     const r = await api<{ bonus?: number; proDays?: number; balance?: number; error?: string }>("/api/promo/redeem", jsonInit("POST", { code }));
-    if (r.ok) { setMsg(r.data.proDays ? `Pro is active for ${r.data.proDays} days.` : `Added ${r.data.bonus} bonus reviews. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>("/api/billing").then((x) => x.ok && setCfg(x.data)); }
+    if (r.ok) { setMsg(r.data.proDays ? `Pro is active for ${r.data.proDays} days.` : `Added ${r.data.bonus} bonus reviews. Balance: ${r.data.balance}.`); setCode(""); api<Cfg>(`/api/billing?product=${product}`).then((x) => x.ok && setCfg(x.data)); }
     else setMsg(r.data.error ?? "Could not redeem the code");
   }
   useEffect(() => {
-    api<Cfg>("/api/billing").then((r) => { if (r.ok) setCfg(r.data); else setMsg("Only admins can manage billing."); });
-  }, []);
+    if (!product) return;
+    let live = true;
+    api<Cfg>(`/api/billing?product=${product}`).then((r) => { if (!live) return; if (r.ok) setCfg(r.data); else setMsg("Only admins can manage billing."); });
+    return () => { live = false; };
+  }, [product]);
   async function manage() {
     setMsg("");
-    const r = await api<{ url?: string; error?: string }>("/api/billing/portal", jsonInit("POST", {}));
+    const r = await api<{ url?: string; error?: string }>("/api/billing/portal", jsonInit("POST", { product: cfg?.product }));
     if (r.ok && r.data.url) window.location.assign(r.data.url); else setMsg(r.data.error ?? "Could not open the billing portal");
   }
   async function choose(key: string) {
     if (!cfg?.clientToken || !cfg.prices) return;
     setMsg("");
     if (cfg.checkoutOrigin && cfg.checkoutOrigin !== window.location.origin) {
-      window.location.assign(`${cfg.checkoutOrigin}/checkout?${new URLSearchParams({ plan: key, cycle: yearly ? "year" : "month", ...(disc.trim() ? { promo: disc.trim() } : {}) })}`);
+      window.location.assign(`${cfg.checkoutOrigin}/checkout?${new URLSearchParams({ product: cfg.product, plan: key, cycle: yearly ? "year" : "month", ...(disc.trim() ? { promo: disc.trim() } : {}) })}`);
       return;
     }
     try {
@@ -67,7 +74,7 @@ export default function Billing() {
         customData: { workspace_id: String(cfg.workspaceId), sig: cfg.workspaceSig },
         customer: { email: cfg.email },
         ...(disc.trim() ? { discountCode: disc.trim() } : {}),
-        settings: { displayMode: "overlay", successUrl: `${window.location.origin}/billing?paid=1` },
+        settings: { displayMode: "overlay", successUrl: `${window.location.origin}/billing?product=${cfg.product}&paid=1` },
       });
     } catch (e) { setMsg(e instanceof Error ? e.message : "Checkout failed"); }
   }
@@ -78,11 +85,20 @@ export default function Billing() {
       <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
       {msg && <p className="rounded-xl border border-line bg-white p-3 text-sm text-muted">{msg}</p>}
       {paid && <p className="rounded-xl border border-line bg-brand-soft p-3 text-sm text-brand">Thanks! Your plan updates within a minute. Refresh this page to see it.</p>}
+      <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Product">
+        {PRODUCT_KEYS.map((p) => (
+          <button key={p} type="button" aria-pressed={p === product} onClick={() => { setMsg(""); setCfg(null); setProduct(p); }} className={`rounded-2xl border p-4 text-left ${p === product ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand"}`}>
+            <span className="block font-display text-lg font-bold">{PRODUCTS[p].name}</span>
+            <span className="block text-xs text-muted">{PRODUCTS[p].what}</span>
+            {cfg && <span className="mt-1 block text-xs font-semibold text-brand">{cfg.plans[p] === "trial" ? "Free" : PLAN_NAMES[["trial", "starter", "pro", "business"].indexOf(cfg.plans[p])] ?? cfg.plans[p]}</span>}
+          </button>
+        ))}
+      </div>
       {cfg && (
         <>
           <section className="rounded-2xl border border-line bg-white p-5 shadow-sm text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{cfg.plan === "trial" ? "Free" : cfg.plan === "suspended" ? "No active plan" : cfg.plan}</span>
+              <div className="flex items-center gap-2"><span className="font-display text-xl font-bold capitalize">{PRODUCTS[cfg.product].name} {cfg.plan === "trial" ? "Free" : cfg.plan}</span>
                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Current plan</span>
                 {cfg.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{cfg.status}</span>}</div>
               {!!cfg.bonus && <span className="text-xs text-muted">Bonus reviews: <b>{cfg.bonus.toLocaleString()}</b></span>}
@@ -93,7 +109,7 @@ export default function Billing() {
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${cfg.used / cfg.limit > 0.9 ? "bg-red-500" : "bg-brand"}`} style={{ width: `${Math.min(100, (cfg.used / cfg.limit) * 100)}%` }} /></div>
               </div>
             )}
-            {cfg.hosted && (
+            {cfg.hosted && cfg.business.length > 0 && (
               <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {cfg.business.map((u) => (
                   <div key={u.kind}><dt className="text-xs text-muted">{BIZ_LABEL[u.kind]}</dt>
@@ -101,7 +117,6 @@ export default function Billing() {
                 ))}
               </dl>
             )}
-            {cfg.legacy && <p className="mt-3 text-xs text-muted">You joined before our Free plan changed, so you keep your earlier Free limits.</p>}
             {!cfg.hosted && <div className="mt-1 text-muted">This is a self-hosted install: there are no limits and nothing to pay.</div>}
           </section>
           {cfg.hosted && (
@@ -112,7 +127,7 @@ export default function Billing() {
                   <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="e.g. LAUNCH500" className="w-full rounded-lg border border-line px-3 py-1.5 outline-none focus:border-brand" />
                   <button disabled={!code.trim()} onClick={redeem} className="rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40">Redeem</button>
                 </div>
-                <p className="mt-2 text-xs text-muted">Adds bonus reviews on top of your monthly limit.</p>
+                <p className="mt-2 text-xs text-muted">Adds bonus reviews to Echora, or a Pro period to every product still on Free.</p>
               </div>
               {ref && (
                 <div id="referral" ref={(el) => { if (el && window.location.hash === "#referral") el.scrollIntoView(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm text-sm">
@@ -156,7 +171,7 @@ export default function Billing() {
                       <div className="font-semibold">{p.name}</div>
                       <div className="mt-1 text-3xl font-bold">${ann ? (p.yearly / 12).toFixed(2) : p.price}<span className="text-sm font-normal text-muted">/mo</span></div>
                       <div className="h-5 text-xs text-muted">{ann ? `Billed $${p.yearly} per year (was $${p.price * 12})` : "Billed monthly"}</div>
-                      <ul className="mt-3 space-y-1 text-sm text-muted">{p.feats.map((f) => <li key={f}>✓ {f}</li>)}</ul>
+                      <ul className="mt-3 space-y-1 text-sm text-muted">{planHighlights(cfg.product, p.key as "starter").map((f) => <li key={f}>✓ {f}</li>)}</ul>
                       <button disabled={cfg.plan === p.key} onClick={() => choose(p.key)}
                         className="mt-4 w-full rounded-full bg-brand px-4 py-2 text-sm font-medium text-white disabled:cursor-default disabled:bg-line disabled:text-muted">
                         {cfg.plan === p.key ? "Current plan" : "Choose " + p.name}
@@ -167,19 +182,17 @@ export default function Billing() {
               </section>
               <section className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare plans</th>{["Free", "Starter", "Pro", "Business"].map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
+                  <thead className="bg-slate-50 text-xs text-muted"><tr><th className="p-3">Compare {PRODUCTS[cfg.product].name} plans</th>{PLAN_NAMES.map((h) => <th key={h} className="p-3 text-center">{h}</th>)}</tr></thead>
                   <tbody>
-                    {([["Reviews decided per month", ...limitRow(REVIEW_LIMITS)], ["AI reply drafts per month", ...limitRow(DRAFT_LIMITS)], ["Connected sources", "1", "10", "10", "10"],
-                      ["Source sync", "Daily or weekly", "Hourly", "Hourly", "Hourly"], ["One action per review", "✓", "✓", "✓", "✓"], ["Topics and rules", "✓", "✓", "✓", "✓"],
-                      ["Escalation alerts and API", "✓", "✓", "✓", "✓"], ["Cashier, bookings, customers, reports", "✓", "✓", "✓", "✓"], ...PAID_ROWS, bizRow("sales"), bizRow("bookings"), bizRow("items"), bizRow("customers"), ["Priority support", "", "", "", "✓"]] as string[][]).map((r) => (
-                      <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c || "–"}</td>)}</tr>
+                    {planRows(cfg.product).map((r) => (
+                      <tr key={r[0]} className="border-t border-line"><td className="p-3">{r[0]}</td>{r.slice(1).map((c, i) => <td key={i} className="p-3 text-center text-muted">{c}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>
               </section>
             </>
-          ) : !cfg.midtrans && <p className="text-sm text-muted">Online payment is not set up on this server.</p>}
-          {cfg.midtrans && !cfg.subscribed && <MidtransPlans />}
+          ) : !cfg.midtrans && <p className="text-sm text-muted">Paid {PRODUCTS[cfg.product].name} plans are not on sale yet. The Free plan works as usual.</p>}
+          {cfg.midtrans && !cfg.subscribed && <MidtransPlans key={cfg.product} product={cfg.product} />}
           {cfg.enabled && cfg.env === "sandbox" && <p className="text-xs text-muted">Test mode: payments here are simulated and no money is charged.</p>}
         </>
       )}

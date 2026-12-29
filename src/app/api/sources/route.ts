@@ -11,7 +11,7 @@ import { seal, secretsConfigured } from "@/lib/secrets";
 
 export const runtime = "nodejs";
 
-const maxSources = (plan: string) => (!HOSTED || !isFree(plan) ? 10 : plan === "legacy" ? 2 : 1);
+const maxSources = (plan: string) => (!HOSTED || !isFree(plan) ? 10 : 1);
 const allowed = (plan: string, every: number) => !HOSTED || !isFree(plan) || every >= SCHEDULES.daily;
 
 export async function GET() {
@@ -23,7 +23,7 @@ export async function GET() {
     db.execute(sql`SELECT id, type, name, config, every_minutes, enabled, last_run_at, next_run_at, last_status, last_error, last_new, total_new FROM source_conn WHERE workspace_id = ${ws} ORDER BY id`),
     db.execute(sql`SELECT connector FROM connector_vote WHERE workspace_id = ${ws}`),
   ]);
-  return NextResponse.json({ sources: s.rows, votes: v.rows.map((x) => (x as { connector: string }).connector), plan: g.user.plan, hosted: HOSTED, connectors: secretsConfigured() ? (() => { const a = connectorAccess(g.user.email); return [...a.live, ...a.beta]; })() : [], max: maxSources(g.user.plan) });
+  return NextResponse.json({ sources: s.rows, votes: v.rows.map((x) => (x as { connector: string }).connector), plan: g.user.plans.echora, hosted: HOSTED, connectors: secretsConfigured() ? (() => { const a = connectorAccess(g.user.email); return [...a.live, ...a.beta]; })() : [], max: maxSources(g.user.plans.echora) });
 }
 
 const every = z.enum(["hourly", "daily", "weekly"]), nm = z.string().trim().max(60).optional();
@@ -42,9 +42,9 @@ export async function POST(req: Request) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Please check the form." }, { status: 400 });
   const ws = g.user.workspaceId, every = SCHEDULES[p.data.every];
-  if (!allowed(g.user.plan, every)) return NextResponse.json({ error: "Hourly sync is part of the paid plans. Pick daily or weekly." }, { status: 402 });
+  if (!allowed(g.user.plans.echora, every)) return NextResponse.json({ error: "Hourly sync is part of the paid plans. Pick daily or weekly." }, { status: 402 });
   const n = ((await db.execute(sql`SELECT count(*)::int AS n FROM source_conn WHERE workspace_id = ${ws}`)).rows[0] as { n: number }).n;
-  if (n >= maxSources(g.user.plan)) return NextResponse.json({ error: `Your plan allows ${maxSources(g.user.plan)} source(s). Upgrade to add more.` }, { status: 402 });
+  if (n >= maxSources(g.user.plans.echora)) return NextResponse.json({ error: `Your plan allows ${maxSources(g.user.plans.echora)} source(s). Upgrade to add more.` }, { status: 402 });
 
   const d = p.data;
   let name: string, config: Record<string, string>, secret: string | null = null;

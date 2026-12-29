@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Feedbaq",
     short_name: "Feedbaq",
-    description: "Reviews, cashier, bookings and staff for small businesses.",
+    description: "Echora reviews, Kasora cashier and booking, Crewora staff and pay.",
     start_url: "/home",
     display: "standalone",
     background_color: "#f3f6f9",

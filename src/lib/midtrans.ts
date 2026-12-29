@@ -6,9 +6,11 @@ import { HOSTED } from "@/lib/plans";
 import { CYCLES, PAID_PLANS, applyPurchase, isDowngrade, isPaidPlan, rupiah, type Cycle, type PaidPlan, type Prepaid } from "@/lib/midtrans-plans";
 import { refundReferral, rewardFirstPayment } from "@/lib/referral-paid";
 
+import { PRODUCTS, type Product } from "@/lib/products";
+
 /**
  * One-time rupiah payments through Midtrans Snap, next to Paddle subscriptions. Off unless MIDTRANS_SERVER_KEY is set on a hosted install.
- * A paid order gives prepaid time (workspace.prepaid_plan / prepaid_until). A live Paddle subscription always wins over prepaid time.
+ * A paid order gives prepaid time for one product (product_plan.prepaid_plan / prepaid_until). A live Paddle subscription always wins over prepaid time.
  */
 type Ex = Pick<typeof db, "execute">;
 const serverKey = () => (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
@@ -19,35 +21,37 @@ const authHeader = () => "Basic " + Buffer.from(serverKey() + ":").toString("bas
 
 const LIVE = sql`(paddle_sub_id IS NOT NULL AND COALESCE(paddle_status, '') IN ('active', 'trialing', 'past_due'))`;
 
-export async function prepaidState(ex: Ex, ws: number, lock = false): Promise<{ prepaid: Prepaid | null; paddleLive: boolean } | null> {
+export async function prepaidState(ex: Ex, ws: number, product: Product, lock = false): Promise<{ prepaid: Prepaid | null; paddleLive: boolean } | null> {
+  // The workspace row is the lock: the product's own row may not exist yet.
+  const w = await ex.execute(sql`SELECT 1 FROM workspace WHERE id = ${ws} ${lock ? sql`FOR NO KEY UPDATE` : sql``}`);
+  if (!w.rows.length) return null;
   const r = (await ex.execute(sql`SELECT prepaid_plan AS plan, (extract(epoch FROM prepaid_until) * 1000)::float8 AS until, ${LIVE} AS live
-    FROM workspace WHERE id = ${ws} ${lock ? sql`FOR NO KEY UPDATE` : sql``}`)).rows[0] as { plan: string | null; until: number | null; live: boolean } | undefined;
-  if (!r) return null;
-  return { paddleLive: r.live, prepaid: isPaidPlan(r.plan) && r.until && Number(r.until) > Date.now() ? { plan: r.plan, until: Number(r.until) } : null };
+    FROM product_plan WHERE workspace_id = ${ws} AND product = ${product}`)).rows[0] as { plan: string | null; until: number | null; live: boolean } | undefined;
+  return { paddleLive: !!r?.live, prepaid: r && isPaidPlan(r.plan) && r.until && Number(r.until) > Date.now() ? { plan: r.plan, until: Number(r.until) } : null };
 }
 
-/** Keeps workspace.plan in line with prepaid time: back to it when a Paddle subscription ends, and to Free when the time is over. */
+/** Keeps plan in line with prepaid time: back to it when a Paddle subscription ends, and to Free when the time is over. */
 export async function syncPrepaid(ex: Ex = db) {
-  await ex.execute(sql`UPDATE workspace SET plan = prepaid_plan, pro_until = NULL WHERE prepaid_until > now() AND plan <> prepaid_plan AND NOT ${LIVE}`);
-  await ex.execute(sql`UPDATE workspace SET plan = CASE WHEN ${LIVE} THEN plan ELSE 'trial' END, prepaid_plan = NULL, prepaid_until = NULL WHERE prepaid_until <= now()`);
+  await ex.execute(sql`UPDATE product_plan SET plan = prepaid_plan, pro_until = NULL WHERE prepaid_until > now() AND plan <> prepaid_plan AND NOT ${LIVE}`);
+  await ex.execute(sql`UPDATE product_plan SET plan = CASE WHEN ${LIVE} THEN plan ELSE 'trial' END, prepaid_plan = NULL, prepaid_until = NULL WHERE prepaid_until <= now()`);
 }
 
 /** Creates the bill. The amount and the number of days always come from the server. */
-export async function createCheckout(u: { id: number; workspaceId: number; email: string }, plan: PaidPlan, cycle: Cycle, base: string): Promise<{ ok: true; url: string } | { ok: false; error: string; status: number }> {
+export async function createCheckout(u: { id: number; workspaceId: number; email: string }, product: Product, plan: PaidPlan, cycle: Cycle, base: string): Promise<{ ok: true; url: string } | { ok: false; error: string; status: number }> {
   if (!midtransReady()) return { ok: false, error: "Rupiah payment is not available.", status: 503 };
-  const st = await prepaidState(db, u.workspaceId);
+  const st = await prepaidState(db, u.workspaceId, product);
   if (!st) return { ok: false, error: "Workspace not found.", status: 404 };
-  if (st.paddleLive) return { ok: false, error: "This workspace has an active subscription. Cancel it first, then pay in rupiah when it has ended.", status: 409 };
+  if (st.paddleLive) return { ok: false, error: `${PRODUCTS[product].name} has an active subscription. Cancel it first, then pay in rupiah when it has ended.`, status: 409 };
   if (st.prepaid && isDowngrade(st.prepaid, plan, Date.now()))
     return { ok: false, error: `Your ${PAID_PLANS[st.prepaid.plan].name} plan is still running. You can choose ${PAID_PLANS[plan].name} when it ends.`, status: 409 };
 
   const p = PAID_PLANS[plan], amount = p[cycle], id = "FB-" + randomBytes(12).toString("base64url");
-  await db.execute(sql`INSERT INTO payment_order (id, workspace_id, user_id, plan, cycle, days, amount) VALUES (${id}, ${u.workspaceId}, ${u.id}, ${plan}, ${cycle}, ${CYCLES[cycle].days}, ${amount})`);
+  await db.execute(sql`INSERT INTO payment_order (id, workspace_id, user_id, product, plan, cycle, days, amount) VALUES (${id}, ${u.workspaceId}, ${u.id}, ${product}, ${plan}, ${cycle}, ${CYCLES[cycle].days}, ${amount})`);
   const res = await fetch(`${host("app")}/snap/v1/transactions`, {
     method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: authHeader() }, signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
       transaction_details: { order_id: id, gross_amount: amount },
-      item_details: [{ id: `${plan}-${cycle}`, price: amount, quantity: 1, name: `Feedbaq ${p.name} (${CYCLES[cycle].label})` }],
+      item_details: [{ id: `${product}-${plan}-${cycle}`, price: amount, quantity: 1, name: `${PRODUCTS[product].name} ${p.name} (${CYCLES[cycle].label})` }],
       customer_details: { email: u.email },
       credit_card: { secure: true }, // 3-D Secure is required for cards
       callbacks: { finish: `${base}/billing/midtrans?order_id=${id}` },
@@ -70,7 +74,7 @@ export function validSignature(n: { order_id: string; status_code: string; gross
   return want.length === given.length && timingSafeEqual(want, given);
 }
 
-type Order = { id: string; workspace_id: number | null; user_id: number | null; plan: PaidPlan; cycle: Cycle; days: number; amount: number; status: string; hold_reason: string | null; applied_plan: string | null; applied_days: number | null; fulfilled_at: string | null };
+type Order = { id: string; workspace_id: number | null; user_id: number | null; product: Product; plan: PaidPlan; cycle: Cycle; days: number; amount: number; status: string; hold_reason: string | null; applied_plan: string | null; applied_days: number | null; fulfilled_at: string | null };
 type Remote = { order_id?: string; transaction_status?: string; fraud_status?: string; gross_amount?: string; currency?: string; payment_type?: string };
 
 /**
@@ -97,19 +101,21 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function applyStatus(tx: Tx, id: string, st: Remote): Promise<[string, string] | null> {
   const o = (await tx.execute(sql`SELECT * FROM payment_order WHERE id = ${id} FOR UPDATE`)).rows[0] as Order | undefined;
   if (!o) return null;
-  const ts = st.transaction_status, what = `Order ${o.id} (${o.plan}, ${o.days} days, ${rupiah(o.amount)})`;
+  const ts = st.transaction_status, what = `Order ${o.id} (${PRODUCTS[o.product].name} ${o.plan}, ${o.days} days, ${rupiah(o.amount)})`;
 
   if (ts === "settlement" || (ts === "capture" && st.fraud_status === "accept")) {
     if (o.fulfilled_at || o.status === "refunded") return null; // repeated notification
     await tx.execute(sql`UPDATE payment_order SET status = 'paid', paid_at = COALESCE(paid_at, now()), pay_type = ${st.payment_type ?? null} WHERE id = ${id}`);
-    const cur = o.workspace_id ? await prepaidState(tx, o.workspace_id, true) : null;
-    const hold = !cur ? "The workspace was deleted before the payment arrived." : cur.paddleLive ? "The workspace has an active Paddle subscription." : null;
+    const cur = o.workspace_id ? await prepaidState(tx, o.workspace_id, o.product, true) : null;
+    const hold = !cur ? "The workspace was deleted before the payment arrived." : cur.paddleLive ? "That product has an active Paddle subscription." : null;
     if (hold || !cur || !o.workspace_id) {
       await tx.execute(sql`UPDATE payment_order SET hold_reason = ${hold} WHERE id = ${id}`);
       return o.hold_reason === hold ? null : ["Action needed: paid order is on hold", `${what} was paid but not activated. ${hold} Refund it, or solve the cause and retry it.`];
     }
     const next = applyPurchase(cur.prepaid, o.plan, o.days, Date.now());
-    await tx.execute(sql`UPDATE workspace SET plan = ${next.plan}, prepaid_plan = ${next.plan}, prepaid_until = ${new Date(next.until).toISOString()}, pro_until = NULL WHERE id = ${o.workspace_id}`);
+    const until = new Date(next.until).toISOString();
+    await tx.execute(sql`INSERT INTO product_plan (workspace_id, product, plan, prepaid_plan, prepaid_until) VALUES (${o.workspace_id}, ${o.product}, ${next.plan}, ${next.plan}, ${until})
+      ON CONFLICT (workspace_id, product) DO UPDATE SET plan = excluded.plan, prepaid_plan = excluded.plan, prepaid_until = excluded.prepaid_until, pro_until = NULL`);
     await tx.execute(sql`UPDATE payment_order SET fulfilled_at = now(), hold_reason = NULL, applied_plan = ${next.plan}, applied_days = ${next.days} WHERE id = ${id}`);
     await log(tx, o.workspace_id, next.plan, { event: "midtrans.paid", order: id, days: next.days });
     // A savepoint: a problem with the referral bonus must not undo the activation.
@@ -125,12 +131,12 @@ async function applyStatus(tx: Tx, id: string, st: Remote): Promise<[string, str
     await refundReferral(tx, id);
     let done = "The plan was never activated, so nothing was taken back.";
     if (o.fulfilled_at) {
-      const cur = o.workspace_id ? await prepaidState(tx, o.workspace_id, true) : null;
+      const cur = o.workspace_id ? await prepaidState(tx, o.workspace_id, o.product, true) : null;
       if (!cur || !o.workspace_id) done = "The workspace no longer exists.";
       else if (!cur.prepaid) done = "The paid time was already over.";
       else if (cur.prepaid.plan !== o.applied_plan) done = "ACTION NEEDED: the workspace has changed plan since this order; adjust its prepaid time by hand.";
       else {
-        await tx.execute(sql`UPDATE workspace SET prepaid_until = GREATEST(now(), prepaid_until - make_interval(days => ${o.applied_days ?? o.days}::int)) WHERE id = ${o.workspace_id}`);
+        await tx.execute(sql`UPDATE product_plan SET prepaid_until = GREATEST(now(), prepaid_until - make_interval(days => ${o.applied_days ?? o.days}::int)) WHERE workspace_id = ${o.workspace_id} AND product = ${o.product}`);
         await syncPrepaid(tx);
         await log(tx, o.workspace_id, o.plan, { event: "midtrans.refunded", order: id, days: o.applied_days });
         done = `${o.applied_days} days were taken back.`;
@@ -146,12 +152,12 @@ async function applyStatus(tx: Tx, id: string, st: Remote): Promise<[string, str
 const log = (ex: Ex, ws: number, plan: string, detail: object) =>
   ex.execute(sql`INSERT INTO audit_log (user_id, workspace_id, action, target, detail) VALUES (NULL, ${ws}, 'billing.plan', ${plan}, ${JSON.stringify(detail)}::jsonb)`);
 
-export type OrderView = { id: string; plan: PaidPlan; cycle: Cycle; amount: number; status: string; fulfilled_at: string | null; hold_reason: string | null; created_at: string };
+export type OrderView = { id: string; product: Product; plan: PaidPlan; cycle: Cycle; amount: number; status: string; fulfilled_at: string | null; hold_reason: string | null; created_at: string };
 export async function orderFor(ws: number, id: string): Promise<OrderView | undefined> {
-  return (await db.execute(sql`SELECT id, plan, cycle, amount, status, fulfilled_at, hold_reason, created_at FROM payment_order WHERE id = ${id} AND workspace_id = ${ws}`)).rows[0] as OrderView | undefined;
+  return (await db.execute(sql`SELECT id, product, plan, cycle, amount, status, fulfilled_at, hold_reason, created_at FROM payment_order WHERE id = ${id} AND workspace_id = ${ws}`)).rows[0] as OrderView | undefined;
 }
 export async function listOrders(): Promise<(OrderView & { workspace_id: number | null; pay_type: string | null })[]> {
-  return (await db.execute(sql`SELECT id, workspace_id, plan, cycle, amount, status, pay_type, fulfilled_at, hold_reason, created_at FROM payment_order
+  return (await db.execute(sql`SELECT id, workspace_id, product, plan, cycle, amount, status, pay_type, fulfilled_at, hold_reason, created_at FROM payment_order
     ORDER BY (hold_reason IS NOT NULL AND status = 'paid') DESC, created_at DESC LIMIT 200`)).rows as unknown as (OrderView & { workspace_id: number | null; pay_type: string | null })[];
 }
 /** Before a workspace is deleted: drop its old unpaid bills. Paid orders stay for bookkeeping without a link to the workspace or user (ON DELETE SET NULL). */

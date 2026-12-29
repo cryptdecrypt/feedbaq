@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     await audit(userId, "signup.created", `${profile.email} (google)`);
   }
   await audit(userId, "login.google", profile.email);
-  const res = done(req, "/inbox");
+  const res = done(req, "/home");
   await createSession(userId!, isHttps(req));
   return res;
 }

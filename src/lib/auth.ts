@@ -7,10 +7,11 @@ import { db, ensureSchema } from "@/db";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
-import { planKey } from "@/lib/plans";
+import { plansSql } from "@/lib/plans";
+import { plansOf, type Plans } from "@/lib/products";
 import { foreignOrigin } from "@/lib/origin";
 export type Role = "admin" | "editor" | "viewer" | "cashier" | "staff";
-export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plan: string };
+export type User = { id: number; email: string; name: string; role: Role; workspaceId: number; plans: Plans };
 // Cashier and staff rank below viewer: a route refuses them unless it names them.
 const RANK: Record<Role, number> = { staff: 0, cashier: 0, viewer: 1, editor: 2, admin: 3 };
 export const COOKIE = "rp_session";
@@ -51,9 +52,10 @@ export async function currentUser(): Promise<User | null> {
   await ensureSchema();
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", ${planKey} AS plan FROM session s JOIN app_user u ON u.id = s.user_id
+  const r = await db.execute(sql`SELECT u.id, u.email, u.name, u.role, u.workspace_id AS "workspaceId", ${plansSql} AS plans FROM session s JOIN app_user u ON u.id = s.user_id
     JOIN workspace w ON w.id = u.workspace_id WHERE s.token_hash = ${sha(t)} AND s.expires_at > now()`);
-  return (r.rows[0] as User | undefined) ?? null;
+  const u = r.rows[0] as User | undefined;
+  return u ? { ...u, plans: plansOf(u.plans) } : null;
 }
 
 /** Cookie "secure" hanya jika diakses lewat https (di belakang proxy: x-forwarded-proto). */

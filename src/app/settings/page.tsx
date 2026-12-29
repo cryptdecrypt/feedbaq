@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { api, jsonInit } from "@/lib/client";
 import { SUPPORT } from "@/lib/site";
+import { PRODUCTS, PRODUCT_KEYS } from "@/lib/products";
 
-type Acc = { user: { name: string; email: string; role: string; hasPassword: boolean }; workspace: { name: string; plan: string; createdAt: string | null } };
+type Acc = { user: { name: string; email: string; role: string; hasPassword: boolean }; workspace: { name: string; plans: Record<string, string>; createdAt: string | null } };
 const PLAN: Record<string, string> = { trial: "Free", starter: "Starter", pro: "Pro", business: "Business" };
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand";
 const btn = "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50";
@@ -79,7 +80,7 @@ export default function Settings() {
         <Note ok={n1.ok} text={n1.t} />
       </Card>
 
-      <Card title="Workspace" hint={acc ? `Plan: ${PLAN[acc.workspace.plan] ?? acc.workspace.plan}` : undefined}>
+      <Card title="Workspace" hint={acc ? PRODUCT_KEYS.map((p) => `${PRODUCTS[p].name}: ${PLAN[acc.workspace.plans[p]] ?? acc.workspace.plans[p]}`).join(" · ") : undefined}>
         <form onSubmit={saveWs} className="flex flex-wrap items-end gap-3">
           <label className="min-w-[14rem] flex-1 text-sm font-medium">Workspace name
             <input className={`${input} mt-1 font-normal disabled:bg-slate-50`} value={ws} maxLength={60} onChange={(e) => setWs(e.target.value)} disabled={!admin} required />

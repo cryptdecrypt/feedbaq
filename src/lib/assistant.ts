@@ -1,6 +1,6 @@
 import { SUPPORT } from "./site";
 /** The help chat's knowledge. Every answer is written here, so it cannot invent a price; numbers come from the plan limits. Safe in the browser. */
-import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, USD_PLANS } from "./plan-limits";
+import { BIZ_LIMITS, DRAFT_LIMITS, FREE_REPORT_DAYS, FREE_USERS, REVIEW_LIMITS, TEAM_LIMITS, USD_PLANS } from "./plan-limits";
 
 export const REPO = "https://github.com/cryptdecrypt/feedbaq";
 export { SUPPORT };
@@ -23,17 +23,17 @@ export const TOPICS = {
       "Halo, Baqi di sini! Mau tanya apa soal Feedbaq? Tanyakan cara melakukan sesuatu, atau pilih pertanyaan di bawah."],
   },
   plans: {
-    about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose",
+    about: "Prices, plans, how much it costs, what each plan includes, the difference between plans, which plan to choose, the three products Echora, Kasora and Crewora, buying only one",
     q: ["What plans and prices are there?", "Apa saja paket dan harganya?"],
-    a: [`Free: $0, ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month. Starter: ${price(s)}, ${n(R.starter)} reviews and ${n(D.starter)} drafts. Pro: ${price(p)}, ${n(R.pro)} reviews and ${n(D.pro)} drafts. Business: ${price(b)}, ${n(R.business)} reviews, ${n(D.business)} drafts and priority support.`,
-      `Free: $0, ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan. Starter: ${harga(s)}, ${n(R.starter)} ulasan dan ${n(D.starter)} draf. Pro: ${harga(p)}, ${n(R.pro)} ulasan dan ${n(D.pro)} draf. Business: ${harga(b)}, ${n(R.business)} ulasan, ${n(D.business)} draf, dan dukungan prioritas.`],
+    a: [`There are three products, each with its own subscription and the same prices: Free $0, Starter ${price(s)}, Pro ${price(p)}, Business ${price(b)}. Echora (reviews with AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)} and ${n(R.business)} reviews a month. Kasora (cashier and booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)} and ${n(BIZ_LIMITS.business.sales)} sales a month. Crewora (staff and pay): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro} and ${TEAM_LIMITS.business} people.`,
+      `Ada tiga produk, masing-masing berlangganan sendiri dengan harga yang sama: Free $0, Starter ${harga(s)}, Pro ${harga(p)}, Business ${harga(b)}. Echora (ulasan dengan AI): ${n(R.trial)}, ${n(R.starter)}, ${n(R.pro)}, dan ${n(R.business)} ulasan per bulan. Kasora (kasir dan booking): ${n(BIZ_LIMITS.trial.sales)}, ${n(BIZ_LIMITS.starter.sales)}, ${n(BIZ_LIMITS.pro.sales)}, dan ${n(BIZ_LIMITS.business.sales)} penjualan per bulan. Crewora (karyawan dan gaji): ${FREE_USERS}, ${TEAM_LIMITS.starter}, ${TEAM_LIMITS.pro}, dan ${TEAM_LIMITS.business} orang.`],
     links: [["See pricing", "/#pricing"]],
   },
   free_plan: {
     about: "The free plan, free trial, whether it costs nothing, whether a card is needed, what free leaves out",
     q: ["Is there a free plan?", "Apakah ada paket gratis?"],
-    a: [`Yes. The Free plan does not expire and needs no card: ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month, 1 source synced daily or weekly, ${FREE_USERS} team members, attendance and leave, cashier and bookings (${BIZ_LIMITS.trial.sales} sales and ${BIZ_LIMITS.trial.bookings} staff bookings a month). Sales and attendance history go back ${FREE_REPORT_DAYS} days. The attendance location check and a logo on receipts are paid.`,
-      `Ada. Paket Free tidak kedaluwarsa dan tanpa kartu: ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan, 1 sumber yang disinkron harian atau mingguan, ${FREE_USERS} anggota tim, absensi dan cuti, kasir dan booking (${BIZ_LIMITS.trial.sales} penjualan dan ${BIZ_LIMITS.trial.bookings} booking staf per bulan). Riwayat penjualan dan absensi ${FREE_REPORT_DAYS} hari ke belakang. Cek lokasi absensi dan logo di struk ada di paket berbayar.`],
+    a: [`Yes, on all three products. It does not expire and needs no card. Echora: ${n(R.trial)} AI-analyzed reviews and ${D.trial} reply drafts a month, 1 source. Kasora: ${BIZ_LIMITS.trial.sales} sales and ${BIZ_LIMITS.trial.bookings} staff bookings a month. Crewora: ${FREE_USERS} people, attendance, leave and shifts. History goes back ${FREE_REPORT_DAYS} days. Payroll, branches, the location check and a logo on receipts are paid.`,
+      `Ada, di ketiga produk. Tidak kedaluwarsa dan tanpa kartu. Echora: ${n(R.trial)} ulasan dianalisis AI dan ${D.trial} draf balasan per bulan, 1 sumber. Kasora: ${BIZ_LIMITS.trial.sales} penjualan dan ${BIZ_LIMITS.trial.bookings} booking staf per bulan. Crewora: ${FREE_USERS} orang, absensi, cuti, dan shift. Riwayat ${FREE_REPORT_DAYS} hari ke belakang. Penggajian, cabang, cek lokasi, dan logo di struk ada di paket berbayar.`],
     links: [["Start free", "/signup"]],
   },
   self_host: {
@@ -46,8 +46,8 @@ export const TOPICS = {
   features: {
     about: "What Feedbaq is, what it does, features, what the AI does with reviews, how it works, QR codes and posters, review and booking pages, printing",
     q: ["What does Feedbaq do?", "Feedbaq bisa apa saja?"],
-    a: ["It reads each customer review, scores mood and urgency, and recommends one next step: escalate, reply, log the idea, thank, or ignore. It alerts you about urgent ones and drafts a reply when you ask. It also has a cashier, bookings, customers, stock, expenses, staff attendance and leave, receipt design and reports, plus review and booking pages with QR codes.",
-      "Feedbaq membaca tiap ulasan pelanggan, menilai suasana hati dan tingkat urgensinya, lalu menyarankan satu langkah: eskalasi, balas, catat ide, ucapkan terima kasih, atau abaikan. Ulasan mendesak langsung diberi tahu, dan draf balasan dibuat saat Anda minta. Ada juga kasir, booking, pelanggan, stok, pengeluaran, dan laporan, plus halaman ulasan dan booking dengan kode QR."],
+    a: ["Feedbaq makes three products. Echora reads each customer review, recommends one next step (escalate, reply, log the idea, thank, or ignore), alerts you about urgent ones and drafts a reply when you ask. Kasora is a cashier with online booking, customers, stock, expenses and reports. Crewora handles staff attendance, leave, shifts and payroll.",
+      "Feedbaq punya tiga produk. Echora membaca tiap ulasan pelanggan, menyarankan satu langkah (eskalasi, balas, catat ide, ucapkan terima kasih, atau abaikan), memberi tahu ulasan mendesak, dan membuat draf balasan saat diminta. Kasora adalah kasir dengan booking online, pelanggan, stok, pengeluaran, dan laporan. Crewora mengurus absensi, cuti, shift, dan penggajian karyawan."],
     links: [["How it works", "/#decisions"]],
   },
   connect: {
@@ -86,8 +86,8 @@ export const TOPICS = {
   limits: {
     about: "Reaching the monthly limit or quota, what happens when it runs out, bonus reviews, promo codes, referrals",
     q: ["What if I reach my limit?", "Kalau kuota habis bagaimana?"],
-    a: ["AI analysis pauses until next month, or resumes right away if you upgrade or use bonus reviews from a promo code or an invitation. Nothing is deleted and the cashier keeps selling.",
-      "Analisis AI berhenti sampai bulan depan, atau langsung jalan lagi jika Anda upgrade atau memakai ulasan bonus dari kode promo atau undangan. Data tidak dihapus dan kasir tetap bisa berjualan."],
+    a: ["In Echora, AI analysis pauses until next month, or resumes right away if you upgrade or use bonus reviews from a promo code or an invitation. In Kasora you are asked to upgrade before recording more. Nothing is deleted.",
+      "Di Echora, analisis AI berhenti sampai bulan depan, atau langsung jalan lagi jika Anda upgrade atau memakai ulasan bonus dari kode promo atau undangan. Di Kasora Anda diminta upgrade sebelum mencatat lagi. Data tidak dihapus."],
   },
   account: {
     about: "Signing in, password reset, confirmation email, Google sign-in, team members and roles, deleting the account",
@@ -106,9 +106,9 @@ export const TOPICS = {
   cashier: {
     about: "Cashier, point of sale, receipts, bookings, appointments, stock, customers, expenses, reports",
     q: ["Is there a cashier and booking?", "Apakah ada kasir dan booking?"],
-    a: ["Yes, in every plan: cashier with cash drawer and receipts, online booking with WhatsApp reminders, customer records, stock, expenses and reports.",
-      "Ada di semua paket: kasir dengan laci kas dan struk, booking online dengan pengingat WhatsApp, data pelanggan, stok, pengeluaran, dan laporan."],
-    links: [["For your shop", "/#business"]],
+    a: ["Yes, that is Kasora, from its Free plan up: cashier with cash drawer and receipts, online booking with WhatsApp reminders, customer records, stock, expenses and reports.",
+      "Ada, namanya Kasora, mulai dari paket Free: kasir dengan laci kas dan struk, booking online dengan pengingat WhatsApp, data pelanggan, stok, pengeluaran, dan laporan."],
+    links: [["See Kasora", "/#kasora"]],
   },
   contact: {
     about: "Talking to a human, contacting support, reporting a bug or problem, complaints about Feedbaq",

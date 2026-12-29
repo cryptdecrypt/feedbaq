@@ -175,6 +175,13 @@ export function ensureSchema() {
         workspace_id INTEGER PRIMARY KEY REFERENCES workspace(id) ON DELETE CASCADE, note TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
       UPDATE workspace SET plan = 'trial', pro_until = NULL WHERE plan = 'suspended'; -- the state no longer exists
+      -- One subscription per product (lib/products.ts). No row means Free. The plan columns on workspace are no longer read.
+      CREATE TABLE IF NOT EXISTS product_plan (
+        workspace_id INTEGER NOT NULL REFERENCES workspace(id) ON DELETE CASCADE, product TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'trial',
+        paddle_sub_id TEXT, paddle_customer_id TEXT, paddle_status TEXT, paddle_updated_at TIMESTAMPTZ,
+        prepaid_plan TEXT, prepaid_until TIMESTAMPTZ, pro_until TIMESTAMPTZ, PRIMARY KEY (workspace_id, product)
+      );
+      ALTER TABLE payment_order ADD COLUMN IF NOT EXISTS product TEXT NOT NULL DEFAULT 'echora';
       INSERT INTO promo (code, bonus, max_uses) VALUES ('LAUNCH500', 500, 200) ON CONFLICT (code) DO NOTHING;
       INSERT INTO promo (code, bonus, max_uses, pro_days) VALUES ('PRO30', 0, 500, 30) ON CONFLICT (code) DO NOTHING;`,
     )

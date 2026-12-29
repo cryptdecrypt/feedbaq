@@ -18,7 +18,7 @@ export async function GET() {
   if ("res" in g) return g.res;
   await ensureSchema();
   const s = await saved(g.user.workspaceId);
-  return NextResponse.json({ available: sheetsEnabled(), connected: !!s, url: s?.spreadsheet_id ? `https://docs.google.com/spreadsheets/d/${s.spreadsheet_id}` : null, lastExport: s?.last_export ?? null, sales: !(HOSTED && g.user.plan === "trial") });
+  return NextResponse.json({ available: sheetsEnabled(), connected: !!s, url: s?.spreadsheet_id ? `https://docs.google.com/spreadsheets/d/${s.spreadsheet_id}` : null, lastExport: s?.last_export ?? null, sales: !(HOSTED && g.user.plans.kasora === "trial") });
 }
 
 /** Export now: reviews always, sales on the plans that may download them. */
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   if (rateLimited(`sheets:${ws}`)) return fail("Too many exports. Wait ten minutes.", 429);
   const settings = await settingsFor(ws);
   const tabs = [{ title: "Reviews", rows: [REVIEW_HEAD, ...(await reviewRows(ws))] }];
-  if (!(HOSTED && g.user.plan === "trial")) tabs.push({ title: "Sales", rows: [SALES_HEAD, ...(await salesRows(ws, settings.timezone))] });
+  if (!(HOSTED && g.user.plans.kasora === "trial")) tabs.push({ title: "Sales", rows: [SALES_HEAD, ...(await salesRows(ws, settings.timezone))] });
   const r = await writeSheet(open(s.token), s.spreadsheet_id, `Feedbaq - ${settings.business_name}`, tabs).catch(() => ({ ok: false as const, error: "Google did not answer. Try again in a few minutes.", reconnect: false }));
   if (!r.ok) return fail(r.error, 502);
   await db.execute(sql`UPDATE google_sheet SET spreadsheet_id = ${r.id}, last_export = now() WHERE workspace_id = ${ws}`);

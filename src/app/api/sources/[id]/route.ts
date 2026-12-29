@@ -19,7 +19,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const id = Number((await ctx.params).id);
   const p = z.object({ enabled: z.boolean().optional(), every: z.enum(["hourly", "daily", "weekly"]).optional() }).safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(id) || !p.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  if (p.data.every && HOSTED && isFree(g.user.plan) && SCHEDULES[p.data.every] < SCHEDULES.daily) return NextResponse.json({ error: "Hourly sync is part of the paid plans." }, { status: 402 });
+  if (p.data.every && HOSTED && isFree(g.user.plans.echora) && SCHEDULES[p.data.every] < SCHEDULES.daily) return NextResponse.json({ error: "Hourly sync is part of the paid plans." }, { status: 402 });
   if (p.data.enabled !== undefined) await db.execute(sql`UPDATE source_conn SET enabled = ${p.data.enabled}, fail_count = 0, next_run_at = now() WHERE id = ${id} AND workspace_id = ${g.user.workspaceId}`);
   if (p.data.every) await db.execute(sql`UPDATE source_conn SET every_minutes = ${SCHEDULES[p.data.every]} WHERE id = ${id} AND workspace_id = ${g.user.workspaceId}`);
   return NextResponse.json({ ok: true });

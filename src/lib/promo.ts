@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { TransactionRollbackError, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { PRODUCT_KEYS } from "@/lib/products";
 
 /** Bonus decisions are a one-time balance on top of the monthly plan limit. They are spent only after the monthly limit is used. */
 export const REFERRAL_BONUS = 200;
@@ -34,7 +35,11 @@ export async function redeemPromo(ws: number, raw: string): Promise<{ ok: true; 
       AND (max_uses IS NULL OR uses < max_uses) AND (expires_at IS NULL OR expires_at > now()) RETURNING bonus, pro_days`));
     const bonus = Number(p?.bonus ?? 0), proDays = Number(p?.pro_days ?? 0);
     // A Pro trial never replaces a paid plan; it ends by itself (see runDueSources).
-    const pro = proDays > 0 ? (await tx.execute(sql`UPDATE workspace SET plan = 'pro', pro_until = now() + (${proDays} || ' days')::interval WHERE id = ${ws} AND paddle_sub_id IS NULL AND plan = 'trial' RETURNING id`)).rows.length > 0 : false;
+    // Every product that is still on Free gets Pro for the period.
+    const pro = proDays > 0 ? (await tx.execute(sql`INSERT INTO product_plan (workspace_id, product, plan, pro_until)
+      SELECT ${ws}, p, 'pro', now() + (${proDays} || ' days')::interval FROM unnest(ARRAY[${sql.join(PRODUCT_KEYS.map((k) => sql`${k}`), sql`, `)}]) AS p
+      ON CONFLICT (workspace_id, product) DO UPDATE SET plan = 'pro', pro_until = excluded.pro_until
+      WHERE product_plan.paddle_sub_id IS NULL AND product_plan.plan = 'trial' RETURNING product`)).rows.length > 0 : false;
     if (!p || (bonus <= 0 && !pro)) tx.rollback();
     if (bonus > 0) await tx.execute(sql`UPDATE workspace SET bonus_credits = bonus_credits + ${bonus} WHERE id = ${ws}`);
     return { ok: true as const, bonus, proDays: pro ? proDays : 0 };

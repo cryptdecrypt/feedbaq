@@ -34,7 +34,7 @@ const clock = (col: string, tz: string) => sql`to_char(${sql.raw(col)} AT TIME Z
 export async function GET(req: Request) {
   const g = await guard("viewer", undefined, ALL);
   if ("res" in g) return g.res;
-  const { workspaceId: ws, id: me, role, plan } = g.user;
+  const { workspaceId: ws, id: me, role, plans: { crewora: plan } } = g.user;
   const c = await context(ws, plan);
   const tz = c.s.timezone, admin = role === "admin";
   const q = new URL(req.url).searchParams;
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail("Please check the form: some fields are missing or invalid.");
   const b = p.data;
-  const { workspaceId: ws, id: me, role, plan } = g.user;
+  const { workspaceId: ws, id: me, role, plans: { crewora: plan } } = g.user;
   if (ADMIN.has(b.action) && role !== "admin") return fail("Only an admin can do that.", 403);
   const c = await context(ws, plan);
   const ok = () => NextResponse.json({ ok: true });

@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { PullToRefresh } from "./Mobile";
 import { Sheet } from "./Sheet";
 import { ROLE_LABEL, api } from "@/lib/client";
+import { PRODUCTS, PRODUCT_KEYS, productOfHost, productOfPath, type Product } from "@/lib/products";
 
 type Me = { name: string; role: string; plan?: string };
 type MeRes = { user: Me; hosted?: boolean; ops?: boolean; workspace?: string };
@@ -47,8 +48,12 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
   const [hosted, setHosted] = useState(false);
   const [ops, setOps] = useState(false);
   const [open, setOpen] = useState(false);
+  // On a product's own subdomain the menu shows that product only; elsewhere it shows everything.
+  const [split, setSplit] = useState<{ product: Product; root: string } | null>(null);
   useEffect(() => {
     let live = true;
+    const host = window.location.hostname, product = productOfHost(host);
+    Promise.resolve().then(() => { if (live && product) setSplit({ product, root: window.location.host.slice(product.length + 1) }); });
     api<MeRes>("/api/auth/me").then((r) => { if (live && r.ok) { setMe(r.data.user); setHosted(!!r.data.hosted); setOps(!!r.data.ops); } });
     document.body.classList.add("has-sidebar");
     return () => { live = false; document.body.classList.remove("has-sidebar"); };
@@ -58,25 +63,25 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
     window.location.href = "/login";
   }
   const admin = me?.role === "admin";
-  const items: { key: string; href: string; label: string; icon: string; show: boolean; group?: string }[] = [
+  const items: { key: string; href: string; label: string; icon: string; show: boolean }[] = [
     { key: "home", href: "/home", label: "Overview", icon: I.shop, show: true },
-    { key: "inbox", group: "Reviews", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
+    { key: "inbox", href: "/inbox", label: "Inbox", icon: I.inbox, show: true },
     { key: "topics", href: "/topics", label: "Topics", icon: I.topics, show: true },
     { key: "rules", href: "/rules", label: "Rules", icon: I.rules, show: admin },
-    { key: "team", href: "/team", label: "Team & employees", icon: I.team, show: true },
-    { key: "attendance", href: "/attendance", label: "Attendance & leave", icon: I.cal, show: true },
-    { key: "schedule", href: "/schedule", label: "Schedule & requests", icon: I.rules, show: true },
-    { key: "payroll", href: "/payroll", label: "Payroll", icon: I.billing, show: true },
-    { key: "pos", group: "Business", href: "/pos", label: "Point of sale", icon: I.till, show: me?.role !== "viewer" },
+    { key: "connectors", href: "/connectors", label: "Connectors", icon: I.grid, show: true },
+    { key: "integrations", href: "/integrations", label: "Alerts & API", icon: I.plug, show: admin },
+    { key: "pos", href: "/pos", label: "Point of sale", icon: I.till, show: me?.role !== "viewer" },
     { key: "bookings", href: "/bookings", label: "Bookings", icon: I.cal, show: true },
     { key: "customers", href: "/customers", label: "Customers", icon: I.team, show: true },
     { key: "catalog", href: "/catalog", label: "Products & services", icon: I.box, show: true },
     { key: "reports", href: "/reports", label: "Reports", icon: I.bench, show: true },
     { key: "receipt", href: "/receipt", label: "Receipt design", icon: I.till, show: admin },
     { key: "business", href: "/business", label: "Business profile", icon: I.cog, show: true },
-    { key: "connectors", group: "Setup", href: "/connectors", label: "Connectors", icon: I.grid, show: true },
-    { key: "integrations", href: "/integrations", label: "Alerts & API", icon: I.plug, show: admin },
-    { key: "billing", group: "Account", href: "/billing", label: "Billing", icon: I.billing, show: admin && hosted },
+    { key: "attendance", href: "/attendance", label: "Attendance & leave", icon: I.cal, show: true },
+    { key: "schedule", href: "/schedule", label: "Schedule & requests", icon: I.rules, show: true },
+    { key: "payroll", href: "/payroll", label: "Payroll", icon: I.billing, show: true },
+    { key: "team", href: "/team", label: "Team & employees", icon: I.team, show: true },
+    { key: "billing", href: "/billing", label: "Billing", icon: I.billing, show: admin && hosted },
     { key: "referrals", href: "/billing#referral", label: "Referrals", icon: I.gift, show: admin && hosted },
     { key: "settings", href: "/settings", label: "Settings", icon: I.cog, show: true },
     { key: "bugs", href: "/report-bug", label: "Report a bug", icon: I.bug, show: hosted },
@@ -85,22 +90,30 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
   const only = me && LIMITED[me.role];
   // A cashier or staff account that lands elsewhere goes to its own start page.
   useEffect(() => { if (only && !only.includes(active)) window.location.replace(only[0] === "pos" ? "/pos" : "/attendance"); }, [only, active]);
-  const shown = items.filter((x) => x.show && (!only || only.includes(x.key)));
+  const shown = items.filter((x) => x.show && (!only || only.includes(x.key)) && (!split || (productOfPath(x.href) ?? split.product) === split.product));
+  const section = (x: { key: string; href: string }) => { const p = productOfPath(x.href); return p ? PRODUCTS[p].name : x.key === "home" ? "" : "Account"; };
+  const tabs = split ? ["home", ...PRODUCTS[split.product].pages].filter((key) => shown.some((x) => x.key === key)).slice(0, 4) : TABS[me?.role ?? ""] ?? [];
   const tab = (on: boolean) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${on ? "text-brand" : "text-muted"}`;
   const wide = "min-h-11 rounded-full border border-line text-sm font-semibold";
   const link = (on: boolean) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${on ? "bg-brand-soft font-semibold text-brand" : "text-muted hover:bg-slate-100 hover:text-foreground"}`;
   // Sources and CSV import are reached from Connectors, so it stays highlighted there.
   const current = active === "sources" || active === "import" ? "connectors" : active;
-  const nav = shown.map((x) => (
+  const nav = shown.map((x, i) => (
     <Fragment key={x.key}>
-      {x.group && <div className="mt-3 px-3 pb-1 text-xs font-semibold text-muted">{x.group}</div>}
+      {section(x) && section(x) !== (i ? section(shown[i - 1]) : "") && <div className="mt-3 px-3 pb-1 text-xs font-semibold text-muted">{section(x)}</div>}
       <Link href={x.href} onClick={() => setOpen(false)} aria-current={current === x.key ? "page" : undefined} className={link(current === x.key)}><Icon d={x.icon} />{x.label}</Link>
     </Fragment>
   ));
+  const switcher = split && (
+    <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-center text-xs font-semibold" aria-label="Products" role="group">
+      {PRODUCT_KEYS.map((p) => <a key={p} href={`//${p}.${split.root}${PRODUCTS[p].start}`} aria-current={p === split.product ? "true" : undefined} className={`rounded-lg py-1.5 ${p === split.product ? "bg-white text-brand shadow-sm" : "text-muted"}`}>{PRODUCTS[p].name}</a>)}
+    </div>
+  );
   return (
     <>
       <aside className="m-0! fixed inset-y-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r border-line bg-white px-3 py-4 lg:flex">
         <Link href="/" className="mb-5 px-2"><Logo /></Link>
+        {switcher}
         <nav className="flex flex-col gap-0.5">
           {nav}
         </nav>
@@ -120,14 +133,15 @@ export function AppHeader({ active }: { active: "home" | "inbox" | "topics" | "t
       </header>
       <div className="m-0! lg:hidden">
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden">
-          {(TABS[me?.role ?? ""] ?? []).map((key) => shown.find((x) => x.key === key)).filter((x) => x != null).map((x) => (
-            <Link key={x.key} href={x.href} aria-current={current === x.key ? "page" : undefined} className={tab(current === x.key)}><Icon d={x.icon} />{SHORT[x.key]}</Link>
+          {tabs.map((key) => shown.find((x) => x.key === key)).filter((x) => x != null).map((x) => (
+            <Link key={x.key} href={x.href} aria-current={current === x.key ? "page" : undefined} className={tab(current === x.key)}><Icon d={x.icon} />{SHORT[x.key] ?? x.label}</Link>
           ))}
           <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className={tab(open)}><Icon d={I.grid} />More</button>
         </nav>
         {open && (
           <Sheet title="Menu" onClose={() => setOpen(false)}>
             {me && <p className="mb-2 px-3 text-sm"><b>{me.name}</b> · <span className="text-muted">{ROLE_LABEL[me.role] ?? me.role}</span></p>}
+            {switcher}
             <nav aria-label="All pages" className="flex flex-col gap-0.5">{nav}</nav>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" className={wide} onClick={() => { setOpen(false); window.dispatchEvent(new Event("baqi:open")); }}>Ask Baqi</button>

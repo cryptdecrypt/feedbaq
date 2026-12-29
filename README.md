@@ -3,7 +3,7 @@
 Turn customer reviews into clear next steps, and run the front desk with the same tool: cashier, bookings,
 customers, stock, staff attendance and leave, and reports.
 
-**Prefer not to run a server?** The hosted plans at [feedbaq.my.id](https://feedbaq.my.id) are ready in minutes, with a free tier and paid plans from $7 a month.
+**Prefer not to run a server?** The hosted service at [feedbaq.my.id](https://feedbaq.my.id) sells three products, each with its own subscription: **Echora** (customer reviews with AI), **Kasora** (cashier and booking) and **Crewora** (staff attendance and pay). Each has a free plan; paid plans start at $7 a month.
 
 Self-hosting is available under AGPL-3.0.
 

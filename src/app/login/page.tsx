@@ -1,4 +1,5 @@
 "use client";
+import { startFor } from "@/lib/products";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
@@ -17,7 +18,7 @@ export default function Login() {
     let live = true;
     fetch("/api/auth/me").then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
       if (!live) return;
-      if (r.ok) window.location.href = "/inbox";
+      if (r.ok) window.location.href = startFor(window.location.hostname);
       else { setSignup(Boolean(d.signupOpen)); setGoogle(Boolean(d.google)); setMode(d.needsSetup ? "setup" : "login"); }
     });
     return () => { live = false; };
@@ -34,7 +35,7 @@ export default function Login() {
     setMsg("");
     const r = await fetch(mode === "setup" ? "/api/auth/setup" : "/api/auth/login", jsonInit("POST", mode === "setup" ? f : { email: f.email, password: f.password }));
     const d = await r.json().catch(() => ({}));
-    if (r.ok) window.location.href = "/inbox";
+    if (r.ok) window.location.href = startFor(window.location.hostname);
     else setMsg(d.error ?? "Failed");
   }
 

@@ -40,19 +40,19 @@ export async function POST(req: Request, ctx: Ctx) {
   if (b.action === "review") {
     // Cap per business so a flood from many addresses cannot use up the monthly review allowance.
     const [n] = (await db.execute(sql`SELECT count(*)::int AS today FROM feedback WHERE workspace_id=${s.workspace_id} AND source='form' AND created_at > now() - interval '1 day'`)).rows as { today: number }[];
-    const limit = monthlyLimit(s.plan);
+    const limit = monthlyLimit(s.plans.echora);
     const [m] = (await db.execute(sql`SELECT count(*)::int AS n FROM feedback WHERE workspace_id=${s.workspace_id} AND source='form' AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`)).rows as { n: number }[];
     if (n.today >= 50 || (limit != null && m.n >= Math.floor(limit / 2))) return fail(say("This business has received many reviews today. Please try again tomorrow.", "Ulasan hari ini sudah penuh. Silakan coba lagi besok."), 429);
     await insertRows(s.workspace_id, "form", [{ text: b.text, rating: b.rating, createdAt: new Date() }], true);
     // Decide it in the background so the customer is not kept waiting.
-    void classifyPending(s.workspace_id, s.plan, 5).catch((e) => console.error("public review:", (e as Error).message));
+    void classifyPending(s.workspace_id, s.plans.echora, 5).catch((e) => console.error("public review:", (e as Error).message));
     return NextResponse.json({ ok: true });
   }
 
   if (!s.booking_open) return fail(say("Online booking is closed.", "Pemesanan online sedang ditutup."), 403);
   const item = (await db.execute(sql`SELECT id, coalesce(duration_min,60) AS duration FROM biz_item WHERE id=${b.itemId} AND workspace_id=${s.workspace_id} AND kind='service' AND active`)).rows[0] as { id: number; duration: number } | undefined;
   if (!item) return fail(say("That service is not available.", "Layanan itu tidak tersedia."), 404);
-  const cap = bizLimit(s.plan, "bookings");
+  const cap = bizLimit(s.plans.kasora, "bookings");
   const [used] = (await db.execute(sql`SELECT count(*)::int AS n FROM biz_booking WHERE workspace_id=${s.workspace_id} AND source='online' AND status <> 'cancelled'
     AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`)).rows as { n: number }[];
   if (cap != null && used.n >= cap) return fail(say("This business cannot take online bookings right now. Please contact them directly.", "Pemesanan online sedang tidak bisa. Silakan hubungi langsung."), 429);

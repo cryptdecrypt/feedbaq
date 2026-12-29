@@ -42,7 +42,7 @@ const slipCols = sql`id, user_id AS "userId", name, month, detail, total::float8
 export async function GET(req: Request) {
   const g = await guard("viewer", undefined, ALL);
   if ("res" in g) return g.res;
-  const { workspaceId: ws, id: me, role, plan } = g.user;
+  const { workspaceId: ws, id: me, role, plans: { crewora: plan } } = g.user;
   const s = (await settingsFor(ws)) as unknown as { timezone: string; currency: string };
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: s.timezone, dateStyle: "short" }).format(new Date());
   const q = new URL(req.url).searchParams;
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail("Please check the form: some fields are missing or invalid.");
   const b = p.data;
-  const { workspaceId: ws, id: me, role, plan } = g.user;
+  const { workspaceId: ws, id: me, role, plans: { crewora: plan } } = g.user;
   if (ADMIN.has(b.action) && role !== "admin") return fail("Only an admin can do that.", 403);
   if (b.action.startsWith("pay.") && HOSTED && plan === "trial") return fail("Payroll is part of the paid plans.", 402);
   await settingsFor(ws);

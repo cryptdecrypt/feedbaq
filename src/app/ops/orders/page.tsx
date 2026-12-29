@@ -1,3 +1,4 @@
+import { PRODUCTS } from "@/lib/products";
 import { notFound } from "next/navigation";
 import { CheckOrder } from "@/components/OpsActions";
 import { ensureSchema } from "@/db";
@@ -25,7 +26,7 @@ export default async function OpsOrders() {
             <tbody>{rows.map((o) => (
               <tr key={o.id} className="border-t border-line align-top">
                 <td className="break-all p-3 font-mono text-xs">{o.id}</td><td className="whitespace-nowrap p-3">{fmt(o.created_at)}</td><td className="p-3">{o.workspace_id ?? "deleted"}</td>
-                <td className="p-3">{o.plan}, {CYCLES[o.cycle].label}</td><td className="whitespace-nowrap p-3">{rupiah(o.amount)}</td>
+                <td className="p-3">{PRODUCTS[o.product].name} {o.plan}, {CYCLES[o.cycle].label}</td><td className="whitespace-nowrap p-3">{rupiah(o.amount)}</td>
                 <td className="p-3">{o.status}{o.pay_type && ` (${o.pay_type})`}{o.status === "paid" && o.hold_reason && <div className="text-red-700">On hold: {o.hold_reason}</div>}</td>
                 <td className="p-3">{midtransReady() && !(o.status === "paid" && o.fulfilled_at) && o.status !== "refunded" && <CheckOrder id={o.id} />}</td>
               </tr>))}</tbody>

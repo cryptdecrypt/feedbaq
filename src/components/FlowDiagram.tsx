@@ -10,15 +10,15 @@ const Gone = ({ children }: { children: ReactNode }) => <span className="rounded
 const demo = "mesh-soft flex h-full flex-col justify-center gap-3 p-5 text-sm";
 
 const STEPS: { t: string; d: string; href: string; go: string; visual: ReactNode }[] = [
-  { t: "Connect", d: "Link a Google Form or Sheet, or use the API. Reviews are pulled hourly, daily or weekly.", href: "#product-connect", go: "See the connectors",
+  { t: "Connect", d: "Link a Google Form or Sheet, or use the API. Reviews are pulled hourly, daily or weekly.", href: "#sources", go: "See the sources",
     visual: <Shot src="/shots/connectors.png" alt="Connectors screen listing Google Sheets, App Store, Google Play and Trustpilot" /> },
   { t: "Redact", d: "Emails, phone numbers, cards and tokens are removed before text leaves.", href: "/legal/privacy", go: "Read the privacy policy",
     visual: <div className={demo}><Line>“Call me on +1 555 0134 or mail ana@example.com, I was charged twice.”</Line><div className="text-center text-muted" aria-label="becomes">↓</div><Line>“Call me on <Gone>phone</Gone> or mail <Gone>email</Gone>, I was charged twice.”</Line></div> },
   { t: "Decide", d: "AI reads mood, urgency and risk of losing the customer, then picks one action.", href: "#decisions", go: "See the six actions",
     visual: <Shot src="/shots/inbox.png" alt="Review inbox with reviews marked Escalate now and Reply" /> },
-  { t: "Alert", d: "Urgent ones go to Telegram, Slack or Discord at once. The queue is sorted by urgency.", href: "#product-alerts", go: "See how alerts work",
+  { t: "Alert", d: "Urgent ones go to Telegram, Slack or Discord at once. The queue is sorted by urgency.", href: "/docs#features", go: "See how alerts work",
     visual: <div className={demo}><Line><b className="text-[var(--d-escalate)]">Escalate now</b><br />Charged twice and nobody answers my messages.</Line><div className="flex gap-2">{["Telegram", "Slack", "Discord"].map((x) => <span key={x} className="rounded-full border border-line bg-white px-3 py-1 font-semibold">{x}</span>)}</div></div> },
-  { t: "Follow up", d: "Give each review an owner, a status and notes.", href: "#product-team", go: "See team tools",
+  { t: "Follow up", d: "Give each review an owner, a status and notes.", href: "#workflow", go: "See teamwork",
     visual: <div className={demo}><Line>Booked for 9:00, seen at 10:30.</Line><Line><span className="flex justify-between"><span>Owner</span><b>Front desk</b></span></Line><Line><span className="flex justify-between"><span>Status</span><b className="text-[var(--d-thank)]">Done</b></span></Line><Line>Note: called back, offered a free add-on.</Line></div> },
 ];
 

@@ -67,11 +67,11 @@ export async function GET(req: Request, ctx: Ctx) {
   const q = new URL(req.url).searchParams;
   const rows = async (query: ReturnType<typeof sql>) => (await db.execute(query)).rows;
   // Self-hosted installs have no plans, so nothing is held back.
-  const free = HOSTED && g.user.plan === "trial";
+  const free = HOSTED && g.user.plans.kasora === "trial";
   const base = { settings: s, role: g.user.role, free };
   switch (res) {
     case "items":
-      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plan, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, ${cashier ? sql`0` : sql`cost`}::float8 AS cost, stock, duration_min, active,
+      return NextResponse.json({ ...base, salesCap: bizLimit(g.user.plans.kasora, "sales"), salesUsed: (await bizUsage(ws)).sales, items: await rows(sql`SELECT id, name, sku, kind, price::float8 AS price, ${cashier ? sql`0` : sql`cost`}::float8 AS cost, stock, duration_min, active,
         (SELECT floor(extract(epoch FROM updated_at))::float8 FROM biz_item_photo p WHERE p.item_id = biz_item.id) AS photo FROM biz_item WHERE workspace_id = ${ws} ORDER BY active DESC, name LIMIT 5000`) });
     case "customers": {
       const like = `%${(q.get("q") ?? "").slice(0, 60).replace(/[%_\\]/g, "\\$&")}%`;
@@ -202,22 +202,22 @@ export async function POST(req: Request) {
 
   // Plan limits apply to adding new records only; editing, cancelling and reading are always allowed.
   const full = async (kind: "sales" | "bookings" | "items" | "customers", grace = 1) => {
-    const cap = bizLimit(g.user.plan, kind);
+    const cap = bizLimit(g.user.plans.kasora, kind);
     return cap != null && (await bizUsage(ws))[kind] >= Math.floor(cap * grace);
   };
   const upgrade = (what: string) => fail(`Your plan's limit for ${what} is used up. Upgrade on the Billing page.`, 402);
 
-  if (HOSTED && g.user.plan === "trial" && b.action === "sale.create" && b.method === "debt") return fail("Pay later is part of the paid plans.", 402);
+  if (HOSTED && g.user.plans.kasora === "trial" && b.action === "sale.create" && b.method === "debt") return fail("Pay later is part of the paid plans.", 402);
 
   switch (b.action) {
     case "receipt.save": {
-      if (b.logo && HOSTED && g.user.plan === "trial") return fail("A logo on the receipt is part of the paid plans.", 402);
+      if (b.logo && HOSTED && g.user.plans.kasora === "trial") return fail("A logo on the receipt is part of the paid plans.", 402);
       const design = { header: b.header, footer: b.footer, width: b.width, showAddress: b.showAddress, showPhone: b.showPhone, showStaff: b.showStaff };
       await db.execute(sql`UPDATE biz_settings SET receipt = ${JSON.stringify(design)}::jsonb, receipt_logo = ${b.logo === undefined ? sql`receipt_logo` : sql`${b.logo}`} WHERE workspace_id = ${ws}`);
       return NextResponse.json({ ok: true });
     }
     case "branch.save": {
-      if (HOSTED && g.user.plan === "trial") return fail("Branches are part of the paid plans.", 402);
+      if (HOSTED && g.user.plans.crewora === "trial") return fail("Branches are part of the paid plans.", 402);
       if (b.radius > 0 && (b.lat == null || b.lng == null)) return fail("Set the branch location before turning on the location check.");
       const r = b.id
         ? await db.execute(sql`UPDATE biz_branch SET name=${b.name}, address=${b.address}, lat=${b.lat}, lng=${b.lng}, radius_m=${b.radius} WHERE id=${b.id} AND workspace_id=${ws} RETURNING id`)
@@ -244,7 +244,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
     case "item.import": {
-      const cap = bizLimit(g.user.plan, "items");
+      const cap = bizLimit(g.user.plans.kasora, "items");
       const out = await db.transaction(async (tx) => {
         // Same lock as sales, so stock cannot change halfway through.
         await tx.execute(sql`SELECT pg_advisory_xact_lock(7421, ${ws})`);

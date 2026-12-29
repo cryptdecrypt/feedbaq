@@ -15,6 +15,13 @@ www.{$DOMAIN} {
 	reverse_proxy app:3000
 }
 
+# Optional: one subdomain per product. PRODUCT_ROOT=your-domain and
+# PRODUCT_DOMAINS="echora.your-domain, kasora.your-domain, crewora.your-domain" (their DNS records must exist first).
+{$PRODUCT_DOMAINS:http://products.invalid} {
+	encode gzip
+	reverse_proxy app:3000
+}
+
 # Optional: set OPS_DOMAIN (and OPS_HOST) to serve the operator dashboard on its own subdomain.
 {$OPS_DOMAIN:http://ops.invalid} {
 	encode gzip

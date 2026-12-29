@@ -11,7 +11,7 @@ export function HeaderAuth({ appUrl }: { appUrl: string }) {
     return () => { live = false; };
   }, []);
   if (signedIn)
-    return <a href={`${appUrl}/inbox`} className="inline-flex rounded-full bg-brand px-5 py-2 font-semibold text-white transition hover:bg-brand-dark">Open dashboard</a>;
+    return <a href={`${appUrl}/home`} className="inline-flex rounded-full bg-brand px-5 py-2 font-semibold text-white transition hover:bg-brand-dark">Open dashboard</a>;
   return (
     <>
       <Link href={`${appUrl}/login`} className="hidden px-3 font-medium text-muted hover:text-foreground sm:block">Sign in</Link>

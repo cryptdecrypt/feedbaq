@@ -24,6 +24,7 @@ if [ -n "$(get APP_DOMAIN)" ]; then
   kv APP_DOMAIN "$APP"; kv APP_HOST "$APP"; kv MARKETING_HOST "$NEW"; kv DASHBOARD_URL "https://$APP"; kv COOKIE_DOMAIN ".$NEW"
   kv OLD_APP_DOMAIN "$(get APP_DOMAIN)"
 fi
+[ -n "$(get PRODUCT_ROOT)" ] && { kv PRODUCT_ROOT "$NEW"; kv PRODUCT_DOMAINS "\"echora.$NEW, kasora.$NEW, crewora.$NEW\""; }
 [ -n "$(get OPS_DOMAIN)" ] && { kv OPS_DOMAIN "ops.$NEW"; kv OPS_HOST "ops.$NEW"; }
 if [ "$EMAIL" = 1 ]; then kv NEXT_PUBLIC_CONTACT_EMAIL "support@$NEW"; kv MAIL_FROM "Feedbaq <noreply@$NEW>"; fi
 printf '%s\n' "${set_kv[@]}"

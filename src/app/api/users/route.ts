@@ -5,7 +5,7 @@ import { db, ensureSchema } from "@/db";
 import { audit, guard, hashPassword } from "@/lib/auth";
 import { issueToken } from "@/lib/account";
 import { dashboardUrl, mailConfigured, sendMail } from "@/lib/mail";
-import { FREE_USERS } from "@/lib/plan-limits";
+import { teamLimit } from "@/lib/plan-limits";
 import { HOSTED } from "@/lib/plans";
 import { ensureBiz } from "@/lib/biz";
 
@@ -18,7 +18,7 @@ export async function GET() {
   await ensureBiz();
   const branches = (await db.execute(sql`SELECT id, name, address, lat, lng, radius_m AS radius FROM biz_branch WHERE workspace_id = ${g.user.workspaceId} ORDER BY name`)).rows;
   const r = await db.execute(sql`SELECT id, email, name, role, created_at, job_title AS "jobTitle", phone, work_start AS "workStart", branch_id AS "branchId" FROM app_user WHERE workspace_id = ${g.user.workspaceId} ORDER BY id`);
-  return NextResponse.json({ users: r.rows, me: g.user, branches, free: HOSTED && g.user.plan === "trial" });
+  return NextResponse.json({ users: r.rows, me: g.user, branches, free: HOSTED && g.user.plans.crewora === "trial" });
 }
 
 const ROLES = z.enum(["admin", "editor", "viewer", "cashier", "staff"]);
@@ -34,9 +34,10 @@ export async function POST(req: Request) {
   if ("res" in g) return g.res;
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Enter a name, a valid email, a password of at least 10 characters, and a role" }, { status: 400 });
-  if (HOSTED && g.user.plan === "trial") {
+  if (HOSTED) {
+    const max = teamLimit(g.user.plans);
     const n = ((await db.execute(sql`SELECT count(*)::int AS n FROM app_user WHERE workspace_id = ${g.user.workspaceId}`)).rows[0] as { n: number }).n;
-    if (n >= FREE_USERS) return NextResponse.json({ error: `The Free plan has ${FREE_USERS} team members. Upgrade on the Billing page to add more.` }, { status: 402 });
+    if (n >= max) return NextResponse.json({ error: `Your plan has room for ${max} team members. Upgrade Crewora on the Billing page to add more.` }, { status: 402 });
   }
   const hash = await hashPassword(p.data.password);
   // With email available, the member confirms the address before the account works: an admin cannot claim someone else's.
